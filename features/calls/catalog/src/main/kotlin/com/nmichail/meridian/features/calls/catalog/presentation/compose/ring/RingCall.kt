@@ -151,12 +151,12 @@ private fun RingActions(
 				val speaker = line?.speaker == true
 				RoundButton(
 					icon = if (muted) R.drawable.ic_call_mic_off else R.drawable.ic_call_mic_light,
-					color = palette.textPrimary,
+					color = Color.Gray,
 					onClick = { line?.setMuted(!muted) },
 				)
 				RoundButton(
 					icon = R.drawable.ic_call_volume,
-					color = if (speaker) palette.textPrimary else palette.field,
+					color = Color.Gray,
 					onClick = { line?.setSpeaker(!speaker) },
 				)
 				RoundButton(R.drawable.ic_call_end, decline, onHangup)

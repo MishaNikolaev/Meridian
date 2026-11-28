@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.features.calls.catalog.presentation.history.HistoryCall
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 
@@ -15,6 +16,7 @@ sealed interface CallsState {
 		val title: String,
 		val day: Int,
 		val people: List<BusyPerson>?,
+		val profilePhoto: PersonPhoto?,
 	) : CallsState
 
 	data class Error(

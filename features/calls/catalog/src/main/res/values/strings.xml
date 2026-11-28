@@ -41,7 +41,7 @@
 	<string name="calls_solo_short">Орлов Дмитрий</string>
 	<string name="calls_solo_time">03:24</string>
 	<string name="calls_live_title">Демо спринта 38</string>
-	<string name="calls_live_meta">%1$s · 1 участник</string>
+	<string name="calls_live_meta">%1$s  1 участник</string>
 	<string name="calls_outgoing">Вызываем…</string>
 	<string name="calls_incoming">Входящий звонок</string>
 	<string name="calls_heads_up">Meridian входящий звонок</string>

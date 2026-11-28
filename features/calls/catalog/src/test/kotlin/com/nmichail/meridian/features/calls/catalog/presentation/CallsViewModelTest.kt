@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.repository.PhotoRepository
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.session.SessionRepository
@@ -75,6 +76,7 @@ class CallsViewModelTest {
 		loadBusyPeopleUseCase = LoadBusyPeopleUseCase(board),
 		loadCallsUseCase = LoadCallsUseCase(repository),
 		getUserIdUseCase = GetUserIdUseCase(sessionRepository = sessionRepository),
+		loadPhotoUseCase = LoadPhotoUseCase(photos),
 		noteFacesUseCase = NoteFacesUseCase(photos),
 		errorDelegate = mock<ErrorDelegate>(),
 	)

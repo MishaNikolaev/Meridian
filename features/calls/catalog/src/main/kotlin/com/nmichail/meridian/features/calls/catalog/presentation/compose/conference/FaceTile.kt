@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -43,7 +44,7 @@ internal fun FaceTile(face: FacePreview, modifier: Modifier = Modifier) {
 			),
 	) {
 		if (face.live) {
-			CallVideo(modifier = Modifier.fillMaxSize())
+			CallVideo(modifier = Modifier.fillMaxSize(), crop = false)
 		} else {
 			Image(
 				painter = painterResource(face.photo),
@@ -65,6 +66,7 @@ internal fun FaceTile(face: FacePreview, modifier: Modifier = Modifier) {
 			Image(
 				painter = painterResource(if (face.muted) R.drawable.ic_call_mic_off else R.drawable.ic_call_mic_light),
 				contentDescription = null,
+				colorFilter = ColorFilter.tint(Color.White),
 				modifier = Modifier.size(12.dp),
 			)
 			Text(text = face.name, style = MeridianType.captionSmall, color = palette.textOnAccent, maxLines = 1)
@@ -104,7 +106,7 @@ internal fun SelfPreview(
 				textAlign = androidx.compose.ui.text.style.TextAlign.Center,
 			)
 		} else {
-			CallVideo()
+			CallVideo(modifier = Modifier, crop = false)
 		}
 		Text(
 			text = stringResource(R.string.calls_you),

@@ -19,6 +19,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import org.webrtc.RendererCommon
 import org.webrtc.SurfaceViewRenderer
 
 internal val LocalCallCapture = staticCompositionLocalOf<CallCapture?> { null }
@@ -88,7 +89,7 @@ internal fun CallPicture(line: CallLine, remote: Boolean, modifier: Modifier = M
 }
 
 @Composable
-internal fun CallVideo(modifier: Modifier = Modifier) {
+internal fun CallVideo(modifier: Modifier, crop: Boolean) {
 	val capture = LocalCallCapture.current ?: return
 	AndroidView(
 		modifier = modifier.fillMaxSize(),
@@ -99,7 +100,11 @@ internal fun CallVideo(modifier: Modifier = Modifier) {
 					ViewGroup.LayoutParams.MATCH_PARENT,
 				)
 				capture.bind(this)
+				if (crop) {
+					setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+				}
 			}
 		},
+		onRelease = capture::unbind,
 	)
 }

@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
@@ -14,6 +15,7 @@ class CallsViewModel @Inject constructor(
 	private val loadBusyPeopleUseCase: LoadBusyPeopleUseCase,
 	private val loadCallsUseCase: LoadCallsUseCase,
 	private val getUserIdUseCase: GetUserIdUseCase,
+	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
 	private val errorDelegate: ErrorDelegate,
 ) : BaseViewModel<CallsState, CallsIntent, Nothing>() {
@@ -54,13 +56,30 @@ class CallsViewModel @Inject constructor(
 	}
 
 	private fun handleMeeting(intent: CallsIntent.OpenMeeting) {
-		val current = state.value as? CallsState.Content ?: return
-		setState(
-			current.copy(
-				screen = CallsDestination.Meeting,
-				title = intent.title.trim(),
-			),
+		val current = state.value as? CallsState.Content ?: CallsState.Content(
+			page = CallPage.Conferences,
+			calls = emptyList(),
+			screen = CallsDestination.List,
+			title = "",
+			day = 0,
+			people = null,
+			profilePhoto = null,
 		)
+		val meeting = current.copy(
+			screen = CallsDestination.Meeting,
+			title = intent.title.trim(),
+			profilePhoto = null,
+		)
+		setState(meeting)
+		launchTry {
+			val userId = getUserIdUseCase()?.takeIf(String::isNotBlank) ?: return@launchTry
+			val profile = loadPhotoUseCase(userId) ?: return@launchTry
+			if (state.value === meeting) {
+				setState(meeting.copy(profilePhoto = profile))
+			}
+		} catch { error ->
+			errorDelegate.processNonBlockingError(error)
+		}
 	}
 
 	private fun handleFind() {
@@ -126,6 +145,7 @@ class CallsViewModel @Inject constructor(
 						title = "",
 						day = 0,
 						people = null,
+						profilePhoto = null,
 					),
 				)
 			}

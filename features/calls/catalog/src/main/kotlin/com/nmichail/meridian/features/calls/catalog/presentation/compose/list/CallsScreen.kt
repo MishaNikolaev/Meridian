@@ -89,11 +89,13 @@ private fun CallsContent(
 		)
 		CallsDestination.Solo -> CallStage(
 			kind = LiveCall.Solo,
+			profilePhoto = null,
 			title = state.title,
 			onClose = { onIntent(CallsIntent.Back) },
 		)
 		CallsDestination.Meeting -> CallStage(
 			kind = LiveCall.Meeting,
+			profilePhoto = state.profilePhoto,
 			title = state.title,
 			onClose = { onIntent(CallsIntent.Back) },
 		)

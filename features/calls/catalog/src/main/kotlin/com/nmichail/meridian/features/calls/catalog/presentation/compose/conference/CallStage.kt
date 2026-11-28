@@ -27,10 +27,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
@@ -45,12 +48,17 @@ internal enum class LiveCall {
 }
 
 @Composable
-fun ConferenceRoom(title: String, onClose: () -> Unit) {
-	CallStage(kind = LiveCall.Meeting, title = title, onClose = onClose)
+fun ConferenceRoom(title: String, profilePhoto: PersonPhoto?, onClose: () -> Unit) {
+	CallStage(kind = LiveCall.Meeting, title = title, profilePhoto = profilePhoto, onClose = onClose)
 }
 
 @Composable
-internal fun CallStage(kind: LiveCall, title: String, onClose: () -> Unit) {
+internal fun CallStage(
+	kind: LiveCall,
+	title: String,
+	profilePhoto: PersonPhoto?,
+	onClose: () -> Unit,
+) {
 	WithCallCamera {
 		val context = LocalContext.current
 		val audio = remember(context) { context.getSystemService(AudioManager::class.java) }
@@ -68,31 +76,29 @@ internal fun CallStage(kind: LiveCall, title: String, onClose: () -> Unit) {
 				audio?.isSpeakerphoneOn = false
 			}
 		}
-		Column(
+		Box(
 			modifier = Modifier
 				.fillMaxSize()
 				.background(palette.page),
 		) {
 			when (kind) {
 				LiveCall.Solo -> SoloStage(
-					modifier = Modifier.weight(1f),
+					modifier = Modifier.fillMaxSize().padding(bottom = 84.dp),
 					name = stringResource(R.string.calls_solo_name),
 					speaking = speaking,
 					muted = muted,
 					camera = camera,
 				)
 				LiveCall.Meeting -> MeetingStage(
-					modifier = Modifier.weight(1f),
 					title = meeting,
-					speaking = speaking,
-					muted = muted,
-					camera = camera,
+					profilePhoto = profilePhoto,
+					camera = camera && capture != null,
 				)
 			}
 			CallControls(
+				modifier = Modifier.align(Alignment.BottomCenter),
 				muted = muted,
 				camera = camera,
-				speaker = speaker,
 				onMute = { muted = !muted },
 				onCamera = {
 					val next = !camera
@@ -170,57 +176,68 @@ private fun SoloStage(
 
 @Composable
 private fun MeetingStage(
-	modifier: Modifier,
 	title: String,
-	speaking: Boolean,
-	muted: Boolean,
+	profilePhoto: PersonPhoto?,
 	camera: Boolean,
 ) {
 	val seconds = rememberStageSeconds()
-	Column(modifier = modifier.padding(horizontal = 12.dp)) {
-
-		Text(text = title,
-			style = MeridianType.bodyName,
-			color = palette.textPrimary
-		)
-
-		Text(
-			text = stringResource(R.string.calls_live_meta, callTime(seconds)),
-			style = MeridianType.captionSmall,
-			color = palette.textSecondary,
-		)
-
-		FaceTile(
-			face = FacePreview(
-				name = stringResource(R.string.calls_you),
-				photo = R.drawable.call_preview_self,
-				muted = muted,
-				speaking = speaking && !muted,
-				live = camera,
-			),
+	Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+		if (camera) {
+			CallVideo(modifier = Modifier.fillMaxSize(), crop = true)
+		} else {
+			ConferenceProfile(profilePhoto)
+		}
+		Column(
 			modifier = Modifier
-				.fillMaxWidth()
-				.weight(1f)
-				.padding(top = 8.dp),
+				.align(Alignment.TopStart)
+				.padding(16.dp)
+				.clip(RoundedCornerShape(12.dp))
+				.background(palette.captionScrim)
+				.padding(horizontal = 12.dp, vertical = 8.dp),
+		) {
+			Text(text = title, style = MeridianType.bodyName, color = Color.White)
+			Text(
+				text = stringResource(R.string.calls_live_meta, callTime(seconds)),
+				style = MeridianType.captionSmall,
+				color = Color.White,
+			)
+		}
+	}
+}
+
+@Composable
+private fun ConferenceProfile(profilePhoto: PersonPhoto?) {
+	val name = profilePhoto?.name.orEmpty()
+	Column(
+		horizontalAlignment = Alignment.CenterHorizontally,
+		verticalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		PhotoFace(
+			name = name,
+			photoId = profilePhoto?.photoId.orEmpty(),
+			size = 140.dp,
 		)
+		if (name.isNotBlank()) {
+			Text(text = name, style = MeridianType.bodyName, color = palette.textPrimary)
+		}
 	}
 }
 
 @Composable
 private fun CallControls(
+	modifier: Modifier,
 	muted: Boolean,
 	camera: Boolean,
-	speaker: Boolean,
 	onMute: () -> Unit,
 	onCamera: () -> Unit,
 	onSpeaker: () -> Unit,
 	onClose: () -> Unit,
 ) {
 	Row(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
 			.navigationBarsPadding()
-			.padding(top = 20.dp, bottom = 36.dp),
+			.padding(bottom = 12.dp),
 		horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
 	) {
 		Control(
@@ -229,7 +246,7 @@ private fun CallControls(
 			} else {
 				R.drawable.ic_call_mic_light
 			},
-			color = palette.textPrimary,
+			color = Color.Gray,
 			onClick = onMute,
 		)
 		Control(
@@ -238,21 +255,17 @@ private fun CallControls(
 			} else {
 				R.drawable.ic_call_video_off
 			},
-			color = palette.textPrimary,
+			color = Color.Gray,
 			onClick = onCamera,
 		)
 		Control(
 			icon = R.drawable.ic_call_volume,
-			color = if (speaker) {
-				palette.textPrimary
-			} else {
-				palette.field
-			},
+			color = Color.Gray,
 			onClick = onSpeaker,
 		)
 		Control(
 			icon = R.drawable.ic_call_more,
-			color = palette.field,
+			color = Color.Gray,
 		)
 		Control(
 			icon = R.drawable.ic_call_end,
@@ -272,7 +285,12 @@ private fun Control(icon: Int, color: Color, onClick: () -> Unit = {}) {
 			.clickable(onClick = onClick),
 		contentAlignment = Alignment.Center,
 	) {
-		Image(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(24.dp))
+		Image(
+			painter = painterResource(icon),
+			contentDescription = null,
+			colorFilter = ColorFilter.tint(Color.White),
+			modifier = Modifier.size(24.dp),
+		)
 	}
 }
 

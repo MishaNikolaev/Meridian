@@ -36,11 +36,23 @@ internal class CallCapture(context: Context) {
 		track = factory.createVideoTrack("local", source)
 	}
 
+	private var preview: SurfaceViewRenderer? = null
+
 	fun bind(renderer: SurfaceViewRenderer) {
+		preview?.let(::unbind)
+		preview = renderer
 		renderer.init(egl.eglBaseContext, null)
 		renderer.setMirror(true)
 		renderer.setEnableHardwareScaler(true)
 		track.addSink(renderer)
+	}
+
+	fun unbind(renderer: SurfaceViewRenderer) {
+		if (preview === renderer) {
+			preview = null
+			track.removeSink(renderer)
+			renderer.release()
+		}
 	}
 
 	fun setCamera(on: Boolean) {
@@ -57,6 +69,7 @@ internal class CallCapture(context: Context) {
 	}
 
 	fun stop() {
+		preview?.let(::unbind)
 		if (cameraOn) {
 			capturer.stopCapture()
 			cameraOn = false
