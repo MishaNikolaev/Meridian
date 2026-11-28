@@ -64,8 +64,8 @@ class PersonViewModel @Inject constructor(
 		}
 
 		val currentUserId = getUserIdUseCase().orEmpty()
-		if (video != null && currentUserId.isNotEmpty() && userId == currentUserId) {
-			setEvent(PersonEvent.CannotCallSelf)
+		if (userId == currentUserId) {
+			setEvent(if (video == null) PersonEvent.CannotWriteSelf else PersonEvent.CannotCallSelf)
 			return
 		}
 
