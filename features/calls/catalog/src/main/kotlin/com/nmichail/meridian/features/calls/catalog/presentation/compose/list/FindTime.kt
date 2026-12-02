@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.conference
+package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,27 +34,17 @@ import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.presentation.PLAN_DAYS
 import com.nmichail.meridian.features.calls.catalog.presentation.planLabel
 import com.nmichail.meridian.features.calls.catalog.presentation.planNumber
-import com.nmichail.meridian.features.calls.catalog.presentation.planSlotLabels
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
-
-private fun openSlots(people: List<BusyPerson>): List<Int> =
-	planSlotLabels.filterIndexed { index, _ ->
-		people.none { person -> index in person.slots }
-	}
-
-private val hours = listOf("9", "10", "11", "12", "13", "14", "15", "16", "17", "18")
-private val busy = Color(color = 0xFF2563EB)
-private val grid = Color(color = 0xFFEEF1F6)
 
 @Composable
 internal fun FindTime(
 	day: Int,
 	people: List<BusyPerson>?,
+	free: List<Int>,
 	onDay: (Int) -> Unit,
 	onBack: () -> Unit,
 ) {
 	var window by remember { mutableIntStateOf(0) }
-	val free = people?.let(::openSlots).orEmpty()
 
 	Column(
 		modifier = Modifier
@@ -157,7 +147,7 @@ private fun BusyTable(people: List<BusyPerson>) {
 	) {
 		Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
 			Box(modifier = Modifier.width(92.dp))
-			hours.forEach { hour ->
+			listOf("9", "10", "11", "12", "13", "14", "15", "16", "17", "18").forEach { hour ->
 				Text(
 					text = hour,
 					style = MeridianType.captionSmall,
@@ -198,7 +188,7 @@ private fun BusyLine(name: String, slots: Set<Int>) {
 				.padding(start = 6.dp)
 				.width(54.dp),
 		)
-		hours.forEachIndexed { index, _ ->
+		listOf("9", "10", "11", "12", "13", "14", "15", "16", "17", "18").forEachIndexed { index, _ ->
 			Box(
 				modifier = Modifier
 					.weight(1f)
@@ -210,14 +200,14 @@ private fun BusyLine(name: String, slots: Set<Int>) {
 						.align(Alignment.CenterStart)
 						.width(1.dp)
 						.fillMaxSize()
-						.background(grid),
+						.background(Color(color = 0xFFEEF1F6)),
 				)
 				if (index in slots) {
 					Box(
 						modifier = Modifier
 							.size(width = 18.dp, height = 16.dp)
 							.clip(RoundedCornerShape(8.dp))
-							.background(busy),
+							.background(Color(color = 0xFF2563EB)),
 					)
 				}
 			}

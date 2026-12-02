@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.conference
+package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -12,21 +12,21 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import android.content.ClipData
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.control.MUiSwitch
@@ -36,12 +36,13 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 
 @Composable
-internal fun StartConference(onBack: () -> Unit, onStart: (String) -> Unit) {
-	var lobby by remember { mutableStateOf(true) }
-	var title by remember { mutableStateOf("") }
-	val code = remember { inviteCode() }
-	val link = stringResource(R.string.calls_start_link, code)
-	val clipboard = LocalClipboardManager.current
+internal fun StartConference(
+	link: String,
+	onBack: () -> Unit,
+	onStart: (String) -> Unit,
+) {
+	var title by rememberSaveable { mutableStateOf("") }
+	val clipboard = LocalClipboard.current
 
 	Column(
 		modifier = Modifier
@@ -62,15 +63,23 @@ internal fun StartConference(onBack: () -> Unit, onStart: (String) -> Unit) {
 					caption = stringResource(R.string.calls_link),
 					value = link,
 					trailing = R.drawable.ic_call_copy,
-					onTrailing = { clipboard.setText(AnnotatedString(link)) },
+					onTrailing = {
+						clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("text", link))
+					},
 				)
-				FormLine(R.drawable.ic_call_person_add, stringResource(R.string.calls_invite), stringResource(R.string.calls_invite_hint), UiR.drawable.ic_chevron_right)
-			}
-			FormCard {
-				SwitchLine(stringResource(R.string.calls_lobby), stringResource(R.string.calls_lobby_hint), lobby) { lobby = !lobby }
+				FormLine(
+					icon = R.drawable.ic_call_person_add,
+					caption = stringResource(R.string.calls_invite),
+					value = stringResource(R.string.calls_invite_hint),
+					trailing = UiR.drawable.ic_chevron_right,
+				)
 			}
 		}
-		FormButton(stringResource(R.string.calls_start_title), { onStart(title.trim()) }, inset = false)
+		FormButton(
+			label = stringResource(R.string.calls_start_title),
+			onClick = { onStart(title.trim()) },
+			inset = false,
+		)
 	}
 }
 
@@ -89,7 +98,11 @@ private fun FormName(value: String, onValue: (String) -> Unit) {
 			modifier = Modifier.size(22.dp),
 		)
 		Column(modifier = Modifier.weight(1f)) {
-			Text(text = stringResource(R.string.calls_name), style = MeridianType.captionSmall, color = palette.textSecondary)
+			Text(
+				text = stringResource(R.string.calls_name),
+				style = MeridianType.captionSmall,
+				color = palette.textSecondary,
+			)
 			BasicTextField(
 				value = value,
 				onValueChange = onValue,
@@ -151,7 +164,11 @@ internal fun FormLine(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		Image(painter = painterResource(icon), contentDescription = null, modifier = Modifier.size(22.dp))
+		Image(
+			painter = painterResource(icon),
+			contentDescription = null,
+			modifier = Modifier.size(22.dp),
+		)
 		Column(modifier = Modifier.weight(1f)) {
 			Text(text = caption, style = MeridianType.captionSmall, color = palette.textSecondary)
 			Text(text = value, style = MeridianType.bodyDefault, color = palette.textPrimary)
@@ -169,7 +186,12 @@ internal fun FormLine(
 }
 
 @Composable
-internal fun SwitchLine(title: String, hint: String, checked: Boolean, onClick: () -> Unit) {
+internal fun SwitchLine(
+	title: String,
+	hint: String,
+	checked: Boolean,
+	onClick: () -> Unit,
+) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -195,7 +217,12 @@ internal fun FormButton(label: String, onClick: () -> Unit, inset: Boolean = tru
 		modifier = Modifier
 			.fillMaxWidth()
 			.then(if (inset) Modifier.navigationBarsPadding() else Modifier)
-			.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (inset) 16.dp else 8.dp)
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				top = 16.dp,
+				bottom = if (inset) 16.dp else 8.dp,
+			)
 			.clip(RoundedCornerShape(16.dp))
 			.background(palette.textPrimary)
 			.clickable(onClick = onClick)

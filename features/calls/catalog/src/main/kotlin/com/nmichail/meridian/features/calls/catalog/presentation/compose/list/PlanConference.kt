@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.conference
+package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
