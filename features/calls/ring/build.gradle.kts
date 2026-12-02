@@ -12,6 +12,7 @@ dependencies {
 	implementation(platform(libs.androidx.compose.bom))
 	implementation(libs.bundles.compose)
 
+	implementation(projects.component.playback)
 	implementation(projects.core.di)
 	implementation(projects.core.presentation)
 	implementation(projects.core.network)

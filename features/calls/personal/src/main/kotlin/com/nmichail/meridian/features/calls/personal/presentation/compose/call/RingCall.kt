@@ -27,26 +27,24 @@ import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.C
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.callTime
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.rememberLiveSeconds
 import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallIntent
+import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallState
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
 
 @Composable
 fun RingCall(
+	state: PersonalCallState.Content,
 	name: String,
 	userId: String,
-	stage: RingStage,
-	video: Boolean,
-	connected: Boolean,
-	remoteVideo: Boolean,
-	muted: Boolean,
-	connectedAt: Long?,
 	onStage: (CallPhase) -> Unit,
 	onIntent: (PersonalCallIntent) -> Unit,
 ) {
-	val camera = connected && video && stage != RingStage.INCOMING
-	val remote = remoteVideo
+	val stage = state.stage
+	val video = state.video
+	val camera = state.connection != null && video && stage != RingStage.INCOMING
+	val remote = state.remoteVideo
 	val note = if (camera) Color.White else palette.textSecondary
-	val elapsed = rememberLiveSeconds(connectedAt)
+	val elapsed = rememberLiveSeconds(state.connectedAt)
 
 	Box(
 		modifier = Modifier
@@ -81,7 +79,7 @@ fun RingCall(
 			Box(modifier = Modifier.weight(1f))
 			RingActions(
 				stage = stage,
-				muted = muted,
+				muted = state.muted,
 				onStage = onStage,
 				onIntent = onIntent,
 			)

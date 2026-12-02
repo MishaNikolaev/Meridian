@@ -1,20 +1,24 @@
 package com.nmichail.meridian.features.calls.ring
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import com.nmichail.meridian.core.di.ApplicationContext
+import javax.inject.Inject
 
-@Composable
-fun OutgoingRing(active: Boolean) {
-	val context = LocalContext.current
-	val sound = remember(context) { RingSound(context) }
-	DisposableEffect(active) {
-		if (active) {
-			sound.play(incoming = false)
-		} else {
-			sound.stop()
+class OutgoingRing @Inject constructor(
+	@ApplicationContext private val context: Context,
+) {
+
+	private var player: RingPlayer? = null
+
+	fun start() {
+		if (player != null) {
+			return
 		}
-		onDispose { sound.stop() }
+		player = RingPlayer(context, incoming = false)
+	}
+
+	fun stop() {
+		player?.close()
+		player = null
 	}
 }
