@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.ring
+package com.nmichail.meridian.features.calls.personal.presentation.compose.call
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -20,39 +20,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.palette
 
-private val outer = 232.dp
-private val inner = 192.dp
-private const val OUTER_ALPHA = 0.08f
-private const val INNER_ALPHA = 0.14f
-private const val PULSE_MS = 1600
-private const val OUTER_GROW = 1.06f
-private const val INNER_GROW = 1.04f
-private const val INNER_DELAY = 200
-
+@Suppress("MagicNumber")
 @Composable
 internal fun RingPulse(modifier: Modifier = Modifier) {
 	val transition = rememberInfiniteTransition(label = "ring-pulse")
 	val outerScale by transition.animateFloat(
 		initialValue = 1f,
-		targetValue = OUTER_GROW,
+		targetValue = 1.06f,
 		animationSpec = infiniteRepeatable(
-			animation = tween(durationMillis = PULSE_MS, easing = FastOutSlowInEasing),
+			animation = tween(
+				durationMillis = 1600,
+				easing = FastOutSlowInEasing
+			),
 			repeatMode = RepeatMode.Reverse,
 		),
 		label = "outer",
 	)
 	val innerScale by transition.animateFloat(
 		initialValue = 1f,
-		targetValue = INNER_GROW,
+		targetValue = 1.04f,
 		animationSpec = infiniteRepeatable(
-			animation = tween(durationMillis = PULSE_MS, delayMillis = INNER_DELAY, easing = FastOutSlowInEasing),
+			animation = tween(
+				durationMillis = 1600,
+				delayMillis = 200,
+				easing = FastOutSlowInEasing
+			),
 			repeatMode = RepeatMode.Reverse,
 		),
 		label = "inner",
 	)
-	Box(modifier = modifier.size(outer), contentAlignment = Alignment.Center) {
-		PulseDisk(size = outer, alpha = OUTER_ALPHA, scale = outerScale)
-		PulseDisk(size = inner, alpha = INNER_ALPHA, scale = innerScale)
+	Box(modifier = modifier.size(232.dp), contentAlignment = Alignment.Center) {
+		PulseDisk(size = 232.dp, alpha = 0.07f, scale = outerScale)
+		PulseDisk(size = 192.dp, alpha = 0.12f, scale = innerScale)
 	}
 }
 
