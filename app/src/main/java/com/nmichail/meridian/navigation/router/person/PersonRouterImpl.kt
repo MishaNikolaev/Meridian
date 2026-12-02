@@ -5,7 +5,7 @@ import com.nmichail.meridian.di.ChatSessionHolder
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.person.presentation.PersonRouter
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
-import com.nmichail.meridian.ui.call.getCallScreen
+import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
 import javax.inject.Inject
 
 class PersonRouterImpl @Inject constructor(
@@ -54,7 +54,6 @@ class PersonRouterImpl @Inject constructor(
 				incoming = false,
 				callId = "",
 				video = video,
-				onBack = { router.navigateBack() },
 			),
 		)
 	}

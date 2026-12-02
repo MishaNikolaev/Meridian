@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.media
+package com.nmichail.meridian.features.calls.personal.presentation.compose.call.media
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -7,19 +7,19 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRelay
 import kotlin.jvm.JvmName
 import org.webrtc.AudioTrack
 import org.webrtc.Camera2Enumerator
+import org.webrtc.CameraVideoCapturer
+import org.webrtc.DataChannel
 import org.webrtc.DefaultVideoDecoderFactory
 import org.webrtc.DefaultVideoEncoderFactory
 import org.webrtc.EglBase
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
+import org.webrtc.MediaStream
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
 import org.webrtc.RendererCommon
@@ -32,75 +32,63 @@ import org.webrtc.SurfaceViewRenderer
 import org.webrtc.VideoTrack
 import org.webrtc.audio.JavaAudioDeviceModule
 
-private const val ICE_LINES = 3
-
-class CallLine(context: Context, private val video: Boolean) {
-	private val main = Handler(Looper.getMainLooper())
+class CallConnection(
+	context: Context,
+	private val video: Boolean,
+	ice: CallRelay?,
+	private val onSignal: (String) -> Unit,
+	private val onRemoteVideo: () -> Unit,
+) {
+	private val main = ContextCompat.getMainExecutor(context)
 	private val egl = EglBase.create()
 	private val audioManager = context.getSystemService(AudioManager::class.java)
+	private val restoredMode = audioManager.mode
+	private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+		.setAudioAttributes(voiceAttributes())
+		.build()
+
 	private val factory: PeerConnectionFactory
 	private val audioDevice: JavaAudioDeviceModule
 	private val localAudio: AudioTrack
-	private val capturer: org.webrtc.CameraVideoCapturer?
+	private val capturer: CameraVideoCapturer?
 	private val localVideo: VideoTrack?
+
 	private var remoteVideo: VideoTrack? = null
 	private var remoteView: SurfaceViewRenderer? = null
+	private var localView: SurfaceViewRenderer? = null
+	private var stopped = false
 	private val pending = mutableListOf<IceCandidate>()
-	private val queued = ArrayDeque<String>()
-	private val seen = HashSet<String>()
+	private val receivedSignals = HashSet<String>()
 	private var remoteReady = false
-	private val wire = Wire()
 	private val pc: PeerConnection
-	private var restoredMode: Int = AudioManager.MODE_NORMAL
-	private val focus: AudioFocusRequest
-	@Volatile
-	private var sink: ((String) -> Unit)? = null
-	var onSignal: ((String) -> Unit)?
-		get() = sink
-		set(value) {
-			sink = value
-			if (value == null) {
-				return
-			}
-			val waiting = synchronized(queued) {
-				val items = queued.toList()
-				queued.clear()
-				items
-			}
-			waiting.forEach(value)
-		}
-	var remoteOn: Boolean by mutableStateOf(false)
-		private set
+
 	@set:JvmName("putMuted")
-	var muted: Boolean by mutableStateOf(false)
+	var muted: Boolean = false
 		private set
 	@set:JvmName("putSpeaker")
-	var speaker: Boolean by mutableStateOf(video)
+	var speaker: Boolean = video
 		private set
 
-	private val constraints = MediaConstraints().apply {
-		mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
-		if (video) {
-			mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
-		}
-	}
 
 	init {
-		val previousMode = audioManager.mode
-		val attributes = AudioAttributes.Builder()
-			.setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-			.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-			.build()
-		focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attributes).build()
 		audioManager.requestAudioFocus(focus)
 		routeSpeaker(video)
 		if (audioManager.getStreamVolume(AudioManager.STREAM_VOICE_CALL) == 0) {
-			audioManager.setStreamVolume(AudioManager.STREAM_VOICE_CALL, audioManager.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL) / 2, 0)
+			audioManager.setStreamVolume(
+				AudioManager.STREAM_VOICE_CALL,
+				audioManager.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL) / 2,
+				0,
+			)
 		}
-		PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions.builder(context).createInitializationOptions())
+
+		PeerConnectionFactory.initialize(
+			PeerConnectionFactory.InitializationOptions
+				.builder(context)
+				.createInitializationOptions(),
+		)
 		audioDevice = JavaAudioDeviceModule.builder(context)
 			.setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
-			.setAudioAttributes(attributes)
+			.setAudioAttributes(voiceAttributes())
 			.setUseHardwareAcousticEchoCanceler(true)
 			.setUseHardwareNoiseSuppressor(true)
 			.createAudioDeviceModule()
@@ -109,25 +97,26 @@ class CallLine(context: Context, private val video: Boolean) {
 			.setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
 			.setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
 			.createPeerConnectionFactory()
+
 		localAudio = factory.createAudioTrack("audio", factory.createAudioSource(MediaConstraints()))
 		localAudio.setEnabled(true)
-		val cameras = Camera2Enumerator(context)
-		val cameraName = cameras.deviceNames.firstOrNull { cameras.isFrontFacing(it) } ?: cameras.deviceNames.firstOrNull()
-		capturer = if (video) cameraName?.let { cameras.createCapturer(it, null) } else null
+		capturer = if (video) createCapturer(context) else null
 		localVideo = capturer?.let { camera ->
 			val source = factory.createVideoSource(false)
-			camera.initialize(SurfaceTextureHelper.create("meridian-call", egl.eglBaseContext), context, source.capturerObserver)
+			camera.initialize(
+				SurfaceTextureHelper.create("meridian-call", egl.eglBaseContext),
+				context,
+				source.capturerObserver,
+			)
 			camera.openPreview(width = 1280, height = 720, frames = 30)
 			factory.createVideoTrack("local", source)
 		}
-		val config = PeerConnection.RTCConfiguration(
-			listOf(PeerConnection.IceServer.builder("stun:stun.l.google.com:19302").createIceServer()),
-		)
+
+		val config = PeerConnection.RTCConfiguration(buildIceServers(ice))
 		config.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN
 		config.continualGatheringPolicy = PeerConnection.ContinualGatheringPolicy.GATHER_CONTINUALLY
 		config.enableIceGatheringOnAnyAddressPorts = true
-		config.tcpCandidatePolicy = PeerConnection.TcpCandidatePolicy.DISABLED
-		pc = checkNotNull(factory.createPeerConnection(config, wire.peer()))
+		pc = checkNotNull(factory.createPeerConnection(config, Wire().peer()))
 		pc.setAudioPlayout(true)
 		pc.setAudioRecording(true)
 		pc.addTrack(localAudio, listOf("call"))
@@ -135,7 +124,6 @@ class CallLine(context: Context, private val video: Boolean) {
 			track.setEnabled(true)
 			pc.addTrack(track, listOf("call"))
 		}
-		restoredMode = previousMode
 	}
 
 	fun setMuted(on: Boolean) {
@@ -151,17 +139,28 @@ class CallLine(context: Context, private val video: Boolean) {
 		if (speaker == on) {
 			return
 		}
-		speaker = on
 		routeSpeaker(on)
 	}
 
 	private fun routeSpeaker(on: Boolean) {
+		speaker = on
 		audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			val wanted = if (on) AudioDeviceInfo.TYPE_BUILTIN_SPEAKER else AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-			audioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }?.let(audioManager::setCommunicationDevice)
+			val wanted = if (on) {
+				AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+			} else {
+				AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+			}
+			val device = audioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
+			if (device != null) {
+				audioManager.setCommunicationDevice(device)
+			} else {
+				audioManager.clearCommunicationDevice()
+			}
+		} else {
+			audioManager.isSpeakerphoneOn = on
 		}
-		audioManager.isSpeakerphoneOn = on
 	}
 
 	fun show(renderer: SurfaceViewRenderer, remote: Boolean) {
@@ -170,55 +169,52 @@ class CallLine(context: Context, private val video: Boolean) {
 		renderer.setZOrderMediaOverlay(!remote)
 		renderer.setEnableHardwareScaler(true)
 		renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+
 		if (remote) {
 			remoteView = renderer
 			remoteVideo?.addSink(renderer)
 		} else {
+			localView = renderer
 			localVideo?.addSink(renderer)
 		}
 	}
 
 	fun hide(renderer: SurfaceViewRenderer) {
-		try {
-			localVideo?.removeSink(renderer)
-		} catch (_: RuntimeException) {
-			Unit
+		if (remoteView === renderer) {
+			remoteView = null
 		}
-		try {
-			remoteVideo?.removeSink(renderer)
-		} catch (_: RuntimeException) {
-			Unit
+		if (localView === renderer) {
+			localView = null
 		}
-		try {
-			renderer.release()
-		} catch (_: RuntimeException) {
-			Unit
-		}
+
+		localVideo?.removeSink(renderer)
+		remoteVideo?.removeSink(renderer)
+		renderer.release()
 	}
 
-	fun offer() {
-		pc.createOffer(wire.created("offer"), constraints)
+	fun invite() {
+		pc.createOffer(Wire().created("offer"), constraints())
 	}
 
 	fun take(body: String) {
-		if (!seen.add(body) || !body.contains('\n')) {
+		if (!receivedSignals.add(body) || !body.contains('\n')) {
 			return
 		}
 		val kind = body.substringBefore('\n')
 		val rest = body.substringAfter('\n')
 		when (kind) {
 			"offer" -> pc.setRemoteDescription(
-				wire.applied {
+				Wire().applied {
 					remoteReady = true
-					flush()
-					pc.createAnswer(wire.created("answer"), constraints)
+					addPendingCandidates()
+					pc.createAnswer(Wire().created("answer"), constraints())
 				},
 				SessionDescription(SessionDescription.Type.OFFER, rest),
 			)
 			"answer" -> pc.setRemoteDescription(
-				wire.applied {
+				Wire().applied {
 					remoteReady = true
-					flush()
+					addPendingCandidates()
 				},
 				SessionDescription(SessionDescription.Type.ANSWER, rest),
 			)
@@ -226,34 +222,42 @@ class CallLine(context: Context, private val video: Boolean) {
 		}
 	}
 
+	private fun publish(body: String) {
+		if (!stopped) {
+			onSignal(body)
+		}
+	}
+
 	fun stop() {
-		onSignal = null
-		try {
-			capturer?.stopCapture()
-		} catch (_: RuntimeException) {
-			Unit
+		if (stopped) {
+			return
 		}
+		stopped = true
+
+		remoteView?.let(::hide)
+		localView?.let(::hide)
+
+		capturer?.stopCapture()
 		capturer?.dispose()
-		try {
-			pc.dispose()
-		} catch (_: RuntimeException) {
-			Unit
-		}
+		pc.dispose()
 		localVideo?.dispose()
 		factory.dispose()
 		audioDevice.release()
 		egl.release()
+
 		audioManager.abandonAudioFocusRequest(focus)
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			audioManager.clearCommunicationDevice()
+		} else {
+			audioManager.isSpeakerphoneOn = false
 		}
 		audioManager.mode = restoredMode
-		audioManager.isSpeakerphoneOn = false
 	}
 
+	@Suppress("MagicNumber")
 	private fun addIce(rest: String) {
-		val lines = rest.split('\n', limit = ICE_LINES)
-		if (lines.size < ICE_LINES) {
+		val lines = rest.split('\n', limit = 3)
+		if (lines.size < 3) {
 			return
 		}
 		val index = lines[1].toIntOrNull() ?: return
@@ -265,7 +269,14 @@ class CallLine(context: Context, private val video: Boolean) {
 		}
 	}
 
-	private fun flush() {
+	private fun constraints(): MediaConstraints = MediaConstraints().apply {
+		mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+		if (video) {
+			mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
+		}
+	}
+
+	private fun addPendingCandidates() {
 		pending.forEach { pc.addIceCandidate(it) }
 		pending.clear()
 	}
@@ -275,9 +286,7 @@ class CallLine(context: Context, private val video: Boolean) {
 		override fun onCreateSuccess(description: SessionDescription) {
 			pc.setLocalDescription(
 				applied {
-					val body = "$kind\n${description.description}"
-					val listener = sink
-					if (listener == null) synchronized(queued) { queued.add(body) } else listener(body)
+					publish("$kind\n${description.description}")
 				},
 				description,
 			)
@@ -290,7 +299,11 @@ class CallLine(context: Context, private val video: Boolean) {
 	fun applied(onOk: () -> Unit) = object : SdpObserver {
 		override fun onCreateSuccess(description: SessionDescription) = Unit
 		override fun onSetSuccess() {
-			onOk()
+			main.execute {
+				if (!stopped) {
+					onOk()
+				}
+			}
 		}
 		override fun onCreateFailure(error: String) = Unit
 		override fun onSetFailure(error: String) = Unit
@@ -298,16 +311,16 @@ class CallLine(context: Context, private val video: Boolean) {
 
 	fun peer() = object : PeerConnection.Observer {
 		fun hand(body: String) {
-			val listener = sink
-			if (listener == null) synchronized(queued) { queued.add(body) } else listener(body)
+			publish(body)
 		}
 		override fun onSignalingChange(state: PeerConnection.SignalingState) = Unit
 		override fun onIceConnectionChange(state: PeerConnection.IceConnectionState) {
-			val connected = state == PeerConnection.IceConnectionState.CONNECTED || state == PeerConnection.IceConnectionState.COMPLETED
+			val connected = state == PeerConnection.IceConnectionState.CONNECTED ||
+				state == PeerConnection.IceConnectionState.COMPLETED
 			if (!connected) {
 				return
 			}
-			main.post {
+			main.execute {
 				routeSpeaker(speaker)
 				pc.setAudioPlayout(true)
 				pc.setAudioRecording(!muted)
@@ -319,28 +332,62 @@ class CallLine(context: Context, private val video: Boolean) {
 			hand("ice\n${candidate.sdpMid.orEmpty()}\n${candidate.sdpMLineIndex}\n${candidate.sdp}")
 		}
 		override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>) = Unit
-		override fun onAddStream(stream: org.webrtc.MediaStream) = Unit
-		override fun onRemoveStream(stream: org.webrtc.MediaStream) = Unit
-		override fun onDataChannel(channel: org.webrtc.DataChannel) = Unit
+		override fun onAddStream(stream: MediaStream) = Unit
+		override fun onRemoveStream(stream: MediaStream) = Unit
+		override fun onDataChannel(channel: DataChannel) = Unit
 		override fun onRenegotiationNeeded() = Unit
-		override fun onAddTrack(receiver: RtpReceiver, streams: Array<out org.webrtc.MediaStream>) = Unit
+		override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) = Unit
 		override fun onTrack(transceiver: RtpTransceiver) {
 			when (val track = transceiver.receiver.track()) {
 				is AudioTrack -> {
 					track.setEnabled(true)
-					main.post {
+					main.execute {
 						pc.setAudioPlayout(true)
 						audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
 					}
 				}
 				is VideoTrack -> {
 					track.setEnabled(true)
-					remoteVideo = track
-					remoteView?.let { view -> track.addSink(view) }
-					main.post { remoteOn = true }
+					main.execute {
+						if (!stopped) {
+							remoteVideo = track
+							remoteView?.let { view -> track.addSink(view) }
+							onRemoteVideo()
+						}
+					}
 				}
 			}
 		}
 	}
 	}
+}
+
+private fun voiceAttributes(): AudioAttributes = AudioAttributes.Builder()
+	.setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+	.setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+	.build()
+
+private fun createCapturer(context: Context): CameraVideoCapturer? {
+	val cameras = Camera2Enumerator(context)
+	val cameraName = cameras.deviceNames.firstOrNull(cameras::isFrontFacing)
+		?: cameras.deviceNames.firstOrNull()
+	return cameraName?.let { cameras.createCapturer(it, null) }
+}
+
+private fun buildIceServers(ice: CallRelay?): List<PeerConnection.IceServer> = buildList {
+	val stun = ice?.stunServer.orEmpty().ifBlank { "stun:stun.l.google.com:19302" }
+	add(PeerConnection.IceServer.builder(stun).createIceServer())
+	if (ice != null && ice.turnServer.isNotBlank()) {
+		add(
+			PeerConnection.IceServer.builder(ice.turnServer)
+				.setUsername(ice.username)
+				.setPassword(ice.password)
+				.createIceServer(),
+		)
+	}
+}
+
+
+private fun CameraVideoCapturer.openPreview(width: Int, height: Int, frames: Int) {
+	startCapture(width, height, frames)
 }
