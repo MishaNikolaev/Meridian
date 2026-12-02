@@ -1,0 +1,119 @@
+package com.nmichail.meridian.features.calls.conference.presentation.compose.media
+
+import android.content.Context
+import android.os.SystemClock
+import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
+import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceParticipant
+import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceVideo
+import com.nmichail.meridian.features.calls.conference.domain.usecase.JoinConferenceUseCase
+import com.twilio.audioswitch.AudioDevice
+import io.livekit.android.ConnectOptions
+import io.livekit.android.LiveKit
+import io.livekit.android.audio.AudioSwitchHandler
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.room.Room
+import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoTrack
+import io.livekit.android.util.flow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.withTimeoutOrNull
+
+class ConferenceSession(
+	context: Context,
+	private val joinConferenceUseCase: JoinConferenceUseCase,
+) {
+	private val room = LiveKit.create(context)
+
+	fun connect(
+		code: String,
+		microphone: Boolean,
+		camera: Boolean,
+	): Flow<ConferenceMedia> = flow {
+		val access = joinConferenceUseCase(code)
+		try {
+			room.connect(
+				url = access.url,
+				token = access.token,
+				options = ConnectOptions(autoSubscribe = true),
+			)
+
+			val readiness = withTimeoutOrNull(15_000L) {
+				room::state.flow.first { state ->
+					state == Room.State.CONNECTED || state == Room.State.DISCONNECTED
+				}
+			}
+			check(readiness == Room.State.CONNECTED) { "Conference media connection did not become ready" }
+			if (microphone) {
+				room.localParticipant.setMicrophoneEnabled(true)
+			}
+
+			if (camera) {
+				room.localParticipant.setCameraEnabled(true)
+			}
+
+			val connectedAt = SystemClock.elapsedRealtime()
+			emit(room.readMedia(connectedAt))
+			room.events.events
+				.takeWhile { event -> event !is RoomEvent.Disconnected }
+				.collect {
+					emit(room.readMedia(connectedAt))
+				}
+			error("Conference disconnected")
+		} finally {
+			room.disconnect()
+			room.release()
+		}
+	}
+
+	suspend fun toggleMicrophone() {
+		val participant = room.localParticipant
+		check(participant.setMicrophoneEnabled(!participant.isMicrophoneEnabled)) {
+			"Could not change the conference microphone state"
+		}
+	}
+
+	suspend fun toggleCamera() {
+		val participant = room.localParticipant
+		participant.setCameraEnabled(!participant.isCameraEnabled)
+	}
+
+	fun toggleSpeaker() {
+		val audio = room.audioHandler as? AudioSwitchHandler ?: return
+		val device = if (audio.selectedAudioDevice is AudioDevice.Speakerphone) {
+			audio.availableAudioDevices.firstOrNull { it is AudioDevice.Earpiece }
+		} else {
+			audio.availableAudioDevices.firstOrNull { it is AudioDevice.Speakerphone }
+		}
+		device?.let(audio::selectDevice)
+	}
+
+	private fun Room.readMedia(connectedAt: Long) = ConferenceMedia(
+		connectedAt = connectedAt,
+		localVideo = localParticipant.loadVideo(this, mirror = true),
+		microphone = localParticipant.isMicrophoneEnabled,
+		camera = localParticipant.isCameraEnabled,
+		participants = remoteParticipants.map { (identity, participant) ->
+			ConferenceParticipant(
+				userId = identity.value,
+				video = participant.loadVideo(this, mirror = false),
+			)
+		},
+	)
+
+	private fun Participant.loadVideo(session: Room, mirror: Boolean): ConferenceVideo? {
+		val publication = getTrackPublication(Track.Source.CAMERA) ?: return null
+		val track = publication.track as? VideoTrack ?: return null
+		if (publication.muted) {
+			return null
+		}
+		return ConferenceVideo(
+			session = session,
+			track = track,
+			mirror = mirror,
+		)
+	}
+}

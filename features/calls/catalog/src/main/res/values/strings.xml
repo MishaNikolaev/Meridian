@@ -37,9 +37,6 @@
 	<string name="calls_pick">Выбрать %1$s</string>
 	<string name="calls_none">Нет свободного окна</string>
 	<string name="calls_failed">Не удалось загрузить</string>
-	<string name="calls_solo_name">Орлов Дмитрий Олегович</string>
-	<string name="calls_solo_short">Орлов Дмитрий</string>
-	<string name="calls_solo_time">03:24</string>
 	<string name="calls_live_title">Демо спринта 38</string>
 	<string name="calls_live_meta">%1$s  %2$s</string>
 	<string name="calls_conference_connecting">Подключение…</string>
@@ -57,7 +54,6 @@
 	<string name="calls_decline">Отклонить</string>
 	<string name="calls_answer">Ответить</string>
 	<string name="calls_talking">Разговор</string>
-	<string name="calls_you">Вы</string>
 	<string name="calls_history_fallback">Звонок</string>
 	<string name="calls_history_incoming">Входящий звонок</string>
 	<string name="calls_history_outgoing">Исходящий звонок</string>

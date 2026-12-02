@@ -4,65 +4,95 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.platform.ComposeView
-import androidx.fragment.app.viewModels
-import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentFactory
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.compose.Screen
+import com.nmichail.meridian.component.ui.theme.MeridianTheme
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.conference.ConferenceRoom
+import com.nmichail.meridian.di.ChatSessionHolder
+import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
+import com.nmichail.meridian.features.calls.conference.presentation.compose.conference.ConferencePreview
+import com.nmichail.meridian.features.calls.conference.presentation.compose.conference.ConferenceScreen
 
-fun getConferenceScreen(code: String, onBack: () -> Unit): FullScreen = object : FullScreen(
+private const val CODE = "code"
+
+fun getConferenceScreen(code: String): FullScreen = object : FullScreen(
 	key = "conference-$code",
 	fragmentClass = ConferenceFragment::class.java,
 ) {
 	override fun createFragment(factory: FragmentFactory): Fragment = ConferenceFragment().apply {
 		arguments = Bundle().apply {
-			putString("code", code)
+			putString(CODE, code)
 		}
-		back = onBack
 	}
 }
 
 class ConferenceFragment : FullScreenFragment() {
-	var back: (() -> Unit)? = null
 
-	private val viewModel: CallsViewModel by viewModels {
-		CallsComponentHolder.get().viewModelFactory()
-	}
+	private val viewModel by lazy { ConferenceComponentHolder.conferenceViewModel() }
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		if (viewModel.state.value == CallsState.Initial) {
-			viewModel.applyIntent(CallsIntent.OpenMeeting(title = requireArguments().getString("code").orEmpty()))
+		val code = requireNotNull(requireArguments().getString(CODE))
+		viewModel.applyIntent(ConferenceIntent.JoinMeeting(code))
+	}
+
+	override fun onCreateView(
+		inflater: LayoutInflater,
+		container: ViewGroup?,
+		savedInstanceState: Bundle?,
+	): View = ComposeView(requireContext()).apply {
+		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		setContent {
+			Screen {
+				val state by viewModel.state.collectAsStateWithLifecycle()
+				ConferenceScreen(
+					state = state,
+					event = viewModel.event,
+					onIntent = viewModel::applyIntent,
+				)
+			}
 		}
 	}
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-		ComposeView(requireContext()).apply {
-			setContent {
-				Screen {
-					val state by viewModel.state.collectAsState()
-					val content = state as? CallsState.Content
-					if (content != null) {
-						ConferenceRoom(
-							title = content.title,
-							profilePhoto = content.profilePhoto,
-							onClose = ::navigateBack,
-						)
+	override fun navigateBack() {
+		viewModel.applyIntent(ConferenceIntent.Minimize)
+	}
+}
+
+class ConferencePreviewFragment : Fragment() {
+
+	override fun onCreateView(
+		inflater: LayoutInflater,
+		container: ViewGroup?,
+		savedInstanceState: Bundle?,
+	): View = ComposeView(requireContext()).apply {
+		setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+		setContent {
+			val session by ChatSessionHolder.session.collectAsStateWithLifecycle()
+			key(session) {
+				if (session != null) {
+					val viewModel = ConferenceComponentHolder.conferenceViewModel()
+					val state by viewModel.state.collectAsStateWithLifecycle()
+					val content = state as? ConferenceState.Content
+					if (content != null && content.minimized) {
+						MeridianTheme {
+							ConferencePreview(
+								state = content,
+								onOpen = { viewModel.applyIntent(ConferenceIntent.Restore) },
+							)
+						}
 					}
 				}
 			}
 		}
-
-	override fun navigateBack() {
-		back?.invoke()
 	}
 }
