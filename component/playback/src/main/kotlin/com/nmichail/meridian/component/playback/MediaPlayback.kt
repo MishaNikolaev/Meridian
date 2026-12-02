@@ -10,8 +10,18 @@ object MediaPlayback {
 	private val state = MutableStateFlow(MediaPhase(id = "", playing = false))
 	val phase: StateFlow<MediaPhase> = state
 
+	internal var callActive = false
+		private set
+
+	fun setCallActive(context: Context, active: Boolean) {
+		callActive = active
+		if (active && state.value.playing) {
+			pause(context)
+		}
+	}
+
 	fun play(context: Context, id: String, bytes: ByteArray, mime: String) {
-		if (id.isEmpty() || bytes.isEmpty()) {
+		if (id.isEmpty() || bytes.isEmpty() || callActive) {
 			return
 		}
 		val video = mime.video()
@@ -27,6 +37,9 @@ object MediaPlayback {
 	}
 
 	fun resume(context: Context) {
+		if (callActive) {
+			return
+		}
 		state.value = state.value.copy(playing = true)
 		send(context, RESUME, "", "", video = false)
 	}

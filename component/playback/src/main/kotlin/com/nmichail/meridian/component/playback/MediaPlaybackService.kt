@@ -12,6 +12,8 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 import java.io.File
@@ -53,7 +55,11 @@ class MediaPlaybackService : Service() {
 
 	private fun play(id: String, path: String, video: Boolean) {
 		fun fail(next: MediaPlayer) {
-			next.release()
+			if (player === next) {
+				release()
+			} else {
+				next.release()
+			}
 			MediaPlayback.setPhase(id = "", playing = false)
 			stopForeground(STOP_FOREGROUND_REMOVE)
 			stopSelf()
@@ -63,6 +69,15 @@ class MediaPlaybackService : Service() {
 			foreground(playing = false)
 			stopForeground(STOP_FOREGROUND_REMOVE)
 			stopSelf()
+			return
+		}
+
+		if (MediaPlayback.callActive) {
+			foreground(playing = false)
+			MediaPlayback.setPhase(id = clip, playing = false)
+			if (player == null) {
+				stopSelf()
+			}
 			return
 		}
 
@@ -83,11 +98,9 @@ class MediaPlaybackService : Service() {
 				stopSelf()
 			}
 			next.prepare()
-			listen()
-			next.start()
 			player = next
 			clip = id
-			MediaPlayback.setPhase(id = id, playing = true)
+			resume()
 		} catch (e: Exception) {
 			when (e) {
 				is IOException, is IllegalStateException, is IllegalArgumentException -> fail(next)
@@ -113,18 +126,29 @@ class MediaPlaybackService : Service() {
 	}
 
 	private fun resume() {
-		foreground(playing = true)
 		val current = player ?: return
-		listen()
+		if (MediaPlayback.callActive || !listen()) {
+			pause()
+			return
+		}
 		current.start()
+		foreground(playing = true)
 		MediaPlayback.setPhase(id = clip, playing = true)
 	}
 
-	private fun listen() {
+	private fun listen(): Boolean {
 		val manager = getSystemService(AudioManager::class.java)
-		val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(track()).build()
+		val request = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+			.setAudioAttributes(track())
+			.setWillPauseWhenDucked(true)
+			.setOnAudioFocusChangeListener({ change ->
+				if (change < 0) {
+					pause()
+				}
+			}, Handler(Looper.getMainLooper()))
+			.build()
 		focus = request
-		manager.requestAudioFocus(request)
+		return manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
 	}
 
 	private fun track(): AudioAttributes = if (video) movie() else speech()
