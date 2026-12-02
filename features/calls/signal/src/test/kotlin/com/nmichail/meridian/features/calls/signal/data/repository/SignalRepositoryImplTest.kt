@@ -5,10 +5,12 @@ import com.nmichail.meridian.features.calls.signal.data.api.SignalApi
 import com.nmichail.meridian.features.calls.signal.domain.entity.SignalCall
 import com.nmichail.meridian.features.calls.signal.data.dto.SignalMessageDto
 import com.nmichail.meridian.shared.chat.data.api.ChatApi
-import com.nmichail.meridian.shared.chat.data.cipher.MessageCipher
+import com.nmichail.meridian.shared.chat.data.cipher.ChatCipher
 import com.nmichail.meridian.shared.chat.data.datasource.MemberDataSource
 import com.nmichail.meridian.shared.chat.data.dto.ChatDetailsDto
+import com.nmichail.meridian.shared.chat.data.dto.ChatDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatMemberDto
+import com.nmichail.meridian.shared.chat.data.dto.ChatTypeDto
 import com.nmichail.meridian.shared.chat.data.dto.DeviceBundleDto
 import com.nmichail.meridian.shared.chat.data.dto.KeyDto
 import io.ktor.client.statement.HttpStatement
@@ -28,28 +30,41 @@ import org.mockito.kotlin.whenever
 class SignalRepositoryImplTest {
 
 	private val api: SignalApi = mock()
-	private val chats: ChatApi = mock()
-	private val members: MemberDataSource = mock()
+	private val chatApi: ChatApi = mock()
+	private val memberDataSource: MemberDataSource = mock()
 	private val sessionRepository: SessionRepository = mock()
 	private val statement: HttpStatement = mock()
 	private val repository = SignalRepositoryImpl(
 		api,
-		chats,
-		members,
+		chatApi,
+		memberDataSource,
 		sessionRepository,
 	)
 	private val call = SignalCall(callId = "call-1", chatId = "chat-1")
-	private val self: ChatMemberDto = mock { on { userId } doReturn "self" }
-	private val another: ChatMemberDto = mock { on { userId } doReturn "id_another" }
-	private val chat: ChatDetailsDto = mock {
-		on { members } doReturn listOf(self, another)
-	}
+	private val chat = ChatDetailsDto(
+		chat = ChatDto(
+			chatId = "chat-1",
+			type = ChatTypeDto.DIRECT,
+			title = "Анна",
+			personId = null,
+			personName = null,
+			unreadCount = 0,
+			lastMessage = null,
+			lastDiscussion = null,
+			corporate = true,
+			description = null,
+		),
+		members = listOf(
+			ChatMemberDto(userId = "self", username = "chief", displayName = "Сергей", role = ""),
+			ChatMemberDto(userId = "id_another", username = "anna", displayName = "Анна", role = ""),
+		),
+	)
 
 	@Test
 	fun `send signal EXPECT id_another devices`() = runTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
-		whenever(chats.getChat(call.chatId)) doReturn chat
-		whenever(members.getKeys("id_another")) doReturn KeyDto(
+		whenever(chatApi.getChat(call.chatId)) doReturn chat
+		whenever(memberDataSource.getKeys("id_another")) doReturn KeyDto(
 			userId = "id_another",
 			devices = listOf(
 				DeviceBundleDto("device-a"),
@@ -57,11 +72,11 @@ class SignalRepositoryImplTest {
 				DeviceBundleDto("device-b"),
 			),
 		)
-		whenever(api.send(any(), any())) doReturn statement
+		whenever(api.sendSignal(any(), any())) doReturn statement
 
 		repository.sendSignal(call, "offer")
 
-		verify(api).send(
+		verify(api).sendSignal(
 			eq(call.callId),
 			check { request ->
 				assertEquals(
@@ -73,19 +88,19 @@ class SignalRepositoryImplTest {
 	}
 
 	@Test
-	fun `send again EXPECT devices read once`() = runTest {
+	fun `send again EXPECT devices read each time`() = runTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
-		whenever(chats.getChat(call.chatId)) doReturn chat
-		whenever(members.getKeys("id_another")) doReturn KeyDto(
+		whenever(chatApi.getChat(call.chatId)) doReturn chat
+		whenever(memberDataSource.getKeys("id_another")) doReturn KeyDto(
 			userId = "id_another",
 			devices = listOf(DeviceBundleDto("device-a")),
 		)
-		whenever(api.send(any(), any())) doReturn statement
+		whenever(api.sendSignal(any(), any())) doReturn statement
 
 		repository.sendSignal(call, "offer")
 		repository.sendSignal(call, "ice")
 
-		verify(members, times(1)).getKeys("id_another")
+		verify(memberDataSource, times(2)).getKeys("id_another")
 	}
 
 	@Test
@@ -100,8 +115,11 @@ class SignalRepositoryImplTest {
 	@Test
 	fun `no devices EXPECT illegal state`() = runTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
-		whenever(chats.getChat(call.chatId)) doReturn chat
-		whenever(members.getKeys("id_another")) doReturn KeyDto(userId = "id_another", devices = emptyList())
+		whenever(chatApi.getChat(call.chatId)) doReturn chat
+		whenever(memberDataSource.getKeys("id_another")) doReturn KeyDto(
+			userId = "id_another",
+			devices = emptyList()
+		)
 
 		assertThrows<IllegalStateException> {
 			repository.sendSignal(call, "offer")
@@ -110,8 +128,8 @@ class SignalRepositoryImplTest {
 
 	@Test
 	fun `load signals EXPECT plain text`() = runTest {
-		val cipher = MessageCipher.encrypt(call.chatId, "answer")
-		whenever(api.load(call.callId)) doReturn listOf(
+		val cipher = ChatCipher.encrypt(call.chatId, "answer")
+		whenever(api.loadSignals(call.callId)) doReturn listOf(
 			SignalMessageDto(senderDeviceId = "device-a", body = cipher),
 			SignalMessageDto(senderDeviceId = "device-b", body = "###"),
 		)

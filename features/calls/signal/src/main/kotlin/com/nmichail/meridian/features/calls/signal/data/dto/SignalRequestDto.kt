@@ -4,5 +4,5 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class SignalRequestDto(
-	val devices: List<SignalDeviceDto>,
+	val devices: List<RecipientDeviceDto>,
 )

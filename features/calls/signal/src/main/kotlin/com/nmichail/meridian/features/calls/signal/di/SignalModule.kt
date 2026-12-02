@@ -1,6 +1,6 @@
 package com.nmichail.meridian.features.calls.signal.di
 
-import com.nmichail.meridian.shared.chat.di.ChatSessionScope
+import com.nmichail.meridian.core.di.ChatSessionScope
 import com.nmichail.meridian.features.calls.signal.data.api.SignalApi
 import com.nmichail.meridian.features.calls.signal.data.api.createSignalApi
 import com.nmichail.meridian.features.calls.signal.data.repository.SignalRepositoryImpl
