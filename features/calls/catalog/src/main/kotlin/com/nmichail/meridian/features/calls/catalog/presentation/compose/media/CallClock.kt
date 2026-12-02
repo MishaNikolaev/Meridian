@@ -1,48 +1,36 @@
 package com.nmichail.meridian.features.calls.catalog.presentation.compose.media
 
+import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.ring.RingPhase
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 
 @Composable
-internal fun rememberLiveSeconds(phase: RingPhase): Int {
-	var elapsed by remember { mutableIntStateOf(0) }
-	LaunchedEffect(phase) {
-		if (phase != RingPhase.Live) {
-			elapsed = 0
+fun rememberLiveSeconds(connectedAt: Long?): Int {
+	fun elapsed(): Int = connectedAt?.let { start ->
+		TimeUnit.MILLISECONDS.toSeconds(SystemClock.elapsedRealtime() - start).toInt()
+	} ?: 0
+
+	var seconds by remember(connectedAt) { mutableIntStateOf(elapsed()) }
+	LaunchedEffect(connectedAt) {
+		if (connectedAt == null) {
 			return@LaunchedEffect
 		}
-		elapsed = 0
 		while (true) {
 			delay(timeMillis = 1000)
-			elapsed++
+			seconds = elapsed()
 		}
 	}
-	return elapsed
+	return seconds
 }
 
-@Composable
-internal fun rememberStageSeconds(): Int {
-	var elapsed by remember { mutableIntStateOf(0) }
-	LaunchedEffect(Unit) {
-		elapsed = 0
-		while (true) {
-			delay(timeMillis = 1000)
-			elapsed++
-		}
-	}
-	return elapsed
-}
-
-private const val MINUTE = 60
-
-internal fun callTime(seconds: Int): String {
-	val minutes = seconds / MINUTE
-	val rest = seconds % MINUTE
+fun callTime(seconds: Int): String {
+	val minutes = seconds / 60
+	val rest = seconds % 60
 	return "%d:%02d".format(minutes, rest)
 }

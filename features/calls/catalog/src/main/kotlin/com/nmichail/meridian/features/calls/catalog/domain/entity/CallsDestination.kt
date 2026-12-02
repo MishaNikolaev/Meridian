@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation
+package com.nmichail.meridian.features.calls.catalog.domain.entity
 
 enum class CallsDestination {
 	List,

@@ -11,6 +11,7 @@ dependencies {
 	implementation(libs.bundles.compose)
 	implementation(libs.androidx.activity.compose)
 	implementation(libs.stream.webrtc)
+	implementation(libs.livekit)
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
@@ -20,6 +21,7 @@ dependencies {
 
 	implementation(projects.component.ui)
 	implementation(projects.component.photo)
+	implementation(projects.component.playback)
 	implementation(projects.component.photopicker)
 	implementation(projects.core.di)
 	implementation(projects.core.presentation)
@@ -29,6 +31,7 @@ dependencies {
 	implementation(projects.shared.session)
 	implementation(projects.features.calls.signal)
 	implementation(projects.shared.busy)
+	implementation(projects.features.calls.conference)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

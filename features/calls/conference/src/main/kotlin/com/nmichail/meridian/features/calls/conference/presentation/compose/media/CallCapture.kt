@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.media
+package com.nmichail.meridian.features.calls.conference.presentation.compose.media
 
 import android.content.Context
 import org.webrtc.Camera2Enumerator

@@ -1,45 +1,45 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
-import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
-import com.nmichail.meridian.features.calls.catalog.presentation.history.toHistory
+import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
+import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 
 class CallsViewModel @Inject constructor(
 	private val loadBusyPeopleUseCase: LoadBusyPeopleUseCase,
 	private val loadCallsUseCase: LoadCallsUseCase,
 	private val getUserIdUseCase: GetUserIdUseCase,
-	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
 	private val errorDelegate: ErrorDelegate,
+	private val networkConfig: NetworkConfig,
+	private val router: CallsRouter,
 ) : BaseViewModel<CallsState, CallsIntent, Nothing>() {
+
+	private var historyJob: Job? = null
 
 	override fun initState(): CallsState = CallsState.Initial
 
 	override fun applyIntent(intent: CallsIntent) {
 		when (intent) {
 			is CallsIntent.LoadInitialData -> handleLoadInitialData()
-			is CallsIntent.OpenPage        -> handlePage(intent.page)
-			is CallsIntent.OpenStart       -> handleScreen(CallsDestination.Start)
-			is CallsIntent.OpenPlan        -> handleScreen(CallsDestination.Plan)
-			is CallsIntent.OpenFind        -> handleFind()
-			is CallsIntent.OpenMeeting     -> handleMeeting(intent)
-			is CallsIntent.PickDay         -> handleLoad(intent.index)
-			is CallsIntent.Back            -> handleBack()
+			is CallsIntent.OpenPage -> handlePage(intent.page)
+			is CallsIntent.OpenStart -> handleScreen(CallsDestination.Start)
+			is CallsIntent.OpenPlan -> handleScreen(CallsDestination.Plan)
+			is CallsIntent.OpenFind -> handleFind()
+			is CallsIntent.OpenMeeting -> handleStartMeeting(intent.title)
+			is CallsIntent.PickDay -> handleLoad(intent.index)
+			is CallsIntent.Back -> handleBack()
 		}
-	}
-
-	private fun handleLoadInitialData() {
-		if (state.value != CallsState.Initial) {
-			return
-		}
-		handleLoadHistory()
 	}
 
 	private fun handlePage(next: CallPage) {
@@ -52,34 +52,37 @@ class CallsViewModel @Inject constructor(
 
 	private fun handleScreen(screen: CallsDestination) {
 		val current = state.value as? CallsState.Content ?: return
-		setState(current.copy(screen = screen))
+		val code = if (screen == CallsDestination.Start) {
+			UUID.randomUUID().toString()
+		} else {
+			null
+		}
+		setState(
+			current.copy(
+				screen = screen,
+				conferenceCode = code,
+				conferenceLink = code?.let(networkConfig::conferenceLink),
+			),
+		)
 	}
 
-	private fun handleMeeting(intent: CallsIntent.OpenMeeting) {
-		val current = state.value as? CallsState.Content ?: CallsState.Content(
-			page = CallPage.Conferences,
-			calls = emptyList(),
-			screen = CallsDestination.List,
-			title = "",
-			day = 0,
-			people = null,
-			profilePhoto = null,
+	private fun handleStartMeeting(title: String) {
+		val current = state.value as? CallsState.Content
+		val draft = current?.conferenceCode
+		val code = draft ?: UUID.randomUUID().toString()
+		ConferenceComponentHolder.conferenceViewModel().applyIntent(
+			ConferenceIntent.OpenMeeting(title = title, code = code),
 		)
-		val meeting = current.copy(
-			screen = CallsDestination.Meeting,
-			title = intent.title.trim(),
-			profilePhoto = null,
-		)
-		setState(meeting)
-		launchTry {
-			val userId = getUserIdUseCase()?.takeIf(String::isNotBlank) ?: return@launchTry
-			val profile = loadPhotoUseCase(userId) ?: return@launchTry
-			if (state.value === meeting) {
-				setState(meeting.copy(profilePhoto = profile))
-			}
-		} catch { error ->
-			errorDelegate.processNonBlockingError(error)
+		if (current != null) {
+			setState(
+				current.copy(
+					screen = CallsDestination.Meeting,
+					conferenceCode = null,
+					conferenceLink = null,
+				),
+			)
 		}
+		router.openConference(code)
 	}
 
 	private fun handleFind() {
@@ -99,8 +102,11 @@ class CallsViewModel @Inject constructor(
 			setState(current.copy(screen = CallsDestination.Plan))
 			return
 		}
-		setState(current.copy(screen = CallsDestination.List))
-		handleLoadHistory()
+		if (current.screen == CallsDestination.Meeting) {
+			setState(current.copy(screen = CallsDestination.List))
+			return
+		}
+		setState(current.copy(screen = CallsDestination.List, conferenceCode = null, conferenceLink = null))
 	}
 
 	private fun handleLoad(day: Int) {
@@ -128,24 +134,27 @@ class CallsViewModel @Inject constructor(
 		}
 	}
 
-	private fun handleLoadHistory() {
-		if (state.value is CallsState.Initial) {
+	private fun handleLoadInitialData() {
+		if (historyJob?.isActive == true) {
+			return
+		}
+		if (state.value !is CallsState.Content) {
 			setState(CallsState.Loading)
 		}
-		launchTry {
-			val currentUserId = getUserIdUseCase().orEmpty()
-			val calls = loadCallsUseCase().map { record -> record.toHistory(currentUserId) }
+		historyJob = launchTry {
+			val selfId = getUserIdUseCase().orEmpty()
+			val calls = loadCallsUseCase()
 			when (val current = state.value) {
-				is CallsState.Content -> setState(current.copy(calls = calls))
-				else                  -> setState(
+				is CallsState.Content -> setState(current.copy(calls = calls, selfId = selfId))
+				else -> setState(
 					CallsState.Content(
 						page = CallPage.Conferences,
 						calls = calls,
+						selfId = selfId,
 						screen = CallsDestination.List,
-						title = "",
+						conferenceCode = null,
 						day = 0,
 						people = null,
-						profilePhoto = null,
 					),
 				)
 			}
