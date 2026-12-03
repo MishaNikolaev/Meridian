@@ -6,6 +6,7 @@ import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceM
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceBinding
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceSession
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
+import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -17,7 +18,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class)
+@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
 class ConferenceViewModelTest {
 
 	private val conferenceSession: ConferenceSession = mock()
