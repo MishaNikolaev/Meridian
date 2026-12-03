@@ -9,7 +9,6 @@ import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
-import com.nmichail.meridian.features.chat.domain.usecase.DivideChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -20,7 +19,6 @@ class ChatViewModel @Inject constructor(
 	private val loadChatsUseCase: LoadChatsUseCase,
 	private val markChatMentionsUseCase: MarkChatMentionsUseCase,
 	private val readChatsUseCase: ReadChatsUseCase,
-	private val divideChatsUseCase: DivideChatsUseCase,
 	private val chatRealtime: ChatRealtime,
 	private val errorDelegate: ErrorDelegate,
 	private val router: ChatRouter,
@@ -246,11 +244,10 @@ class ChatViewModel @Inject constructor(
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
-		val divided = divideChatsUseCase(chats, discussions)
-		val corporateChats = divided.corporateChats
-		val externalTabChats = divided.externalChats
-		val corporateDiscussions = divided.corporateDiscussions
-		val externalTabDiscussions = divided.externalDiscussions
+		val corporateChats = chats.filter { chat -> chat.isCorporate() }
+		val externalTabChats = chats.filter { chat -> !chat.isCorporate() }
+		val corporateDiscussions = discussions.filter { discussion -> discussion.isCorporate() }
+		val externalTabDiscussions = discussions.filter { discussion -> !discussion.isCorporate() }
 
 		when (val current = state.value) {
 			is ChatState.Content -> setState(
@@ -295,6 +292,10 @@ class ChatViewModel @Inject constructor(
 
 		setEvent(recommended.toEvent())
 	}
+
+	private fun Chat.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
+
+	private fun ChatDiscussion.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
 
 	private fun DefaultErrorEvent.toEvent(): ChatEvent =
 		when (this) {

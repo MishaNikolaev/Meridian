@@ -2,15 +2,10 @@ package com.nmichail.meridian.features.calls.ring.presentation
 
 import androidx.lifecycle.Observer
 import com.nmichail.meridian.core.network.R
-import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
 import com.nmichail.meridian.core.network.error.GatewayCode
 import com.nmichail.meridian.core.network.error.GatewayException
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEventConverter
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorReactionConverter
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
-import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
-import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.features.calls.ring.RingRouter
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
@@ -59,19 +54,13 @@ class RingViewModelTest {
 	private val readChatUseCase: ReadChatUseCase = mock()
 	private val updateCallUseCase: UpdateCallUseCase = mock()
 	private val getUserIdUseCase: GetUserIdUseCase = mock()
+	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = RingViewModel(
 		router,
 		readChatUseCase,
 		updateCallUseCase,
 		getUserIdUseCase,
-		ErrorDelegate(
-			errorLogger = ErrorLogger(),
-			defaultErrorReactionConverter = DefaultErrorReactionConverter(),
-			defaultErrorEventConverter = DefaultErrorEventConverter(),
-			errorRouter = mock<ErrorRouter>(),
-			sessionRepository = mock<SessionRepository>(),
-			deviceIdentityRepository = mock<DeviceIdentityRepository>(),
-		),
+		errorDelegate,
 	)
 
 	@Test
@@ -359,6 +348,7 @@ class RingViewModelTest {
 	@Test
 	fun `session ended EXPECT loading`() = runTest {
 		whenever(readChatUseCase.invoke(any())).doThrowSafe(GatewayException(code = GatewayCode.UNAUTHORIZED))
+		whenever(errorDelegate.processNonBlockingError(any())) doReturn NonBlockingErrorProcessResult.Handled
 
 		viewModel.applyIntent(
 			RingIntent.Update(

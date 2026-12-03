@@ -1,16 +1,13 @@
 package com.nmichail.meridian.features.chat.presentation
 
 import androidx.lifecycle.Observer
-import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
 import com.nmichail.meridian.core.network.error.GatewayCode
 import com.nmichail.meridian.core.network.error.GatewayException
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEventConverter
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorReactionConverter
+import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
+import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEvent
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
-import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
-import com.nmichail.meridian.core.network.session.SessionRepository
-import com.nmichail.meridian.features.chat.domain.usecase.DivideChatsUseCase
+import com.nmichail.meridian.core.network.error.presentation.ErrorReactionOptions
+import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
@@ -27,6 +24,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -45,21 +43,13 @@ class ChatViewModelTest {
 	}
 	private val readChatsUseCase: ReadChatsUseCase = mock()
 	private val chatRealtime: ChatRealtime = mock { on { chatIds } doReturn MutableSharedFlow() }
-	private val errorDelegate = ErrorDelegate(
-		errorLogger = ErrorLogger(),
-		defaultErrorReactionConverter = DefaultErrorReactionConverter(),
-		defaultErrorEventConverter = DefaultErrorEventConverter(),
-		errorRouter = mock<ErrorRouter>(),
-		sessionRepository = mock<SessionRepository>(),
-		deviceIdentityRepository = mock<DeviceIdentityRepository>(),
-	)
+	private val errorDelegate: ErrorDelegate = mock()
 	private val router: ChatRouter = mock()
 	private val eventObserver: Observer<ChatEvent> = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
 		markChatMentionsUseCase,
 		readChatsUseCase,
-		DivideChatsUseCase(),
 		chatRealtime,
 		errorDelegate,
 		router,
@@ -229,6 +219,11 @@ class ChatViewModelTest {
 	@Test
 	fun `load failure EXPECT error`() = runTest {
 		whenever(loadChatsUseCase.invoke()).doThrowSafe(ioException)
+		whenever(
+			errorDelegate.processBlockingError(any(), any<ChatIntent>(), anyOrNull()),
+		) doReturn BlockingErrorProcessResult.NotHandled(
+			recommended = ErrorReactionOptions.RetryOnly(ChatIntent.Retry),
+		)
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -247,6 +242,9 @@ class ChatViewModelTest {
 	@Test
 	fun `refresh failure EXPECT no connection event`() = runTest {
 		whenever(loadChatsUseCase.invoke()).doReturn(chats) doThrowSafe (ioException)
+		whenever(errorDelegate.processNonBlockingError(ioException)) doReturn NonBlockingErrorProcessResult.NotHandled(
+			recommended = DefaultErrorEvent.NoConnection,
+		)
 		viewModel.event.observeForever(eventObserver)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -258,6 +256,8 @@ class ChatViewModelTest {
 	@Test
 	fun `refresh failure EXPECT unknown event`() = runTest {
 		whenever(loadChatsUseCase.invoke()).doReturn(chats) doThrowSafe (illegalStateException)
+		whenever(errorDelegate.processNonBlockingError(illegalStateException)) doReturn
+			NonBlockingErrorProcessResult.NotHandled(recommended = DefaultErrorEvent.Default)
 		viewModel.event.observeForever(eventObserver)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 

@@ -3,13 +3,9 @@ package com.nmichail.meridian.features.profile.presentation
 import com.nmichail.meridian.component.photopicker.domain.usecase.InstallPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.KeepPersonPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
-import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEventConverter
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorReactionConverter
+import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
-import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
-import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.core.network.error.presentation.ErrorReactionOptions
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.features.profile.domain.entity.ProfileAccount
@@ -22,6 +18,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
@@ -36,20 +33,14 @@ class ProfileViewModelTest {
 	private val saveStatusUseCase: SaveStatusUseCase = mock()
 	private val logoutUseCase: LogoutUseCase = mock()
 	private val router: ProfileRouter = mock()
+	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = ProfileViewModel(
 		loadProfileUseCase = loadProfileUseCase,
 		installPhotoUseCase = installPhotoUseCase,
 		keepPersonPhotoUseCase = keepPersonPhotoUseCase,
 		saveStatusUseCase = saveStatusUseCase,
 		logoutUseCase = logoutUseCase,
-		errorDelegate = ErrorDelegate(
-			errorLogger = ErrorLogger(),
-			defaultErrorReactionConverter = DefaultErrorReactionConverter(),
-			defaultErrorEventConverter = DefaultErrorEventConverter(),
-			errorRouter = mock<ErrorRouter>(),
-			sessionRepository = mock<SessionRepository>(),
-			deviceIdentityRepository = mock<DeviceIdentityRepository>(),
-		),
+		errorDelegate = errorDelegate,
 		router = router,
 	)
 	private val account = ProfileAccount(
@@ -92,6 +83,11 @@ class ProfileViewModelTest {
 	@Test
 	fun `load profile failure EXPECT error`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doThrowSafe IOException()
+		whenever(
+			errorDelegate.processBlockingError(any(), any<ProfileIntent>(), anyOrNull()),
+		) doReturn BlockingErrorProcessResult.NotHandled(
+			recommended = ErrorReactionOptions.RetryOnly(ProfileIntent.LoadInitialData),
+		)
 
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 

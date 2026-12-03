@@ -1,12 +1,6 @@
 package com.nmichail.meridian.features.profile.busy.presentation
 
-import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEventConverter
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorReactionConverter
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
-import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
-import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadOwnBusyUseCase
 import com.nmichail.meridian.shared.busy.domain.usecase.SaveBusySlotsUseCase
 import com.nmichail.meridian.features.profile.busy.presentation.compose.planDate
@@ -28,14 +22,7 @@ class BusyViewModelTest {
 	private val viewModel = BusyViewModel(
 		loadOwnBusyUseCase = loadOwnBusyUseCase,
 		saveBusySlotsUseCase = saveBusySlotsUseCase,
-		errorDelegate = ErrorDelegate(
-			errorLogger = ErrorLogger(),
-			defaultErrorReactionConverter = DefaultErrorReactionConverter(),
-			defaultErrorEventConverter = DefaultErrorEventConverter(),
-			errorRouter = mock<ErrorRouter>(),
-			sessionRepository = mock<SessionRepository>(),
-			deviceIdentityRepository = mock<DeviceIdentityRepository>(),
-		),
+		errorDelegate = mock<ErrorDelegate>(),
 		router = router,
 	)
 

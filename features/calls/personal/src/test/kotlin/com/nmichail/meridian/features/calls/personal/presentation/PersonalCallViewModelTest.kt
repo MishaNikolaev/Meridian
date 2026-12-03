@@ -1,15 +1,10 @@
 package com.nmichail.meridian.features.calls.personal.presentation
 
 import com.nmichail.meridian.core.network.R as NetworkR
-import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
 import com.nmichail.meridian.core.network.error.GatewayCode
 import com.nmichail.meridian.core.network.error.GatewayException
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEventConverter
-import com.nmichail.meridian.core.network.error.presentation.DefaultErrorReactionConverter
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
-import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
-import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
 import com.nmichail.meridian.features.calls.ring.OutgoingRing
@@ -30,6 +25,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -67,6 +63,7 @@ class PersonalCallViewModelTest {
 		override fun navigateBack() = Unit
 	}
 
+	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = PersonalCallViewModel(
 		realtime = realtime,
 		loadSignalsUseCase = loadSignalsUseCase,
@@ -78,14 +75,7 @@ class PersonalCallViewModelTest {
 		outgoingRing = mock<OutgoingRing>(),
 		callBinding = mock<CallBinding>(),
 		router = router,
-		errorDelegate = ErrorDelegate(
-			errorLogger = ErrorLogger(),
-			defaultErrorReactionConverter = DefaultErrorReactionConverter(),
-			defaultErrorEventConverter = DefaultErrorEventConverter(),
-			errorRouter = mock<ErrorRouter>(),
-			sessionRepository = mock<SessionRepository>(),
-			deviceIdentityRepository = mock<DeviceIdentityRepository>(),
-		),
+		errorDelegate = errorDelegate,
 	)
 
 	@Test
@@ -187,6 +177,7 @@ class PersonalCallViewModelTest {
 		whenever(startCallUseCase.invoke("chat-1", CallMedia.VIDEO)) doReturn placed
 		viewModel.applyIntent(open)
 
+		whenever(errorDelegate.processNonBlockingError(any())) doReturn NonBlockingErrorProcessResult.Handled
 		viewModel.applyIntent(PersonalCallIntent.Failed(GatewayException(code = GatewayCode.UNAUTHORIZED)))
 
 		assertEquals(
