@@ -1,4 +1,4 @@
-[Обложка Meridian](PASTE_COVER_URL)
+<img width="1049" height="512" alt="telegram-cloud-document-2-5226979541443979799" src="https://github.com/user-attachments/assets/eb55f819-dd52-4bd5-93d6-5bb1882b234b" />
 
 # Meridian
 
