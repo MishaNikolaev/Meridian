@@ -129,14 +129,9 @@ private fun CallMedia(
 	)
 
 	RingCall(
+		state = state,
 		name = title.ifBlank { stringResource(R.string.calls_incoming) },
 		userId = personId,
-		stage = state.stage,
-		video = state.video,
-		connected = state.connection != null,
-		remoteVideo = state.remoteVideo,
-		muted = state.muted,
-		connectedAt = state.connectedAt,
 		onStage = onStage,
 		onIntent = onIntent,
 	)

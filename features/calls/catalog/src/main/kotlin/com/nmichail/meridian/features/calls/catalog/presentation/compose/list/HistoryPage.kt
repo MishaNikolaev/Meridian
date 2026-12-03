@@ -30,6 +30,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+private const val MINUTE = 60
+
 @Composable
 internal fun HistoryPage(rows: List<CallRecord>, selfId: String) {
 	Column {
@@ -63,29 +65,7 @@ private fun HistoryRow(row: CallRecord, selfId: String) {
 			modifier = Modifier.weight(1f),
 			verticalArrangement = Arrangement.spacedBy(3.dp),
 		) {
-			Row(
-				verticalAlignment = Alignment.CenterVertically,
-				horizontalArrangement = Arrangement.spacedBy(6.dp),
-			) {
-				Image(
-					painter = painterResource(UiR.drawable.ic_building),
-					contentDescription = null,
-					modifier = Modifier.size(14.dp),
-				)
-				Text(
-					text = name,
-					style = MeridianType.bodyDefault,
-					color = palette.textPrimary,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					modifier = Modifier.weight(1f),
-				)
-				Text(
-					text = time,
-					style = MeridianType.captionSmall,
-					color = palette.textSecondary,
-				)
-			}
+			HistoryName(name = name, time = time)
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
 				horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -104,6 +84,33 @@ private fun HistoryRow(row: CallRecord, selfId: String) {
 				)
 			}
 		}
+	}
+}
+
+@Composable
+private fun HistoryName(name: String, time: String) {
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(6.dp),
+	) {
+		Image(
+			painter = painterResource(UiR.drawable.ic_building),
+			contentDescription = null,
+			modifier = Modifier.size(14.dp),
+		)
+		Text(
+			text = name,
+			style = MeridianType.bodyDefault,
+			color = palette.textPrimary,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f),
+		)
+		Text(
+			text = time,
+			style = MeridianType.captionSmall,
+			color = palette.textSecondary,
+		)
 	}
 }
 
@@ -133,10 +140,10 @@ private fun historyDetail(row: CallRecord, selfId: String): String {
 	val start = row.startedAt.toInstantOrNull() ?: return base
 	val end = row.endedAt?.toInstantOrNull() ?: return base
 	val seconds = Duration.between(start, end).seconds.coerceAtLeast(0)
-	val wholeMinutes = seconds / 60
-	val hours = (wholeMinutes / 60).toInt()
-	val minutes = (wholeMinutes % 60).toInt()
-	val rest = (seconds % 60).toInt()
+	val wholeMinutes = seconds / MINUTE
+	val hours = (wholeMinutes / MINUTE).toInt()
+	val minutes = (wholeMinutes % MINUTE).toInt()
+	val rest = (seconds % MINUTE).toInt()
 	return if (hours > 0) {
 		stringResource(R.string.calls_history_span_long, base, hours, minutes, rest)
 	} else {

@@ -31,11 +31,11 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.conversation.R
-import com.nmichail.meridian.features.conversation.presentation.Mention
+import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 
 @Composable
 internal fun MentionList(
-	mentions: List<Mention>,
+	mentions: List<ChatPerson>,
 	everyone: Boolean,
 	members: Int,
 	onPick: (String) -> Unit,
@@ -54,13 +54,15 @@ internal fun MentionList(
 			.verticalScroll(rememberScrollState())
 			.padding(vertical = 6.dp),
 	) {
-		mentions.forEachIndexed { index, mention ->
+		mentions.forEachIndexed { index, person ->
+			val title = person.displayName.ifBlank { person.username }
+
 			MentionRow(
-				title = mention.title,
-				note = mention.note,
-				userId = mention.userId,
+				title = title,
+				note = "@${person.username}",
+				userId = person.userId,
 				marked = index == 0,
-				onClick = { onPick(mention.token) },
+				onClick = { onPick(person.username) },
 			)
 		}
 

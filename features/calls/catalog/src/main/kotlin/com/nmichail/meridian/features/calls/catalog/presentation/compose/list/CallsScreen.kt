@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,9 @@ private fun CallsContent(
 	state: CallsState.Content,
 	onIntent: (CallsIntent) -> Unit,
 ) {
+	BackHandler(enabled = state.screen != CallsDestination.List) {
+		onIntent(CallsIntent.Back)
+	}
 	when (state.screen) {
 		CallsDestination.Start -> StartConference(
 			link = state.conferenceLink.orEmpty(),
