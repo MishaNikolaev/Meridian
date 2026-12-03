@@ -7,5 +7,6 @@ import javax.inject.Inject
 class JoinConferenceUseCase @Inject constructor(
 	private val repository: ConferenceRepository,
 ) {
-	suspend operator fun invoke(code: String): ConferenceAccess = repository.joinConference(code)
+	suspend operator fun invoke(code: String, title: String, photo: String): ConferenceAccess =
+		repository.joinConference(code, title, photo)
 }
