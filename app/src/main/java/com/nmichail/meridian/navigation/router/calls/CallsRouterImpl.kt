@@ -9,8 +9,8 @@ class CallsRouterImpl @Inject constructor(
 	private val router: GlobalRouter,
 ) : CallsRouter {
 
-	override fun openConference(code: String) {
-		router.navigateTo(getConferenceScreen(code))
+	override fun openConference(code: String, title: String) {
+		router.navigateTo(getConferenceScreen(code, title))
 	}
 
 	override fun closeConference() {

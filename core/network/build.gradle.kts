@@ -1,7 +1,25 @@
+import java.util.Properties
+
 plugins {
 	alias(libs.plugins.meridian.android.library)
 	alias(libs.plugins.kotlin.serialization)
 	id("org.jetbrains.kotlin.kapt")
+}
+
+val deviceHost = Properties().apply {
+	val file = rootProject.file("device.properties")
+	if (file.exists()) {
+		file.inputStream().use(::load)
+	}
+}.getProperty("device.host").orEmpty().ifBlank { "meridian.ftc.ru" }
+
+android {
+	buildFeatures {
+		buildConfig = true
+	}
+	defaultConfig {
+		buildConfigField("String", "DEVICE_HOST", "\"$deviceHost\"")
+	}
 }
 
 dependencies {

@@ -10,8 +10,8 @@ build/
 # Kotlin
 .kotlin/
 
-# Local machine config (SDK path)
 local.properties
+device.properties
 
 # Native build
 .externalNativeBuild/

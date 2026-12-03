@@ -55,13 +55,7 @@ class PersonalCallViewModelTest {
 
 	private val startCallUseCase: StartCallUseCase = mock()
 
-	private val router = object : CallsRouter {
-		override fun openConference(code: String) = Unit
-
-		override fun closeConference() = Unit
-
-		override fun navigateBack() = Unit
-	}
+	private val router: CallsRouter = mock()
 
 	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = PersonalCallViewModel(

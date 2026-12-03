@@ -33,7 +33,7 @@
 	<string name="calls_pick">Выбрать %1$s</string>
 	<string name="calls_none">Нет свободного окна</string>
 	<string name="calls_failed">Не удалось загрузить</string>
-	<string name="calls_live_title">Демо спринта 38</string>
+	<string name="calls_live_title">Конференция</string>
 	<string name="calls_live_meta">%1$s  %2$s</string>
 	<string name="calls_conference_connecting">Подключение…</string>
 	<string name="calls_conference_failed">Не удалось подключиться к конференции</string>

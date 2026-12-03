@@ -23,14 +23,16 @@ import com.nmichail.meridian.features.calls.conference.presentation.compose.conf
 import com.nmichail.meridian.features.calls.conference.presentation.compose.conference.ConferenceScreen
 
 private const val CODE = "code"
+private const val TITLE = "title"
 
-fun getConferenceScreen(code: String): FullScreen = object : FullScreen(
+fun getConferenceScreen(code: String, title: String = ""): FullScreen = object : FullScreen(
 	key = "conference-$code",
 	fragmentClass = ConferenceFragment::class.java,
 ) {
 	override fun createFragment(factory: FragmentFactory): Fragment = ConferenceFragment().apply {
 		arguments = Bundle().apply {
 			putString(CODE, code)
+			putString(TITLE, title)
 		}
 	}
 }
@@ -42,7 +44,13 @@ class ConferenceFragment : FullScreenFragment() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		val code = requireNotNull(requireArguments().getString(CODE))
-		viewModel.applyIntent(ConferenceIntent.JoinMeeting(code))
+		val title = requireArguments().getString(TITLE).orEmpty()
+		val intent = if (title.isEmpty()) {
+			ConferenceIntent.JoinMeeting(code)
+		} else {
+			ConferenceIntent.OpenMeeting(title = title, code = code)
+		}
+		viewModel.applyIntent(intent)
 	}
 
 	override fun onCreateView(
