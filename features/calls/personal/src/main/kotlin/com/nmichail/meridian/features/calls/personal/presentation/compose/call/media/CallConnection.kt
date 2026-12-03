@@ -88,8 +88,8 @@ class CallConnection(
 		audioDevice = JavaAudioDeviceModule.builder(context)
 			.setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
 			.setAudioAttributes(voiceAttributes())
-			.setUseHardwareAcousticEchoCanceler(true)
-			.setUseHardwareNoiseSuppressor(true)
+			.setUseHardwareAcousticEchoCanceler(false)
+			.setUseHardwareNoiseSuppressor(false)
 			.createAudioDeviceModule()
 		factory = PeerConnectionFactory.builder()
 			.setAudioDeviceModule(audioDevice)
@@ -152,10 +152,10 @@ class CallConnection(
 				AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
 			}
 			val device = audioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
-			if (device != null) {
-				audioManager.setCommunicationDevice(device)
-			} else {
+			val routed = device != null && audioManager.setCommunicationDevice(device)
+			if (!routed) {
 				audioManager.clearCommunicationDevice()
+				audioManager.isSpeakerphoneOn = on
 			}
 		} else {
 			audioManager.isSpeakerphoneOn = on
@@ -333,8 +333,10 @@ class CallConnection(
 				is AudioTrack -> {
 					track.setEnabled(true)
 					main.execute {
-						pc.setAudioPlayout(true)
-						audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+						if (!stopped) {
+							pc.setAudioPlayout(true)
+							routeSpeaker(speaker)
+						}
 					}
 				}
 				is VideoTrack -> {
