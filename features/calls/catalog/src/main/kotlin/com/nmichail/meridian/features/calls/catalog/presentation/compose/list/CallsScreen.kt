@@ -144,9 +144,7 @@ private fun CallHome(
 					)
 					CallPage.History -> HistoryPage(rows = calls, selfId = selfId)
 					CallPage.Missed -> HistoryPage(
-						rows = calls.filter { call ->
-							call.phase == CallPhase.MISSED
-						},
+						rows = calls.filter { call -> call.phase == CallPhase.MISSED },
 						selfId = selfId,
 					)
 				}

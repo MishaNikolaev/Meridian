@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 
+private const val MINUTE = 60
+
 @Composable
 fun rememberLiveSeconds(connectedAt: Long?): Int {
 	fun elapsed(): Int = connectedAt?.let { start ->
@@ -30,7 +32,7 @@ fun rememberLiveSeconds(connectedAt: Long?): Int {
 }
 
 fun callTime(seconds: Int): String {
-	val minutes = seconds / 60
-	val rest = seconds % 60
+	val minutes = seconds / MINUTE
+	val rest = seconds % MINUTE
 	return "%d:%02d".format(minutes, rest)
 }

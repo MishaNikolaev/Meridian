@@ -17,6 +17,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import com.nmichail.meridian.component.playback.MediaPlayback
 
+private const val NOTE = 72
+
 class CallService : Service() {
 
 	companion object {
@@ -39,7 +41,7 @@ class CallService : Service() {
 
 	override fun onBind(intent: Intent): IBinder {
 		MediaPlayback.setCallActive(this, active = true)
-		ServiceCompat.startForeground(this, 72, notification(), foregroundTypes(intent))
+		ServiceCompat.startForeground(this, NOTE, notification(), foregroundTypes(intent))
 		return Binder()
 	}
 

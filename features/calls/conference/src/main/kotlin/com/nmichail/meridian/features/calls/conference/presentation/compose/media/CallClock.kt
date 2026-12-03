@@ -33,6 +33,7 @@ fun rememberLiveSeconds(connectedAt: Long?): Int {
 	return seconds
 }
 
+@Suppress("MagicNumber")
 fun callTime(seconds: Int): String {
 	val minutes = seconds / 60
 	val rest = seconds % 60

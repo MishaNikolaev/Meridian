@@ -69,7 +69,6 @@ class CallConnection(
 	var speaker: Boolean = video
 		private set
 
-
 	init {
 		audioManager.requestAudioFocus(focus)
 		routeSpeaker(video)
@@ -193,7 +192,7 @@ class CallConnection(
 	}
 
 	fun invite() {
-		pc.createOffer(Wire().created("offer"), constraints())
+		pc.createOffer(Wire().created("offer"), mediaConstraints(video))
 	}
 
 	fun take(body: String) {
@@ -202,12 +201,16 @@ class CallConnection(
 		}
 		val kind = body.substringBefore('\n')
 		val rest = body.substringAfter('\n')
+		fun addPendingCandidates() {
+			pending.forEach { pc.addIceCandidate(it) }
+			pending.clear()
+		}
 		when (kind) {
 			"offer" -> pc.setRemoteDescription(
 				Wire().applied {
 					remoteReady = true
 					addPendingCandidates()
-					pc.createAnswer(Wire().created("answer"), constraints())
+					pc.createAnswer(Wire().created("answer"), mediaConstraints(video))
 				},
 				SessionDescription(SessionDescription.Type.OFFER, rest),
 			)
@@ -267,18 +270,6 @@ class CallConnection(
 		} else {
 			pending.add(candidate)
 		}
-	}
-
-	private fun constraints(): MediaConstraints = MediaConstraints().apply {
-		mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
-		if (video) {
-			mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
-		}
-	}
-
-	private fun addPendingCandidates() {
-		pending.forEach { pc.addIceCandidate(it) }
-		pending.clear()
 	}
 
 	private inner class Wire {
@@ -387,6 +378,12 @@ private fun buildIceServers(ice: CallRelay?): List<PeerConnection.IceServer> = b
 	}
 }
 
+private fun mediaConstraints(video: Boolean): MediaConstraints = MediaConstraints().apply {
+	mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveAudio", "true"))
+	if (video) {
+		mandatory.add(MediaConstraints.KeyValuePair("OfferToReceiveVideo", "true"))
+	}
+}
 
 private fun CameraVideoCapturer.openPreview(width: Int, height: Int, frames: Int) {
 	startCapture(width, height, frames)

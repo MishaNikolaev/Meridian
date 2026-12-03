@@ -19,7 +19,6 @@ abstract class CallsFeatureModule {
 		@Provides
 		@JvmStatic
 		fun provideCallsApi(ktorfit: Ktorfit): CallsApi = ktorfit.createCallsApi()
-
 	}
 
 	@Binds

@@ -1,12 +1,8 @@
 package com.nmichail.meridian.features.calls.conference.presentation.compose.media
 
 import android.Manifest
-import android.content.pm.PackageManager
-import android.view.ViewGroup
-import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -16,11 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import org.webrtc.RendererCommon
-import org.webrtc.SurfaceViewRenderer
 
 internal val LocalCallCapture = staticCompositionLocalOf<CallCapture?> { null }
 
