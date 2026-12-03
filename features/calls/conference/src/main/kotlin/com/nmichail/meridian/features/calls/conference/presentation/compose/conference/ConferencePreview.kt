@@ -26,7 +26,8 @@ import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import kotlin.math.roundToInt
 
-@Suppress("MagicNumbers")
+private const val VERTICAL = 0.8f
+
 @Composable
 fun ConferencePreview(
 	state: ConferenceState.Content,
@@ -40,7 +41,7 @@ fun ConferencePreview(
 		state.participantProfiles[participant.userId]
 	}
 	var horizontal by rememberSaveable(state.code) { mutableFloatStateOf(1f) }
-	var vertical by rememberSaveable(state.code) { mutableFloatStateOf(0.8f) }
+	var vertical by rememberSaveable(state.code) { mutableFloatStateOf(VERTICAL) }
 
 	BoxWithConstraints(
 		modifier = Modifier
