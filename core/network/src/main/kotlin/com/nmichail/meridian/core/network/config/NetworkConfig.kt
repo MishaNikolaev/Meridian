@@ -1,13 +1,14 @@
 package com.nmichail.meridian.core.network.config
 
 import android.os.Build
+import com.nmichail.meridian.core.network.BuildConfig
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class NetworkConfig @Inject constructor() {
 
-	val host: String = if (isEmulator()) EMULATOR_HOST else PUBLIC_HOST
+	val host: String = if (isEmulator()) EMULATOR_HOST else BuildConfig.DEVICE_HOST
 
 	val port: Int = PORT
 

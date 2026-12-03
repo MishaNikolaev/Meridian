@@ -24,6 +24,8 @@ import com.nmichail.meridian.navigation.router.main.MainRouter
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeHolder
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -95,40 +97,48 @@ class MainActivity : AppCompatActivity() {
 
 	private fun watchRings() {
 		val app = application as MeridianApplication
-		val realtime = ChatRealtimeHolder.get(app.component).chatRealtime()
-		realtime.ensureStarted()
 		rings = lifecycleScope.launch {
-			launch {
-				realtime.calls.collect { notice ->
-					ringModel.applyIntent(
-						RingIntent.Update(
-							callId = notice.callId,
-							chatId = notice.chatId,
-							phase = notice.phase,
-							actorUserId = notice.actorUserId,
-							media = notice.media,
-						),
-					)
+			ChatSessionHolder.session.collectLatest { session ->
+				if (session == null) {
+					return@collectLatest
 				}
-			}
-			launch { showRing() }
-			launch {
-				repeatOnLifecycle(Lifecycle.State.RESUMED) {
-					ringModel.state.collect { state ->
-						val ringing = state as? RingState.Content ?: return@collect
-						if (currentCallId() == ringing.callId) {
-							return@collect
+				val realtime = ChatRealtimeHolder.get(app.component).chatRealtime()
+				realtime.ensureStarted()
+				coroutineScope {
+					launch {
+						realtime.calls.collect { notice ->
+							ringModel.applyIntent(
+								RingIntent.Update(
+									callId = notice.callId,
+									chatId = notice.chatId,
+									phase = notice.phase,
+									actorUserId = notice.actorUserId,
+									media = notice.media,
+								),
+							)
 						}
-						ringModel.applyIntent(
-							RingIntent.Open(
-								callId = ringing.callId,
-								chatId = ringing.chatId,
-								title = ringing.title,
-								personId = ringing.personId,
-								video = ringing.video,
-								accepted = false,
-							),
-						)
+					}
+					launch { showRing() }
+
+					launch {
+						repeatOnLifecycle(Lifecycle.State.RESUMED) {
+							ringModel.state.collect { state ->
+								val ringing = state as? RingState.Content ?: return@collect
+								if (currentCallId() == ringing.callId) {
+									return@collect
+								}
+								ringModel.applyIntent(
+									RingIntent.Open(
+										callId = ringing.callId,
+										chatId = ringing.chatId,
+										title = ringing.title,
+										personId = ringing.personId,
+										video = ringing.video,
+										accepted = false,
+									),
+								)
+							}
+						}
 					}
 				}
 			}
@@ -173,6 +183,9 @@ class MainActivity : AppCompatActivity() {
 	}
 
 	private fun applyIncoming(intent: Intent?) {
+		if (ChatSessionHolder.current() == null) {
+			return
+		}
 		val callId = intent?.getStringExtra("callId").orEmpty()
 		if (callId.isEmpty()) {
 			return
@@ -182,7 +195,7 @@ class MainActivity : AppCompatActivity() {
 		val personId = intent?.getStringExtra("personId").orEmpty()
 		val video = intent?.getBooleanExtra("video", false) == true
 		when (intent?.action) {
-			RingIncomingService.ANSWER -> {
+			RingIncomingService.ANSWER  -> {
 				ringModel.applyIntent(
 					RingIntent.Answer(
 						callId = callId,
@@ -205,8 +218,9 @@ class MainActivity : AppCompatActivity() {
 					)
 				}
 			}
+
 			RingIncomingService.DECLINE -> ringModel.applyIntent(RingIntent.Decline(callId))
-			RingIncomingService.OPEN -> ringModel.applyIntent(
+			RingIncomingService.OPEN    -> ringModel.applyIntent(
 				RingIntent.Open(
 					callId = callId,
 					chatId = chatId,
