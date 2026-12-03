@@ -26,6 +26,7 @@ import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import kotlin.math.roundToInt
 
+@Suppress("MagicNumbers")
 @Composable
 fun ConferencePreview(
 	state: ConferenceState.Content,

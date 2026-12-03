@@ -4,7 +4,7 @@ import android.content.Context
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.features.calls.conference.domain.usecase.JoinConferenceUseCase
 import com.nmichail.meridian.features.calls.ring.CallService
-import jakarta.inject.Inject
+import javax.inject.Inject
 
 class ConferenceBinding @Inject constructor(
 	@ApplicationContext private val context: Context,

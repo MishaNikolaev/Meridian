@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.takeWhile
-import kotlinx.coroutines.withTimeoutOrNull
 
 class ConferenceSession(
 	context: Context,
@@ -41,12 +40,10 @@ class ConferenceSession(
 				options = ConnectOptions(autoSubscribe = true),
 			)
 
-			val readiness = withTimeoutOrNull(15_000L) {
-				room::state.flow.first { state ->
-					state == Room.State.CONNECTED || state == Room.State.DISCONNECTED
-				}
+			val state = room::state.flow.first { current ->
+				current == Room.State.CONNECTED || current == Room.State.DISCONNECTED
 			}
-			check(readiness == Room.State.CONNECTED) { "Conference media connection did not become ready" }
+			check(state == Room.State.CONNECTED) { "Conference media connection did not become ready" }
 			if (microphone) {
 				room.localParticipant.setMicrophoneEnabled(true)
 			}
