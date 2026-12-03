@@ -16,6 +16,8 @@ import com.nmichail.meridian.component.ui.theme.MeridianTheme
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.di.ChatSessionHolder
+import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
+import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
@@ -66,6 +68,9 @@ class ConferenceFragment : FullScreenFragment() {
 					state = state,
 					event = viewModel.event,
 					onIntent = viewModel::applyIntent,
+					onFinished = {
+						CallsComponentHolder.callsViewModel().applyIntent(CallsIntent.AddFinished)
+					},
 				)
 			}
 		}

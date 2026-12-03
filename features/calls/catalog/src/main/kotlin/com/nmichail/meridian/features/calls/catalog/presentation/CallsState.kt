@@ -2,6 +2,7 @@ package com.nmichail.meridian.features.calls.catalog.presentation
 
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 
 sealed interface CallsState {
@@ -17,6 +18,7 @@ sealed interface CallsState {
 		val conferenceCode: String?,
 		val day: Int,
 		val people: List<BusyPerson>?,
+		val finished: List<FinishedConference>,
 		val conferenceLink: String? = null,
 	) : CallsState
 

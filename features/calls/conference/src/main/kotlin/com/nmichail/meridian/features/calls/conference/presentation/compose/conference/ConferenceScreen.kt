@@ -47,6 +47,7 @@ fun ConferenceScreen(
 	state: ConferenceState,
 	event: LiveData<ConferenceEvent>,
 	onIntent: (ConferenceIntent) -> Unit,
+	onFinished: () -> Unit,
 ) {
 	val permissions = rememberLauncherForActivityResult(
 		contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -59,13 +60,16 @@ fun ConferenceScreen(
 		)
 	}
 
-	LiveDataEffect(event) {
-		permissions.launch(
-			arrayOf(
-				Manifest.permission.RECORD_AUDIO,
-				Manifest.permission.CAMERA,
-			),
-		)
+	LiveDataEffect(event) { ended ->
+		when (ended) {
+			ConferenceEvent.Permissions -> permissions.launch(
+				arrayOf(
+					Manifest.permission.RECORD_AUDIO,
+					Manifest.permission.CAMERA,
+				),
+			)
+			ConferenceEvent.Finished -> onFinished()
+		}
 	}
 
 	when (state) {

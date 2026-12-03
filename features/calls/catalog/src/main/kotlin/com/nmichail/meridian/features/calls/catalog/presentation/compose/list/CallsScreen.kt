@@ -22,6 +22,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallPage
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
@@ -80,11 +81,11 @@ private fun CallsContent(
 		CallsDestination.List -> CallHome(
 			page = state.page,
 			calls = state.calls,
+			finished = state.finished,
 			selfId = state.selfId,
 			onPage = { onIntent(CallsIntent.OpenPage(it)) },
 			onStart = { onIntent(CallsIntent.OpenStart) },
 			onPlan = { onIntent(CallsIntent.OpenPlan) },
-			onJoin = { onIntent(CallsIntent.OpenMeeting(title = "")) },
 		)
 	}
 }
@@ -93,11 +94,11 @@ private fun CallsContent(
 private fun CallHome(
 	page: CallPage,
 	calls: List<CallRecord>,
+	finished: List<FinishedConference>,
 	selfId: String,
 	onPage: (CallPage) -> Unit,
 	onStart: () -> Unit,
 	onPlan: () -> Unit,
-	onJoin: () -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -142,9 +143,9 @@ private fun CallHome(
 			) {
 				when (CallPage.entries[index]) {
 					CallPage.Conferences -> ConferencePage(
+						finished = finished,
 						onStart = onStart,
 						onPlan = onPlan,
-						onJoin = onJoin,
 					)
 					CallPage.History -> HistoryPage(rows = calls, selfId = selfId)
 					CallPage.Missed -> HistoryPage(

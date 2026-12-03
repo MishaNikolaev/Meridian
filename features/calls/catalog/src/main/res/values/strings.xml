@@ -8,6 +8,27 @@
 	<string name="calls_plan">Запланировать</string>
 	<string name="calls_planned">Запланированные</string>
 	<string name="calls_finished">Завершённые</string>
+	<string name="calls_finished_line">%1$s, %2$s · %3$s</string>
+	<string name="calls_finished_span">%1$s %2$s</string>
+	<string name="calls_finished_when">%1$d %2$s, %3$02d:%4$02d</string>
+	<plurals name="calls_finished_people">
+		<item quantity="one">%d участник</item>
+		<item quantity="few">%d участника</item>
+		<item quantity="many">%d участников</item>
+		<item quantity="other">%d участника</item>
+	</plurals>
+	<plurals name="calls_finished_minutes">
+		<item quantity="one">%d минута</item>
+		<item quantity="few">%d минуты</item>
+		<item quantity="many">%d минут</item>
+		<item quantity="other">%d минуты</item>
+	</plurals>
+	<plurals name="calls_finished_hours">
+		<item quantity="one">%d час</item>
+		<item quantity="few">%d часа</item>
+		<item quantity="many">%d часов</item>
+		<item quantity="other">%d часа</item>
+	</plurals>
 	<string name="calls_join">Войти</string>
 	<string name="calls_back">Назад</string>
 	<string name="calls_start_title">Начать конференцию</string>

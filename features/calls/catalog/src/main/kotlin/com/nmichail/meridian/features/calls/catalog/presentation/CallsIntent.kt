@@ -16,4 +16,6 @@ sealed interface CallsIntent {
 	data object Back : CallsIntent
 
 	data class PickDay(val index: Int) : CallsIntent
+
+	data object AddFinished : CallsIntent
 }

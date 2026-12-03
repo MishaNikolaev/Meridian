@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
+import android.os.SystemClock
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
@@ -7,8 +8,10 @@ import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.util.UUID
@@ -39,6 +42,42 @@ class CallsViewModel @Inject constructor(
 			is CallsIntent.OpenMeeting -> handleStartMeeting(intent.title)
 			is CallsIntent.PickDay -> handleLoad(intent.index)
 			is CallsIntent.Back -> handleBack()
+			is CallsIntent.AddFinished -> handleFinished()
+		}
+	}
+
+	private fun handleLoadInitialData() {
+		if (historyJob?.isActive == true) {
+			return
+		}
+		if (state.value !is CallsState.Content) {
+			setState(CallsState.Loading)
+		}
+		historyJob = launchTry {
+			val selfId = getUserIdUseCase().orEmpty()
+			val calls = loadCallsUseCase()
+			when (val current = state.value) {
+				is CallsState.Content -> setState(current.copy(calls = calls, selfId = selfId))
+				else -> setState(
+					CallsState.Content(
+						page = CallPage.Conferences,
+						calls = calls,
+						selfId = selfId,
+						screen = CallsDestination.List,
+						conferenceCode = null,
+						day = 0,
+						people = null,
+						finished = emptyList(),
+					),
+				)
+			}
+			noteFacesUseCase(calls.map { call -> call.personId })
+		} catch { error ->
+			if (state.value is CallsState.Content) {
+				errorDelegate.processNonBlockingError(error)
+				return@catch
+			}
+			setState(CallsState.Error(message = error.userMessage()))
 		}
 	}
 
@@ -66,6 +105,17 @@ class CallsViewModel @Inject constructor(
 		)
 	}
 
+	private fun handleFind() {
+		val current = state.value as? CallsState.Content ?: return
+		setState(
+			current.copy(
+				screen = CallsDestination.Find,
+				people = null,
+			),
+		)
+		handleLoad(current.day)
+	}
+
 	private fun handleStartMeeting(title: String) {
 		val current = state.value as? CallsState.Content
 		val draft = current?.conferenceCode
@@ -83,30 +133,6 @@ class CallsViewModel @Inject constructor(
 			)
 		}
 		router.openConference(code, title)
-	}
-
-	private fun handleFind() {
-		val current = state.value as? CallsState.Content ?: return
-		setState(
-			current.copy(
-				screen = CallsDestination.Find,
-				people = null,
-			),
-		)
-		handleLoad(current.day)
-	}
-
-	private fun handleBack() {
-		val current = state.value as? CallsState.Content ?: return
-		if (current.screen == CallsDestination.Find) {
-			setState(current.copy(screen = CallsDestination.Plan))
-			return
-		}
-		if (current.screen == CallsDestination.Meeting) {
-			setState(current.copy(screen = CallsDestination.List))
-			return
-		}
-		setState(current.copy(screen = CallsDestination.List, conferenceCode = null, conferenceLink = null))
 	}
 
 	private fun handleLoad(day: Int) {
@@ -134,37 +160,36 @@ class CallsViewModel @Inject constructor(
 		}
 	}
 
-	private fun handleLoadInitialData() {
-		if (historyJob?.isActive == true) {
+	private fun handleBack() {
+		val current = state.value as? CallsState.Content ?: return
+		if (current.screen == CallsDestination.Find) {
+			setState(current.copy(screen = CallsDestination.Plan))
 			return
 		}
-		if (state.value !is CallsState.Content) {
-			setState(CallsState.Loading)
+		if (current.screen == CallsDestination.Meeting) {
+			setState(current.copy(screen = CallsDestination.List))
+			return
 		}
-		historyJob = launchTry {
-			val selfId = getUserIdUseCase().orEmpty()
-			val calls = loadCallsUseCase()
-			when (val current = state.value) {
-				is CallsState.Content -> setState(current.copy(calls = calls, selfId = selfId))
-				else -> setState(
-					CallsState.Content(
-						page = CallPage.Conferences,
-						calls = calls,
-						selfId = selfId,
-						screen = CallsDestination.List,
-						conferenceCode = null,
-						day = 0,
-						people = null,
+		setState(current.copy(screen = CallsDestination.List, conferenceCode = null, conferenceLink = null))
+	}
+
+	private fun handleFinished() {
+		val conference = ConferenceComponentHolder.conferenceViewModel().state.value as? ConferenceState.Content
+			?: return
+		val content = state.value as? CallsState.Content ?: return
+		val endedAt = System.currentTimeMillis()
+		val duration = (SystemClock.elapsedRealtime() - conference.media.connectedAt).coerceAtLeast(0)
+		setState(
+			content.copy(
+				finished = listOf(
+					FinishedConference(
+						title = conference.title,
+						participants = conference.media.participants.size + 1,
+						startedAt = endedAt - duration,
+						endedAt = endedAt,
 					),
-				)
-			}
-			noteFacesUseCase(calls.map { call -> call.personId })
-		} catch { error ->
-			if (state.value is CallsState.Content) {
-				errorDelegate.processNonBlockingError(error)
-				return@catch
-			}
-			setState(CallsState.Error(message = error.userMessage()))
-		}
+				) + content.finished,
+			),
+		)
 	}
 }
