@@ -82,7 +82,7 @@ class CallsViewModel @Inject constructor(
 				),
 			)
 		}
-		router.openConference(code)
+		router.openConference(code, title)
 	}
 
 	private fun handleFind() {
