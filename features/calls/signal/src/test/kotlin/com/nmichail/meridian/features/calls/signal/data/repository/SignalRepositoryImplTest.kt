@@ -23,7 +23,6 @@ import org.mockito.kotlin.check
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -88,7 +87,7 @@ class SignalRepositoryImplTest {
 	}
 
 	@Test
-	fun `send again EXPECT devices read each time`() = runTest {
+	fun `send again EXPECT devices read once`() = runTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
 		whenever(chatApi.getChat(call.chatId)) doReturn chat
 		whenever(memberDataSource.getKeys("id_another")) doReturn KeyDto(
@@ -100,7 +99,7 @@ class SignalRepositoryImplTest {
 		repository.sendSignal(call, "offer")
 		repository.sendSignal(call, "ice")
 
-		verify(memberDataSource, times(2)).getKeys("id_another")
+		verify(memberDataSource).getKeys("id_another")
 	}
 
 	@Test

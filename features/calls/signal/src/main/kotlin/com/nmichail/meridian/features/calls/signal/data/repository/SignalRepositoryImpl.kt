@@ -18,6 +18,8 @@ class SignalRepositoryImpl @Inject constructor(
 	private val sessionRepository: SessionRepository,
 ) : SignalRepository {
 
+	private val devicesByChat = mutableMapOf<String, List<String>>()
+
 	override suspend fun sendSignal(call: SignalCall, body: String) {
 		val cipher = ChatCipher.encrypt(call.chatId, body)
 		val devices = readDevices(call.chatId)
@@ -37,6 +39,11 @@ class SignalRepositoryImpl @Inject constructor(
 		}
 
 	private suspend fun readDevices(chatId: String): List<String> {
+		devicesByChat[chatId]?.let { cached -> return cached }
+		return loadDevices(chatId).also { loaded -> devicesByChat[chatId] = loaded }
+	}
+
+	private suspend fun loadDevices(chatId: String): List<String> {
 		val user = sessionRepository.getUserId() ?: throw IllegalStateException("Session user is missing")
 		val next = mutableListOf<String>()
 		for (member in chatApi.getChat(chatId).members) {
