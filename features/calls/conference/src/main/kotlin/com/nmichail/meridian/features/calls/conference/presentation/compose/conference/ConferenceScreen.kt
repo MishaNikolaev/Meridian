@@ -3,6 +3,7 @@ package com.nmichail.meridian.features.calls.conference.presentation.compose.con
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -132,6 +135,12 @@ private fun MinimizeConferenceButton(modifier: Modifier, onClick: () -> Unit) {
 			.clip(RoundedCornerShape(12.dp))
 			.background(palette.captionScrim),
 	) {
+		Image(
+			painter = painterResource(R.drawable.ic_call_minimize),
+			contentDescription = stringResource(R.string.calls_conference_minimize),
+			colorFilter = ColorFilter.tint(Color.White),
+			modifier = Modifier.size(20.dp),
+		)
 	}
 }
 
