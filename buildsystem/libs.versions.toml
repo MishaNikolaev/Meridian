@@ -37,7 +37,7 @@ emoji2 = "1.7.0"
 composeBom = "2024.09.00"
 datastore = "1.0.0"
 webrtc = "1.3.10"
-livekit = "2.17.2"
+livekit = "2.17.1"
 
 [libraries]
 gradle-android = { group = "com.android.tools.build", name = "gradle", version.ref = "agp" }

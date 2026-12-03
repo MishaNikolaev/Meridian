@@ -22,6 +22,8 @@ include(
 	":features:conversation",
 	":features:contacts",
 	":features:calls:catalog",
+	":features:calls:conference",
+	":features:calls:personal",
 	":features:calls:signal",
 	":features:calls:ring",
 	":features:profile:account",
