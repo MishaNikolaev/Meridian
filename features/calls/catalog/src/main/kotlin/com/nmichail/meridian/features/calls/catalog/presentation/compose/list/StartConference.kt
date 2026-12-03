@@ -120,9 +120,12 @@ internal fun FormBar(title: String, onBack: () -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
+			.padding(
+				horizontal = 16.dp,
+				vertical = 14.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(4.dp),
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Image(
 			painter = painterResource(UiR.drawable.ic_back),

@@ -56,9 +56,6 @@ internal fun ConferencePage(onStart: () -> Unit, onPlan: () -> Unit, onJoin: () 
 				Modifier.weight(1f)
 			)
 		}
-
-		SectionTitle(stringResource(R.string.calls_planned))
-		SectionTitle(stringResource(R.string.calls_finished))
 	}
 }
 
@@ -85,19 +82,6 @@ private fun ActionCard(icon: Int, label: String, onClick: () -> Unit, modifier: 
 			color = palette.textPrimary,
 		)
 	}
-}
-
-@Composable
-private fun SectionTitle(title: String) {
-	Text(
-		text = title,
-		style = MeridianType.captionSmall,
-		color = palette.textSecondary,
-		modifier = Modifier
-			.fillMaxWidth()
-			.background(palette.page)
-			.padding(horizontal = 16.dp, vertical = 8.dp),
-	)
 }
 
 @Composable
