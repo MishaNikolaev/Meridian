@@ -1,4 +1,4 @@
-<img src="docs/cover.png" alt="Meridian" width="100%">
+[Обложка Meridian](PASTE_COVER_URL)
 
 # Meridian
 
