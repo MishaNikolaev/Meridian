@@ -6,7 +6,7 @@ import com.nmichail.meridian.features.conversation.presentation.ConversationRout
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.groups.info.presentation.getGroupInfoScreen
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
-import com.nmichail.meridian.ui.call.getCallScreen
+import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
 import com.nmichail.meridian.ui.call.getConferenceScreen
 import javax.inject.Inject
 
@@ -70,12 +70,11 @@ class ConversationRouterImpl @Inject constructor(
 				incoming = false,
 				callId = "",
 				video = video,
-				onBack = { router.navigateBack() },
 			),
 		)
 	}
 
 	override fun navigateToConference(code: String) {
-		router.navigateTo(getConferenceScreen(code) { router.navigateBack() })
+		router.navigateTo(getConferenceScreen(code))
 	}
 }

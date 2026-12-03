@@ -12,7 +12,6 @@ import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
-import com.nmichail.meridian.core.validation.initials.InitialsUseCase
 import com.nmichail.meridian.core.validation.shortname.ShortNameUseCase
 import com.nmichail.meridian.core.validation.mention.ApplyMentionUseCase
 import com.nmichail.meridian.core.validation.mention.EveryoneMentionUseCase
@@ -85,7 +84,6 @@ class ConversationViewModelTest {
 		ApplyMentionUseCase(),
 		MatchMentionUseCase(),
 		EveryoneMentionUseCase(),
-		InitialsUseCase(),
 		ShortNameUseCase(),
 		realtime,
 		ErrorDelegate(
@@ -416,7 +414,7 @@ class ConversationViewModelTest {
 
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "глянь @вол"))
 
-		assertEquals("chief", (viewModel.state.value as ConversationState.Content).mentions.single().token)
+		assertEquals("chief", (viewModel.state.value as ConversationState.Content).mentions.single().username)
 	}
 
 	@Test

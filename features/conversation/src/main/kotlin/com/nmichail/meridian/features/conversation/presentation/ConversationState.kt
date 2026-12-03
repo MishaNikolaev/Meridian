@@ -21,7 +21,7 @@ sealed interface ConversationState {
 		val bot: Boolean,
 		val draft: String,
 		val mentionQuery: String?,
-		val mentions: List<Mention>,
+		val mentions: List<ChatPerson>,
 		val mentionEveryone: Boolean,
 		val editingId: String?,
 		val editingText: String,
