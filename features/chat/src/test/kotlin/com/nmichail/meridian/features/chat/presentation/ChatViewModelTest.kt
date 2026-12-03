@@ -10,6 +10,7 @@ import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.ErrorLogger
 import com.nmichail.meridian.core.network.error.presentation.ErrorRouter
 import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.features.chat.domain.usecase.DivideChatsUseCase
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
@@ -58,6 +59,7 @@ class ChatViewModelTest {
 		loadChatsUseCase,
 		markChatMentionsUseCase,
 		readChatsUseCase,
+		DivideChatsUseCase(),
 		chatRealtime,
 		errorDelegate,
 		router,

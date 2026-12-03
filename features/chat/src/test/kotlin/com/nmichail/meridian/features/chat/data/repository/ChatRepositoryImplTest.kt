@@ -14,7 +14,7 @@ class ChatRepositoryImplTest {
 	private val repository = ChatRepositoryImpl(dataSource)
 
 	@Test
-	fun `get text EXPECT stored text`() {
+	fun `get text EXPECT saved text`() {
 		whenever(dataSource.getText()) doReturn "текст"
 
 		val actual = repository.getText()
@@ -23,8 +23,8 @@ class ChatRepositoryImplTest {
 	}
 
 	@Test
-	fun `save EXPECT data source save text`() {
-		repository.save("текст")
+	fun `save text EXPECT data source save text`() {
+		repository.saveText("текст")
 
 		verify(dataSource).saveText("текст")
 	}
