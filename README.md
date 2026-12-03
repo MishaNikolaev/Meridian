@@ -3,7 +3,6 @@
 ## Стек
 Kotlin, Jetpack Compose, MVI, Cicerone, Dagger2, Coroutines.
 
-## Обработка ошибок на presentation
 
 Используется паттерн MVI (возможно, в дальнейшем будет переход на MVIKotlin).
 
