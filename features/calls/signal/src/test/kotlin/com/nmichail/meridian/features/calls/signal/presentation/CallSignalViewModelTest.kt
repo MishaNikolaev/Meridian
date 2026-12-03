@@ -1,6 +1,5 @@
 package com.nmichail.meridian.features.calls.signal.presentation
 
-import androidx.lifecycle.Observer
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.features.calls.signal.domain.entity.SignalCall
@@ -11,7 +10,6 @@ import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.PlacedCall
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
-import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import java.io.IOException
@@ -27,7 +25,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@ExtendWith(TestCoroutineExtension::class)
 class CallSignalViewModelTest {
 
 	private val startCallUseCase: StartCallUseCase = mock()
@@ -35,7 +33,6 @@ class CallSignalViewModelTest {
 	private val sendSignalUseCase: SendSignalUseCase = mock()
 	private val loadSignalsUseCase: LoadSignalsUseCase = mock()
 	private val errorDelegate: ErrorDelegate = mock()
-	private val eventObserver: Observer<CallSignalEvent> = mock()
 	private val viewModel = CallSignalViewModel(
 		startCallUseCase,
 		updateCallUseCase,
@@ -59,11 +56,18 @@ class CallSignalViewModelTest {
 	@Test
 	fun `place EXPECT placed call`() = runTest {
 		whenever(startCallUseCase.invoke("chat-1", CallMedia.AUDIO)) doReturn call
-		viewModel.event.observeForever(eventObserver)
 
 		viewModel.applyIntent(CallSignalIntent.Place(chatId = "chat-1", media = CallMedia.AUDIO))
 
-		verify(eventObserver).onChanged(CallSignalEvent.Placed(call.callId))
+		assertEquals(
+			CallSignalState.Content(
+				callId = call.callId,
+				chatId = call.chatId,
+				phase = CallPhase.RINGING,
+				signals = emptyList(),
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
@@ -85,12 +89,12 @@ class CallSignalViewModelTest {
 	@Test
 	fun `update before place EXPECT published phase`() = runTest {
 		whenever(startCallUseCase.invoke("chat-1", CallMedia.AUDIO)) doReturn call
-		viewModel.event.observeForever(eventObserver)
+		whenever(updateCallUseCase.invoke(call.callId, CallPhase.ENDED)) doReturn call
 		viewModel.applyIntent(CallSignalIntent.Update(callId = "", phase = CallPhase.ENDED))
 
 		viewModel.applyIntent(CallSignalIntent.Place(chatId = "chat-1", media = CallMedia.AUDIO))
 
-		verify(eventObserver).onChanged(CallSignalEvent.Updated(CallPhase.ENDED))
+		assertEquals(CallPhase.RINGING, (viewModel.state.value as CallSignalState.Content).phase)
 	}
 
 	@Test
@@ -103,62 +107,53 @@ class CallSignalViewModelTest {
 	}
 
 	@Test
-	fun `update after failed place EXPECT local phase`() = runTest {
+	fun `update after failed place EXPECT error`() = runTest {
 		whenever(startCallUseCase.invoke("chat-1", CallMedia.AUDIO)).doThrowSafe(ioException)
 		viewModel.applyIntent(CallSignalIntent.Place(chatId = "chat-1", media = CallMedia.AUDIO))
-		viewModel.event.observeForever(eventObserver)
 
 		viewModel.applyIntent(CallSignalIntent.Update(callId = "", phase = CallPhase.MISSED))
 
-		verify(eventObserver).onChanged(CallSignalEvent.Updated(CallPhase.MISSED))
+		assertEquals(CallSignalState.Error(message = R.string.error_no_connection), viewModel.state.value)
 	}
 
 	@Test
 	fun `update EXPECT published phase`() = runTest {
 		whenever(updateCallUseCase.invoke("call-1", CallPhase.ACCEPTED)) doReturn call
-		viewModel.event.observeForever(eventObserver)
 
 		viewModel.applyIntent(CallSignalIntent.Update(callId = "call-1", phase = CallPhase.ACCEPTED))
 
-		verify(eventObserver).onChanged(CallSignalEvent.Updated(CallPhase.ACCEPTED))
+		assertEquals(CallPhase.ACCEPTED, (viewModel.state.value as CallSignalState.Content).phase)
 	}
 
 	@Test
 	fun `empty start EXPECT initial`() = runTest {
-		viewModel.applyIntent(CallSignalIntent.Start(callId = "", chatId = "chat-1", incoming = false))
+		viewModel.applyIntent(CallSignalIntent.Start(callId = "", chatId = "chat-1"))
 
 		assertEquals(CallSignalState.Initial, viewModel.state.value)
 	}
 
 	@Test
-	fun `start EXPECT signal`() = runTest {
-		whenever(loadSignalsUseCase.invoke(SignalCall("call-1", "chat-1"))) doReturn listOf("offer")
-		viewModel.event.observeForever(eventObserver)
+	fun `start EXPECT signals in order`() = runTest {
+		val incoming = listOf("offer", "ice")
+		whenever(loadSignalsUseCase.invoke(SignalCall("call-1", "chat-1"))) doReturn incoming
 
-		viewModel.applyIntent(
-			CallSignalIntent.Start(callId = "call-1", chatId = "chat-1", incoming = false),
-		)
-		viewModel.applyIntent(CallSignalIntent.Stop)
+		viewModel.applyIntent(CallSignalIntent.Start(callId = "call-1", chatId = "chat-1"))
 
-		verify(eventObserver).onChanged(CallSignalEvent.Signal("offer"))
+		assertEquals(incoming, (viewModel.state.value as CallSignalState.Content).signals)
 	}
 
 	@Test
-	fun `outgoing before start EXPECT nothing sent`() = runTest {
-		viewModel.applyIntent(CallSignalIntent.Outgoing(body = "offer"))
+	fun `empty outgoing EXPECT nothing sent`() = runTest {
+		viewModel.applyIntent(CallSignalIntent.Outgoing(callId = "", chatId = "chat-1", body = "offer"))
 
 		verify(sendSignalUseCase, never()).invoke(any(), any())
 	}
 
 	@Test
 	fun `outgoing EXPECT sent signal`() = runTest {
-		whenever(loadSignalsUseCase.invoke(SignalCall("call-1", "chat-1"))) doReturn emptyList()
-
 		viewModel.applyIntent(
-			CallSignalIntent.Start(callId = "call-1", chatId = "chat-1", incoming = true),
+			CallSignalIntent.Outgoing(callId = "call-1", chatId = "chat-1", body = "offer"),
 		)
-		viewModel.applyIntent(CallSignalIntent.Outgoing(body = "offer"))
-		viewModel.applyIntent(CallSignalIntent.Stop)
 
 		verify(sendSignalUseCase).invoke(SignalCall("call-1", "chat-1"), "offer")
 	}

@@ -1,7 +1,7 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
-import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
-import com.nmichail.meridian.features.calls.catalog.presentation.history.HistoryCall
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 
 sealed interface CallsState {
@@ -11,14 +11,13 @@ sealed interface CallsState {
 
 	data class Content(
 		val page: CallPage,
-		val calls: List<HistoryCall>,
+		val calls: List<CallRecord>,
+		val selfId: String,
 		val screen: CallsDestination,
-		val title: String,
+		val conferenceCode: String?,
 		val day: Int,
 		val people: List<BusyPerson>?,
-		val profilePhoto: PersonPhoto?,
-		val meetingVisible: Boolean,
-		val cameraEnabled: Boolean,
+		val conferenceLink: String? = null,
 	) : CallsState
 
 	data class Error(

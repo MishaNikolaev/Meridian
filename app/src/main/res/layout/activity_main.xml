@@ -8,12 +8,12 @@
 		android:layout_width="match_parent"
 		android:layout_height="match_parent" />
 
-	<com.nmichail.meridian.ui.host.PassThroughComposeView
-		android:id="@+id/meeting_overlay"
+	<androidx.fragment.app.FragmentContainerView
+		android:id="@+id/conference_preview"
+		android:name="com.nmichail.meridian.ui.call.ConferencePreviewFragment"
 		android:layout_width="match_parent"
 		android:layout_height="match_parent"
-		android:background="@android:color/transparent"
-		android:elevation="24dp" />
+		android:background="@android:color/transparent" />
 
 	<androidx.compose.ui.platform.ComposeView
 		android:id="@+id/ring_overlay"

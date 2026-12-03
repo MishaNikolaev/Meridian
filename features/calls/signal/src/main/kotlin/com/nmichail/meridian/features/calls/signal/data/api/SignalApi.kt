@@ -11,8 +11,8 @@ import io.ktor.client.statement.HttpStatement
 interface SignalApi {
 
 	@POST("api/gateway/calls/{callId}/signal")
-	suspend fun send(@Path("callId") callId: String, @Body body: SignalRequestDto): HttpStatement
+	suspend fun sendSignal(@Path("callId") callId: String, @Body body: SignalRequestDto): HttpStatement
 
 	@GET("api/gateway/calls/{callId}/signals")
-	suspend fun load(@Path("callId") callId: String): List<SignalMessageDto>
+	suspend fun loadSignals(@Path("callId") callId: String): List<SignalMessageDto>
 }

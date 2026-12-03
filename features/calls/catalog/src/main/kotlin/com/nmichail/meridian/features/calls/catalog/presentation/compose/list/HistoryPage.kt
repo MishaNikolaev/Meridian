@@ -22,24 +22,29 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.calls.catalog.domain.entity.CallDirection
-import com.nmichail.meridian.features.calls.catalog.presentation.history.HistoryCall
-import com.nmichail.meridian.features.calls.catalog.presentation.history.HistorySpan
-import com.nmichail.meridian.features.calls.catalog.presentation.history.HistoryTime
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
+private const val MINUTE = 60
 
 @Composable
-internal fun HistoryPage(rows: List<HistoryCall>) {
+internal fun HistoryPage(rows: List<CallRecord>, selfId: String) {
 	Column {
-		rows.forEach { row -> HistoryRow(row) }
+		rows.forEach { row -> HistoryRow(row = row, selfId = selfId) }
 	}
 }
 
 @Composable
-private fun HistoryRow(row: HistoryCall) {
-	val missed = row.direction == CallDirection.Missed || row.direction == CallDirection.Declined
-	val name = row.name.ifBlank { stringResource(R.string.calls_history_fallback) }
-	val time = historyTime(row.time)
-	val detail = historyDetail(row)
+private fun HistoryRow(row: CallRecord, selfId: String) {
+	val missed = row.phase == CallPhase.MISSED || row.phase == CallPhase.DECLINED
+	val name = row.title.ifBlank { stringResource(R.string.calls_history_fallback) }
+	val time = historyTime(row.startedAt)
+	val detail = historyDetail(row = row, selfId = selfId)
 
 	Row(
 		modifier = Modifier
@@ -56,21 +61,20 @@ private fun HistoryRow(row: HistoryCall) {
 			size = 48.dp,
 			style = MeridianType.captionSmall,
 		)
-		Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-				Image(painter = painterResource(UiR.drawable.ic_building), contentDescription = null, modifier = Modifier.size(14.dp))
-				Text(
-					text = name,
-					style = MeridianType.bodyDefault,
-					color = palette.textPrimary,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
-					modifier = Modifier.weight(1f),
+		Column(
+			modifier = Modifier.weight(1f),
+			verticalArrangement = Arrangement.spacedBy(3.dp),
+		) {
+			HistoryName(name = name, time = time)
+			Row(
+				verticalAlignment = Alignment.CenterVertically,
+				horizontalArrangement = Arrangement.spacedBy(5.dp),
+			) {
+				Image(
+					painter = painterResource(historyIcon(row, selfId)),
+					contentDescription = null,
+					modifier = Modifier.size(14.dp),
 				)
-				Text(text = time, style = MeridianType.captionSmall, color = palette.textSecondary)
-			}
-			Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-				Image(painter = painterResource(row.direction.icon()), contentDescription = null, modifier = Modifier.size(14.dp))
 				Text(
 					text = detail,
 					style = MeridianType.captionDefault,
@@ -84,38 +88,92 @@ private fun HistoryRow(row: HistoryCall) {
 }
 
 @Composable
-private fun historyTime(stamp: HistoryTime): String = when (stamp) {
-	is HistoryTime.Clock -> stringResource(R.string.calls_history_clock, stamp.hour, stamp.minute)
-	HistoryTime.Yesterday -> stringResource(R.string.calls_history_yesterday)
-	is HistoryTime.Day -> stringResource(
-		R.string.calls_history_day,
-		stamp.day,
-		stringArrayResource(R.array.calls_history_months)[stamp.month - 1],
-	)
-	HistoryTime.Unknown -> stringResource(R.string.calls_history_unknown)
-}
-
-@Composable
-private fun historyDetail(row: HistoryCall): String {
-	val base = stringResource(
-		when (row.direction) {
-			CallDirection.Missed -> R.string.calls_history_missed
-			CallDirection.Declined -> R.string.calls_history_declined
-			CallDirection.Group -> R.string.calls_history_group
-			CallDirection.Outgoing -> R.string.calls_history_outgoing
-			CallDirection.Incoming -> R.string.calls_history_incoming
-		},
-	)
-	return when {
-		row.live -> stringResource(R.string.calls_history_live)
-		row.duration == null -> base
-		else -> historySpan(base, row.duration)
+private fun HistoryName(name: String, time: String) {
+	Row(
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(6.dp),
+	) {
+		Image(
+			painter = painterResource(UiR.drawable.ic_building),
+			contentDescription = null,
+			modifier = Modifier.size(14.dp),
+		)
+		Text(
+			text = name,
+			style = MeridianType.bodyDefault,
+			color = palette.textPrimary,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
+			modifier = Modifier.weight(1f),
+		)
+		Text(
+			text = time,
+			style = MeridianType.captionSmall,
+			color = palette.textSecondary,
+		)
 	}
 }
 
 @Composable
-private fun historySpan(base: String, span: HistorySpan): String = if (span.hours > 0) {
-	stringResource(R.string.calls_history_span_long, base, span.hours, span.minutes, span.seconds)
-} else {
-	stringResource(R.string.calls_history_span, base, span.minutes, span.seconds)
+private fun historyTime(startedAt: String): String {
+	val instant = startedAt.toInstantOrNull() ?: return stringResource(R.string.calls_history_unknown)
+	val zone = ZoneId.systemDefault()
+	val local = instant.atZone(zone)
+	val today = LocalDate.now(zone)
+	return when (local.toLocalDate()) {
+		today -> stringResource(R.string.calls_history_clock, local.hour, local.minute)
+		today.minusDays(1) -> stringResource(R.string.calls_history_yesterday)
+		else -> stringResource(
+			R.string.calls_history_day,
+			local.dayOfMonth,
+			stringArrayResource(R.array.calls_history_months)[local.monthValue - 1],
+		)
+	}
 }
+
+@Composable
+private fun historyDetail(row: CallRecord, selfId: String): String {
+	val base = stringResource(historyLabel(row, selfId))
+	if (row.phase == CallPhase.RINGING || row.phase == CallPhase.ACCEPTED) {
+		return stringResource(R.string.calls_history_live)
+	}
+	val start = row.startedAt.toInstantOrNull() ?: return base
+	val end = row.endedAt?.toInstantOrNull() ?: return base
+	val seconds = Duration.between(start, end).seconds.coerceAtLeast(0)
+	val wholeMinutes = seconds / MINUTE
+	val hours = (wholeMinutes / MINUTE).toInt()
+	val minutes = (wholeMinutes % MINUTE).toInt()
+	val rest = (seconds % MINUTE).toInt()
+	return if (hours > 0) {
+		stringResource(R.string.calls_history_span_long, base, hours, minutes, rest)
+	} else {
+		stringResource(R.string.calls_history_span, base, minutes, rest)
+	}
+}
+
+private fun historyLabel(row: CallRecord, selfId: String): Int {
+	val group = row.chatType == ChatType.GROUP || row.chatType == ChatType.CHANNEL
+	return when {
+		row.phase == CallPhase.MISSED -> R.string.calls_history_missed
+		row.phase == CallPhase.DECLINED -> R.string.calls_history_declined
+		group -> R.string.calls_history_group
+		row.initiatorUserId == selfId -> R.string.calls_history_outgoing
+		else -> R.string.calls_history_incoming
+	}
+}
+
+private fun historyIcon(row: CallRecord, selfId: String): Int {
+	val group = row.chatType == ChatType.GROUP || row.chatType == ChatType.CHANNEL
+	return when {
+		row.phase == CallPhase.MISSED || row.phase == CallPhase.DECLINED -> R.drawable.ic_call_missed
+		group || row.initiatorUserId != selfId -> R.drawable.ic_call_in
+		else -> R.drawable.ic_call_out
+	}
+}
+
+private fun String.toInstantOrNull(): Instant? =
+	try {
+		Instant.parse(this)
+	} catch (_: Exception) {
+		null
+	}

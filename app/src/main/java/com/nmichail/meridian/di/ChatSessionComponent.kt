@@ -3,7 +3,7 @@ package com.nmichail.meridian.di
 import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.shared.chat.di.ChatModule
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
-import com.nmichail.meridian.shared.chat.di.ChatSessionScope
+import com.nmichail.meridian.core.di.ChatSessionScope
 import com.nmichail.meridian.shared.group.di.GroupModule
 import com.nmichail.meridian.shared.group.di.GroupSessionApi
 import com.nmichail.meridian.shared.calls.di.PhoneModule

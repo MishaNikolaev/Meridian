@@ -2,7 +2,7 @@ package com.nmichail.meridian.navigation.router.ring
 
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.features.calls.ring.RingRouter
-import com.nmichail.meridian.ui.call.getCallScreen
+import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
 import javax.inject.Inject
 
 class RingRouterImpl @Inject constructor(
@@ -26,7 +26,6 @@ class RingRouterImpl @Inject constructor(
 				callId = callId,
 				video = video,
 				accepted = accepted,
-				onBack = { router.navigateBack() },
 			),
 		)
 	}

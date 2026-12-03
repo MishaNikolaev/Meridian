@@ -71,12 +71,14 @@ fun PersonScreen(
 	}
 
 	LiveDataEffect(event) { value ->
-		if (value is PersonEvent.CannotCallSelf) {
-			showErrorSnackBar(
-				snackBarHostState = snackBarHostState,
-				message = context.getString(R.string.person_call_self),
-			)
+		val message = when (value) {
+			PersonEvent.CannotCallSelf -> R.string.person_call_self
+			PersonEvent.CannotWriteSelf -> R.string.person_write_self
 		}
+		showErrorSnackBar(
+			snackBarHostState = snackBarHostState,
+			message = context.getString(message),
+		)
 	}
 
 	Box(

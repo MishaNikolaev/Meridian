@@ -1,6 +1,6 @@
 package com.nmichail.meridian.shared.group.di
 
-import com.nmichail.meridian.shared.chat.di.ChatSessionScope
+import com.nmichail.meridian.core.di.ChatSessionScope
 import com.nmichail.meridian.shared.group.data.api.GroupApi
 import com.nmichail.meridian.shared.group.data.api.createGroupApi
 import com.nmichail.meridian.shared.group.data.repository.GroupRepositoryImpl

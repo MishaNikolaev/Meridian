@@ -3,6 +3,12 @@ package com.nmichail.meridian.di
 import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.di.callsFeatureDependencies
+import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
+import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
+import com.nmichail.meridian.features.calls.personal.di.PersonalComponentHolder
+import com.nmichail.meridian.features.calls.personal.di.personalFeatureDependencies
+import com.nmichail.meridian.features.calls.conference.di.conferenceFeatureDependencies
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceRouter
 import com.nmichail.meridian.features.conversation.di.ConversationComponentHolder
 import com.nmichail.meridian.features.conversation.di.conversationFeatureDependencies
 import com.nmichail.meridian.features.conversation.presentation.ConversationRouter
@@ -64,6 +70,8 @@ class FeatureComponents @Inject constructor(
 	private val busyRouter: BusyRouter,
 	private val personRouter: PersonRouter,
 	private val mainHostRouter: MainHostRouter,
+	private val callsRouter: CallsRouter,
+	private val conferenceRouter: ConferenceRouter,
 ) {
 
 	private lateinit var core: CoreApi
@@ -83,8 +91,31 @@ class FeatureComponents @Inject constructor(
 	}
 
 	fun openSession() {
+		CallsComponentHolder.dependencyProvider = {
+			val session = checkNotNull(ChatSessionHolder.current())
+			callsFeatureDependencies(core, session, session, session, callsRouter)
+		}
+		PersonalComponentHolder.dependencyProvider = {
+			val session = checkNotNull(ChatSessionHolder.current())
+			personalFeatureDependencies(
+				core,
+				ChatRealtimeHolder.get(core),
+				session,
+				session,
+				session,
+				callsRouter,
+			)
+		}
+		ConferenceComponentHolder.dependencyProvider = {
+			val session = checkNotNull(ChatSessionHolder.current())
+			conferenceFeatureDependencies(core, session, conferenceRouter)
+		}
 		ChatSessionHolder.open()
 		ChatRealtimeHolder.get(core).chatRealtime().ensureStarted()
+		openChat()
+	}
+
+	private fun openChat() {
 		ChatComponentHolder.dependencyProvider = {
 			chatFeatureDependencies(
 				core,
@@ -119,10 +150,6 @@ class FeatureComponents @Inject constructor(
 				groupInfoRouter,
 			)
 		}
-		CallsComponentHolder.dependencyProvider = {
-			val session = checkNotNull(ChatSessionHolder.current())
-			callsFeatureDependencies(core, session, session, session)
-		}
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(
 				core,
@@ -140,6 +167,8 @@ class FeatureComponents @Inject constructor(
 		GroupInfoComponentHolder.clear()
 		PersonComponentHolder.clear()
 		CallsComponentHolder.clear()
+		PersonalComponentHolder.clear()
+		ConferenceComponentHolder.clear()
 		ChatSessionHolder.reset()
 	}
 }

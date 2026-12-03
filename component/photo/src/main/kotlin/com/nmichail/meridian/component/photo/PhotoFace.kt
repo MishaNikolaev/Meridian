@@ -36,10 +36,10 @@ fun PhotoFace(
 	corner: Dp = size / 2,
 	style: TextStyle = MeridianType.bodyName,
 ) {
-	val saved = if (chatId.isNotEmpty()) {
-		PhotoLocalDataSource.storedChatPhoto(chatId)
-	} else {
-		PhotoLocalDataSource.storedPersonPhoto(userId)
+	val saved = when {
+		chatId.isNotEmpty() -> PhotoLocalDataSource.storedChatPhoto(chatId)
+		userId.isNotEmpty() -> PhotoLocalDataSource.storedPersonPhoto(userId)
+		else -> ""
 	}
 	val photo = saved.ifEmpty { photoId }
 	val pixels = with(LocalDensity.current) { size.roundToPx() }

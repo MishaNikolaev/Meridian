@@ -18,10 +18,13 @@ sealed interface CallSignalIntent {
 	data class Start(
 		val callId: String,
 		val chatId: String,
-		val incoming: Boolean,
 	) : CallSignalIntent
 
 	data object Stop : CallSignalIntent
 
-	data class Outgoing(val body: String) : CallSignalIntent
+	data class Outgoing(
+		val callId: String,
+		val chatId: String,
+		val body: String,
+	) : CallSignalIntent
 }

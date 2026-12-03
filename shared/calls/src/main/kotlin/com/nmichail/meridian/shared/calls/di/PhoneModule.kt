@@ -1,6 +1,6 @@
 package com.nmichail.meridian.shared.calls.di
 
-import com.nmichail.meridian.shared.chat.di.ChatSessionScope
+import com.nmichail.meridian.core.di.ChatSessionScope
 import com.nmichail.meridian.shared.calls.data.api.PhoneApi
 import com.nmichail.meridian.shared.calls.data.api.createPhoneApi
 import com.nmichail.meridian.shared.calls.data.repository.PhoneRepositoryImpl

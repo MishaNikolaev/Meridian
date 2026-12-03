@@ -10,34 +10,18 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.LiveData
 import com.nmichail.meridian.component.ui.bar.MUiBottomBar
 import com.nmichail.meridian.component.ui.bar.model.MUiBottomDestination
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.CallsScreen
-import com.nmichail.meridian.features.chat.presentation.ChatEvent
-import com.nmichail.meridian.features.chat.presentation.ChatIntent
-import com.nmichail.meridian.features.chat.presentation.ChatState
-import com.nmichail.meridian.features.chat.presentation.compose.ChatScreen
-import com.nmichail.meridian.features.contacts.presentation.compose.ContactsScreen
-import com.nmichail.meridian.features.profile.presentation.ProfileIntent
-import com.nmichail.meridian.features.profile.presentation.ProfileState
-import com.nmichail.meridian.features.profile.presentation.compose.ProfileScreen
-import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun MainHostScreen(
 	selected: MUiBottomDestination,
 	onSelect: (MUiBottomDestination) -> Unit,
-	chatState: StateFlow<ChatState>,
-	onChatIntent: (ChatIntent) -> Unit,
-	chatEvent: LiveData<ChatEvent>,
-	profileState: StateFlow<ProfileState>,
-	onProfileIntent: (ProfileIntent) -> Unit,
-	callsState: CallsState,
-	onCallsIntent: (CallsIntent) -> Unit,
+	home: @Composable () -> Unit,
+	contacts: @Composable () -> Unit,
+	calls: @Composable () -> Unit,
+	profile: @Composable () -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -51,20 +35,10 @@ fun MainHostScreen(
 				.windowInsetsPadding(WindowInsets.statusBars),
 		) {
 			when (selected) {
-				MUiBottomDestination.HOME -> ChatScreen(
-					state = chatState,
-					onIntent = onChatIntent,
-					event = chatEvent,
-				)
-				MUiBottomDestination.CONTACTS -> ContactsScreen()
-				MUiBottomDestination.CALLS -> CallsScreen(
-					state = callsState,
-					onIntent = onCallsIntent,
-				)
-				MUiBottomDestination.PROFILE -> ProfileScreen(
-					state = profileState,
-					onIntent = onProfileIntent,
-				)
+				MUiBottomDestination.HOME -> home()
+				MUiBottomDestination.CONTACTS -> contacts()
+				MUiBottomDestination.CALLS -> calls()
+				MUiBottomDestination.PROFILE -> profile()
 			}
 		}
 		MUiBottomBar(

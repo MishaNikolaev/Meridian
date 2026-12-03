@@ -15,7 +15,6 @@ dependencies {
 
 	implementation(projects.core.di)
 	implementation(projects.core.network)
-	implementation(projects.shared.chat)
 }
 
 afterEvaluate {

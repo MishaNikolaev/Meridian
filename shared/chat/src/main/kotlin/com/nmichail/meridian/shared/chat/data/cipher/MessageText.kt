@@ -9,7 +9,7 @@ internal fun MessageDto.opened(): OpenedMessage? {
 
 	val encrypted = deviceMessages.firstOrNull()?.body ?: return null
 	return decodeOpenedMessage(
-		MessageCipher.decrypt(
+		ChatCipher.decrypt(
 			chatId = chatId,
 			encrypted = encrypted,
 		),

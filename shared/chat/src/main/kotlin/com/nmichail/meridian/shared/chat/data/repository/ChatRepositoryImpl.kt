@@ -7,7 +7,7 @@ import com.nmichail.meridian.core.network.error.GatewayCode
 import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.shared.chat.data.api.ChatApi
-import com.nmichail.meridian.shared.chat.data.cipher.MessageCipher
+import com.nmichail.meridian.shared.chat.data.cipher.ChatCipher
 import com.nmichail.meridian.shared.chat.data.cipher.encodeOpenedMessage
 import com.nmichail.meridian.shared.chat.data.datasource.ChatDataSource
 import com.nmichail.meridian.shared.chat.data.datasource.MemberDataSource
@@ -306,7 +306,7 @@ class ChatRepositoryImpl @Inject constructor(
 		fileType: String,
 		photoId: List<String>,
 	): PostMessageDto {
-		val body = MessageCipher.encrypt(
+		val body = ChatCipher.encrypt(
 			chatId = chatId,
 			value = encodeOpenedMessage(
 				text = text,

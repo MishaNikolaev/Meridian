@@ -3,4 +3,5 @@
 	<string name="ring_incoming">Входящий звонок</string>
 	<string name="ring_heads_up">Meridian входящий звонок</string>
 	<string name="ring_channel">Входящие звонки</string>
+	<string name="calls_active">Идёт звонок</string>
 </resources>

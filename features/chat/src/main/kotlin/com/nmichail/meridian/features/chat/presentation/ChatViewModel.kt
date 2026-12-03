@@ -244,13 +244,10 @@ class ChatViewModel @Inject constructor(
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
-		val corporateChats = chats.filter { chat -> chat.onCorporateTab() }
-
-		val externalTabChats = chats.filter { chat -> !chat.onCorporateTab() }
-
-		val corporateDiscussions = discussions.filter { discussion -> discussion.onCorporateTab() }
-
-		val externalTabDiscussions = discussions.filter { discussion -> !discussion.onCorporateTab() }
+		val corporateChats = chats.filter { chat -> chat.isCorporate() }
+		val externalTabChats = chats.filter { chat -> !chat.isCorporate() }
+		val corporateDiscussions = discussions.filter { discussion -> discussion.isCorporate() }
+		val externalTabDiscussions = discussions.filter { discussion -> !discussion.isCorporate() }
 
 		when (val current = state.value) {
 			is ChatState.Content -> setState(
@@ -295,6 +292,10 @@ class ChatViewModel @Inject constructor(
 
 		setEvent(recommended.toEvent())
 	}
+
+	private fun Chat.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
+
+	private fun ChatDiscussion.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
 
 	private fun DefaultErrorEvent.toEvent(): ChatEvent =
 		when (this) {

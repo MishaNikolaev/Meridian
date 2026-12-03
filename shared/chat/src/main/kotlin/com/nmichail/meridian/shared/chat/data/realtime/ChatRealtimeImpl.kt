@@ -2,6 +2,9 @@ package com.nmichail.meridian.shared.chat.data.realtime
 
 import com.nmichail.meridian.core.network.session.SessionRefresher
 import com.nmichail.meridian.core.network.session.accessTokenExpired
+import com.nmichail.meridian.shared.calls.data.mapper.toCallMedia
+import com.nmichail.meridian.shared.calls.data.mapper.toCallPhase
+import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.chat.domain.entity.RingNotice
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatSocket
@@ -143,14 +146,14 @@ class ChatRealtimeImpl internal constructor(
 		val payload = sync.event.payload
 		val callId = payload.text("callId") ?: return null
 		val chatId = payload.text("chatId") ?: return null
-		val state = payload.text("state") ?: return null
+		val phase = payload.text("state")?.toCallPhase() ?: return null
 
 		return RingNotice(
 			callId = callId,
 			chatId = chatId,
-			state = state,
+			phase = phase,
 			actorUserId = payload.text("actorUserId").orEmpty(),
-			media = payload.text("media").orEmpty(),
+			media = payload.text("media")?.toCallMedia() ?: CallMedia.AUDIO,
 		)
 	}
 

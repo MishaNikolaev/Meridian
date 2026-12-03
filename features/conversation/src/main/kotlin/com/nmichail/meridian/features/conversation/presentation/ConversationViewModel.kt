@@ -7,7 +7,6 @@ import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEvent
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.core.validation.initials.InitialsUseCase
 import com.nmichail.meridian.core.validation.shortname.ShortNameUseCase
 import com.nmichail.meridian.core.validation.mention.ApplyMentionUseCase
 import com.nmichail.meridian.core.validation.mention.EveryoneMentionUseCase
@@ -28,7 +27,6 @@ import com.nmichail.meridian.features.conversation.presentation.compose.message.
 import com.nmichail.meridian.features.conversation.presentation.compose.message.reactionEmojis
 import com.nmichail.meridian.features.conversation.presentation.compose.message.usedReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
-import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.usecase.DeleteMessageUseCase
@@ -60,7 +58,6 @@ class ConversationViewModel @Inject constructor(
 	private val applyMentionUseCase: ApplyMentionUseCase,
 	private val matchMentionUseCase: MatchMentionUseCase,
 	private val everyoneMentionUseCase: EveryoneMentionUseCase,
-	private val initialsUseCase: InitialsUseCase,
 	private val shortNameUseCase: ShortNameUseCase,
 	private val realtime: ChatRealtime,
 	private val errorDelegate: ErrorDelegate,
@@ -730,18 +727,6 @@ class ConversationViewModel @Inject constructor(
 		launchTry { noteFacesUseCase(thread.faceIds()) } catch ::handleRefreshFailure
 	}
 
-	private fun handleMention(person: ChatPerson): Mention {
-		val title = person.displayName.ifBlank { person.username }
-
-		return Mention(
-			token = person.username,
-			title = title,
-			note = "@${person.username}",
-			initials = initialsUseCase(title),
-			userId = person.userId,
-		)
-	}
-
 	private fun handleDraft(value: String) {
 		val current = state.value as? ConversationState.Content ?: return
 		val query = mentionQueryUseCase(value)
@@ -750,7 +735,7 @@ class ConversationViewModel @Inject constructor(
 		} else {
 			current.people.filter { person ->
 				matchMentionUseCase(name = person.displayName, username = person.username, query = query)
-			}.map(::handleMention)
+			}
 		}
 
 		setState(

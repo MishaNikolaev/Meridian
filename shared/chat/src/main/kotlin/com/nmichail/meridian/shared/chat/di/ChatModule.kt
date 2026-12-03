@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.di
 
+import com.nmichail.meridian.core.di.ChatSessionScope
 import com.nmichail.meridian.shared.chat.data.api.ChatApi
 import com.nmichail.meridian.shared.chat.data.api.createChatApi
 import com.nmichail.meridian.shared.chat.data.datasource.ChatDataSource

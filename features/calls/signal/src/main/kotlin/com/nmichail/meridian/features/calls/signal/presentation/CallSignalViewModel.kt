@@ -9,10 +9,7 @@ import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseC
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
 import javax.inject.Inject
-import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 
 class CallSignalViewModel @Inject constructor(
 	private val startCallUseCase: StartCallUseCase,
@@ -20,14 +17,10 @@ class CallSignalViewModel @Inject constructor(
 	private val sendSignalUseCase: SendSignalUseCase,
 	private val loadSignalsUseCase: LoadSignalsUseCase,
 	private val errorDelegate: ErrorDelegate,
-) : BaseViewModel<CallSignalState, CallSignalIntent, CallSignalEvent>() {
+) : BaseViewModel<CallSignalState, CallSignalIntent, Nothing>() {
 
-	private companion object {
-		const val SIGNAL_GAP = 100L
-	}
-
-	private var job: Job? = null
-	private var update: CallSignalIntent.Update? = null
+	private var signalJob: Job? = null
+	private var activeCall: SignalCall? = null
 
 	override fun initState(): CallSignalState = CallSignalState.Initial
 
@@ -42,10 +35,11 @@ class CallSignalViewModel @Inject constructor(
 	}
 
 	private fun handlePlace(intent: CallSignalIntent.Place) {
-		if (state.value is CallSignalState.Loading) {
+		if (state.value !is CallSignalState.Initial && state.value !is CallSignalState.Error) {
 			return
 		}
 		setState(CallSignalState.Loading)
+
 		launchTry {
 			handleStartCall(intent)
 		} catch ::handlePlaceFailure
@@ -53,34 +47,25 @@ class CallSignalViewModel @Inject constructor(
 
 	private suspend fun handleStartCall(intent: CallSignalIntent.Place) {
 		val call = startCallUseCase(intent.chatId, intent.media)
-		setEvent(CallSignalEvent.Placed(call.callId))
-		val current = update
-		update = null
-		if (current != null) {
-			handleUpdateCall(current.copy(callId = call.callId))
-		}
+		setState(
+			CallSignalState.Content(
+				callId = call.callId,
+				chatId = intent.chatId,
+				phase = call.state,
+				signals = emptyList(),
+			),
+		)
 	}
 
 	private fun handlePlaceFailure(error: Exception) {
-		val current = update
-		update = null
 		setState(CallSignalState.Error(message = error.userMessage()))
 		errorDelegate.processNonBlockingError(error)
-		if (current != null) {
-			setEvent(CallSignalEvent.Updated(current.phase))
-		}
 	}
 
 	private fun handleUpdate(intent: CallSignalIntent.Update) {
 		if (intent.callId.isEmpty()) {
-			if (state.value is CallSignalState.Error) {
-				setEvent(CallSignalEvent.Updated(intent.phase))
-			} else {
-				update = intent
-			}
 			return
 		}
-
 		launchTry {
 			handleUpdateCall(intent)
 		} catch { error ->
@@ -89,61 +74,73 @@ class CallSignalViewModel @Inject constructor(
 	}
 
 	private suspend fun handleUpdateCall(intent: CallSignalIntent.Update) {
-		updateCallUseCase(intent.callId, intent.phase)
-		setEvent(CallSignalEvent.Updated(intent.phase))
+		val call = updateCallUseCase(intent.callId, intent.phase)
+		setState(
+			CallSignalState.Content(
+				callId = intent.callId,
+				chatId = call.chatId,
+				phase = intent.phase,
+				signals = emptyList(),
+			),
+		)
 	}
 
 	private fun handleStart(intent: CallSignalIntent.Start) {
 		if (intent.callId.isEmpty() || intent.chatId.isEmpty()) {
 			return
 		}
-		val next = CallSignalState.Content(
-			callId = intent.callId,
-			chatId = intent.chatId,
-			incoming = intent.incoming,
-		)
-		if (state.value == next) {
+
+		val call = SignalCall(intent.callId, intent.chatId)
+		if (activeCall == call && signalJob?.isActive == true) {
 			return
 		}
 
-		handleStop()
-		setState(next)
+		signalJob?.cancel()
+		activeCall = call
 
-		job = launchTry {
-			handleRead(intent)
+		signalJob = launchTry {
+			handleRead(call)
 		} catch ::handleReadFailure
 	}
 
 	private fun handleReadFailure(error: Exception) {
-		if (state.value is CallSignalState.Content) {
-			errorDelegate.processNonBlockingError(error)
-			return
-		}
-		setState(CallSignalState.Error(message = error.userMessage()))
+		errorDelegate.processNonBlockingError(error)
 	}
 
 	private fun handleStop() {
-		job?.cancel()
-		job = null
+		signalJob?.cancel()
+		signalJob = null
+		activeCall = null
+
 		if (state.value is CallSignalState.Content) {
 			setState(CallSignalState.Initial)
 		}
 	}
 
 	private fun handleOutgoing(intent: CallSignalIntent.Outgoing) {
-		val content = state.value as? CallSignalState.Content ?: return
+		if (intent.callId.isEmpty() || intent.chatId.isEmpty()) {
+			return
+		}
 		launchTry {
-			sendSignalUseCase(SignalCall(content.callId, content.chatId), intent.body)
+			sendSignalUseCase(SignalCall(intent.callId, intent.chatId), intent.body)
 		} catch { error ->
 			errorDelegate.processNonBlockingError(error)
 		}
 	}
 
-	private suspend fun handleRead(intent: CallSignalIntent.Start) {
-		while (coroutineContext.isActive) {
-			val signals = loadSignalsUseCase(SignalCall(intent.callId, intent.chatId))
-			signals.forEach { body -> setEvent(CallSignalEvent.Signal(body)) }
-			delay(timeMillis = SIGNAL_GAP)
+	private suspend fun handleRead(call: SignalCall) {
+		if (signalJob?.isActive == false) {
+			return
 		}
+
+		val current = state.value as? CallSignalState.Content
+		setState(
+			CallSignalState.Content(
+				callId = call.callId,
+				chatId = call.chatId,
+				phase = current?.takeIf { it.callId == call.callId }?.phase,
+				signals = loadSignalsUseCase(call),
+			),
+		)
 	}
 }

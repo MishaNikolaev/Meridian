@@ -15,6 +15,8 @@ import com.nmichail.meridian.core.navigation.section.SectionNames
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.features.authorization.signin.presentation.SignInRouter
 import com.nmichail.meridian.features.authorization.workspace.presentation.WorkspaceRouter
+import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceRouter
 import com.nmichail.meridian.features.conversation.presentation.ConversationRouter
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
 import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
@@ -24,6 +26,8 @@ import com.nmichail.meridian.navigation.router.signin.SignInRouterImpl
 import com.nmichail.meridian.navigation.router.workspace.WorkspaceRouterImpl
 import com.nmichail.meridian.navigation.router.global.GlobalRouterImpl
 import com.nmichail.meridian.navigation.router.global.SectionsHostRouter
+import com.nmichail.meridian.navigation.router.calls.CallsRouterImpl
+import com.nmichail.meridian.navigation.router.calls.ConferenceRouterImpl
 import com.nmichail.meridian.navigation.router.conversation.ConversationRouterImpl
 import com.nmichail.meridian.navigation.router.chat.ChatRouterImpl
 import com.nmichail.meridian.navigation.router.host.MainHostRouterImpl
@@ -87,6 +91,12 @@ abstract class RoutersModule {
 
 	@Binds
 	abstract fun bindChatRouter(impl: ChatRouterImpl): ChatRouter
+
+	@Binds
+	abstract fun bindCallsRouter(impl: CallsRouterImpl): CallsRouter
+
+	@Binds
+	abstract fun bindConferenceRouter(impl: ConferenceRouterImpl): ConferenceRouter
 
 	@Binds
 	abstract fun bindConversationRouter(impl: ConversationRouterImpl): ConversationRouter

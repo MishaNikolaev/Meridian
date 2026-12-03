@@ -58,9 +58,7 @@ internal fun ConferencePage(onStart: () -> Unit, onPlan: () -> Unit, onJoin: () 
 		}
 
 		SectionTitle(stringResource(R.string.calls_planned))
-		MeetingRow(meetings.first(), onJoin)
 		SectionTitle(stringResource(R.string.calls_finished))
-		meetings.drop(1).forEach { meeting -> MeetingRow(meeting) }
 	}
 }
 

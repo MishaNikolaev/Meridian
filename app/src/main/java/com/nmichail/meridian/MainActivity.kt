@@ -3,26 +3,25 @@ package com.nmichail.meridian
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.terrakok.cicerone.NavigatorHolder
 import com.nmichail.meridian.core.navigation.di.FullScreen
 import com.nmichail.meridian.core.navigation.navigator.ScreenNavigator
 import com.nmichail.meridian.core.network.session.SessionEvents
 import com.nmichail.meridian.di.ActivityComponent
 import com.nmichail.meridian.di.ChatSessionHolder
+import com.nmichail.meridian.features.calls.ring.RingIncomingService
+import com.nmichail.meridian.features.calls.ring.presentation.RingIntent
+import com.nmichail.meridian.features.calls.ring.presentation.RingState
+import com.nmichail.meridian.features.calls.ring.presentation.RingViewModel
 import com.nmichail.meridian.navigation.router.main.MainRouter
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeHolder
-import com.nmichail.meridian.component.ui.theme.MeridianTheme
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.conference.MeetingOverlay
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.MeetingPreview
-import com.nmichail.meridian.features.calls.ring.IncomingRing
-import com.nmichail.meridian.ui.host.MainHostFragment
-import com.nmichail.meridian.ui.host.PassThroughComposeView
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -36,9 +35,6 @@ class MainActivity : AppCompatActivity() {
 	lateinit var sessionEvents: SessionEvents
 
 	@Inject
-	lateinit var incomingRing: IncomingRing
-
-	@Inject
 	@FullScreen
 	lateinit var navigatorHolder: NavigatorHolder
 
@@ -46,87 +42,45 @@ class MainActivity : AppCompatActivity() {
 
 	private lateinit var activityComponent: ActivityComponent
 
-	val meetingPreview = MeetingPreview()
-	private val meetingOwner = mutableStateOf<CallsViewModel?>(null)
-	private var returnToMeeting = false
-
-	fun bindMeeting(viewModel: CallsViewModel) {
-		meetingOwner.value = viewModel
-	}
-
-	fun unbindMeeting(viewModel: CallsViewModel) {
-		if (meetingOwner.value === viewModel) {
-			meetingOwner.value = null
-			returnToMeeting = false
+	private val ringModel: RingViewModel by viewModels {
+		viewModelFactory {
+			initializer { activityComponent.ringViewModel() }
 		}
 	}
-
-	fun takeMeetingRequest(): Boolean = returnToMeeting.also { returnToMeeting = false }
 
 	private var rings: Job? = null
 
-	fun ring(): IncomingRing = incomingRing
+	fun ring(): RingViewModel = ringModel
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val appComponent = (application as MeridianApplication).component
-		activityComponent = appComponent.activityComponent().create(activity = this, owner = this)
+		activityComponent = appComponent.activityComponent().create(activity = this)
 		activityComponent.inject(this)
+
 		val sessionOpen = ChatSessionHolder.current() != null
+
 		super.onCreate(if (sessionOpen) savedInstanceState else null)
 		enableEdgeToEdge()
 		setContentView(R.layout.activity_main)
-		val overlay = findViewById<PassThroughComposeView>(R.id.meeting_overlay)
-		overlay.compose.setContent {
-			val viewModel = meetingOwner.value ?: return@setContent
-			val calls by viewModel.state.collectAsState()
-			MeridianTheme {
-				MeetingOverlay(
-					state = calls,
-					preview = meetingPreview,
-					onBounds = { overlay.touchBounds = it },
-					onOpen = ::openMeeting,
-				)
-			}
-		}
+
 		if (!sessionOpen || savedInstanceState == null) {
 			router.navigateToSplash()
 		}
 		lifecycleScope.launch {
 			sessionEvents.expired.collect {
-				meetingOwner.value = null
-				returnToMeeting = false
 				router.navigateToSignIn()
 			}
 		}
 		watchRings()
-		ring().onIntent(intent)
-	}
-
-	private fun openMeeting() {
-		val top = supportFragmentManager.findFragmentById(R.id.container)
-		if (top is MainHostFragment) {
-			top.returnToMeeting()
-		} else {
-			returnToMeeting = true
-			supportFragmentManager.popBackStack()
+		if (savedInstanceState == null || !sessionOpen) {
+			applyIncoming(intent)
 		}
 	}
 
 	override fun onNewIntent(intent: Intent) {
 		super.onNewIntent(intent)
 		setIntent(intent)
-		ring().onIntent(intent)
-	}
-
-	private fun watchRings() {
-		val app = application as MeridianApplication
-		val realtime = ChatRealtimeHolder.get(app.component).chatRealtime()
-		realtime.ensureStarted()
-		rings = lifecycleScope.launch {
-			realtime.calls.collect { notice ->
-				ring().onNotice(notice)
-			}
-		}
+		applyIncoming(intent)
 	}
 
 	override fun onResume() {
@@ -137,5 +91,136 @@ class MainActivity : AppCompatActivity() {
 	override fun onPause() {
 		super.onPause()
 		navigatorHolder.removeNavigator()
+	}
+
+	private fun watchRings() {
+		val app = application as MeridianApplication
+		val realtime = ChatRealtimeHolder.get(app.component).chatRealtime()
+		realtime.ensureStarted()
+		rings = lifecycleScope.launch {
+			launch {
+				realtime.calls.collect { notice ->
+					ringModel.applyIntent(
+						RingIntent.Update(
+							callId = notice.callId,
+							chatId = notice.chatId,
+							phase = notice.phase,
+							actorUserId = notice.actorUserId,
+							media = notice.media,
+						),
+					)
+				}
+			}
+			launch { showRing() }
+			launch {
+				repeatOnLifecycle(Lifecycle.State.RESUMED) {
+					ringModel.state.collect { state ->
+						val ringing = state as? RingState.Content ?: return@collect
+						if (currentCallId() == ringing.callId) {
+							return@collect
+						}
+						ringModel.applyIntent(
+							RingIntent.Open(
+								callId = ringing.callId,
+								chatId = ringing.chatId,
+								title = ringing.title,
+								personId = ringing.personId,
+								video = ringing.video,
+								accepted = false,
+							),
+						)
+					}
+				}
+			}
+		}
+	}
+
+	private suspend fun showRing() {
+		var ringingCallId: String? = null
+		ringModel.state.collect { state ->
+			val content = state as? RingState.Content
+			if (content == null) {
+				if (ringingCallId != null) {
+					stopRing()
+				}
+				ringingCallId = null
+				return@collect
+			}
+			if (ringingCallId == content.callId) {
+				return@collect
+			}
+			if (ringingCallId != null) {
+				stopRing()
+			}
+			startForegroundService(
+				Intent(this, RingIncomingService::class.java)
+					.setAction(RingIncomingService.SHOW)
+					.putExtra("callId", content.callId)
+					.putExtra("chatId", content.chatId)
+					.putExtra("title", content.title)
+					.putExtra("personId", content.personId)
+					.putExtra("video", content.video),
+			)
+			ringingCallId = content.callId
+		}
+	}
+
+	private fun stopRing() {
+		startService(
+			Intent(this, RingIncomingService::class.java)
+				.setAction(RingIncomingService.STOP),
+		)
+	}
+
+	private fun applyIncoming(intent: Intent?) {
+		val callId = intent?.getStringExtra("callId").orEmpty()
+		if (callId.isEmpty()) {
+			return
+		}
+		val chatId = intent?.getStringExtra("chatId").orEmpty()
+		val title = intent?.getStringExtra("title").orEmpty()
+		val personId = intent?.getStringExtra("personId").orEmpty()
+		val video = intent?.getBooleanExtra("video", false) == true
+		when (intent?.action) {
+			RingIncomingService.ANSWER -> {
+				ringModel.applyIntent(
+					RingIntent.Answer(
+						callId = callId,
+						chatId = chatId,
+						title = title,
+						personId = personId,
+						video = video,
+					),
+				)
+				if (currentCallId() != callId) {
+					ringModel.applyIntent(
+						RingIntent.Open(
+							callId = callId,
+							chatId = chatId,
+							title = title,
+							personId = personId,
+							video = video,
+							accepted = true,
+						),
+					)
+				}
+			}
+			RingIncomingService.DECLINE -> ringModel.applyIntent(RingIntent.Decline(callId))
+			RingIncomingService.OPEN -> ringModel.applyIntent(
+				RingIntent.Open(
+					callId = callId,
+					chatId = chatId,
+					title = title,
+					personId = personId,
+					video = video,
+					accepted = false,
+				),
+			)
+		}
+	}
+
+	private fun currentCallId(): String {
+		val fragment = supportFragmentManager.findFragmentById(R.id.container)
+		return fragment?.arguments?.getString("callId").orEmpty()
 	}
 }
