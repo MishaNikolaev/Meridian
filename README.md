@@ -65,9 +65,6 @@ class SignInRouterImpl @Inject constructor(
 }
 ```
 
-Схема команд из [статьи про Cicerone](https://habr.com/ru/companies/mobileup/articles/314838/).
-
-
 ```kotlin
 @Provides
 @Singleton
