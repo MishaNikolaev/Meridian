@@ -4,6 +4,7 @@ import android.content.Context
 import com.nmichail.meridian.MeridianApplication
 import com.nmichail.meridian.component.photopicker.di.PhotoLoaderModule
 import com.nmichail.meridian.core.navigation.di.NavigationModule
+import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.core.network.di.NetworkModule
 import com.nmichail.meridian.core.di.ApplicationContext
@@ -35,6 +36,8 @@ interface AppModule {
 	],
 )
 interface AppComponent : CoreApi {
+
+	fun globalRouter(): GlobalRouter
 
 	fun inject(application: MeridianApplication)
 

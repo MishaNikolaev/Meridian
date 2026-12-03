@@ -7,21 +7,19 @@ import javax.inject.Singleton
 @Singleton
 class NetworkConfig @Inject constructor() {
 
-	val host: String = deviceHost
+	val host: String = if (isEmulator()) EMULATOR_HOST else PUBLIC_HOST
 
-	val port: Int
-		get() = PORT
+	val port: Int = PORT
 
 	val baseUrl: String = "http://$host:$port/"
 
+	fun conferenceLink(code: String): String = "https://$PUBLIC_HOST/c/$code"
+
 	private companion object {
 
-		val deviceHost: String = if (isEmulator()) EMULATOR_HOST else DEVICE_HOST
-
-		//TODO Заменить айпишник после миграции на хост
 		const val PORT = 8080
 		const val EMULATOR_HOST = "10.0.2.2"
-		const val DEVICE_HOST = "192.168.0.11"
+		const val PUBLIC_HOST = "meridian.ftc.ru"
 
 		fun isEmulator(): Boolean {
 			val fingerprint = Build.FINGERPRINT
