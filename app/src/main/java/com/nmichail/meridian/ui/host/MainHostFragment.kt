@@ -15,14 +15,15 @@ import com.nmichail.meridian.component.ui.theme.MeridianTheme
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsDestination
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
+import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.CallsScreen
 import com.nmichail.meridian.features.chat.di.ChatComponentHolder
 import com.nmichail.meridian.features.chat.presentation.ChatViewModel
+import com.nmichail.meridian.features.chat.presentation.compose.ChatScreen
+import com.nmichail.meridian.features.contacts.presentation.compose.ContactsScreen
 import com.nmichail.meridian.features.profile.di.ProfileComponentHolder
 import com.nmichail.meridian.features.profile.presentation.ProfileViewModel
+import com.nmichail.meridian.features.profile.presentation.compose.ProfileScreen
 import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.navigation.router.host.MainHostRouterHolder
 
@@ -50,8 +51,8 @@ class MainHostFragment : FullScreenFragment() {
 		ChatComponentHolder.get().viewModelFactory()
 	}
 
-	private val callsViewModel: CallsViewModel by viewModels {
-		CallsComponentHolder.get().viewModelFactory()
+	private val callsViewModel: CallsViewModel by lazy {
+		CallsComponentHolder.callsViewModel()
 	}
 
 	override fun onAttach(context: Context) {
@@ -78,26 +79,33 @@ class MainHostFragment : FullScreenFragment() {
 					MainHostScreen(
 						selected = selected.value,
 						onSelect = { selected.value = it },
-						chatState = chatViewModel.state,
-						onChatIntent = chatViewModel::applyIntent,
-						chatEvent = chatViewModel.event,
-						profileState = viewModel.state,
-						onProfileIntent = viewModel::applyIntent,
-						callsState = callsState,
-						onCallsIntent = callsViewModel::applyIntent,
+						home = {
+							ChatScreen(
+								state = chatViewModel.state,
+								onIntent = chatViewModel::applyIntent,
+								event = chatViewModel.event,
+							)
+						},
+						contacts = { ContactsScreen() },
+						calls = {
+							CallsScreen(
+								state = callsState,
+								onIntent = callsViewModel::applyIntent,
+							)
+						},
+						profile = {
+							ProfileScreen(
+								state = viewModel.state,
+								onIntent = viewModel::applyIntent,
+							)
+						},
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		val content = callsViewModel.state.value as? CallsState.Content
-		val conference = selected.value == MUiBottomDestination.CALLS &&
-			content != null &&
-			content.screen != CallsDestination.List
-		if (conference) {
-			callsViewModel.applyIntent(CallsIntent.Back)
-		} else if (selected.value == MUiBottomDestination.HOME) {
+		if (selected.value == MUiBottomDestination.HOME) {
 			router.navigateBack()
 		} else {
 			selected.value = MUiBottomDestination.HOME

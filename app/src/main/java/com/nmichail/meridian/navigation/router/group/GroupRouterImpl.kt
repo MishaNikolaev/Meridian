@@ -7,7 +7,7 @@ import com.nmichail.meridian.features.groups.info.presentation.GroupInfoRouter
 import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.groups.presentation.getGroupEditScreen
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
-import com.nmichail.meridian.ui.call.getCallScreen
+import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
 import javax.inject.Inject
 
 class GroupRouterImpl @Inject constructor(
@@ -75,7 +75,6 @@ class GroupRouterImpl @Inject constructor(
 				incoming = false,
 				callId = "",
 				video = video,
-				onBack = { router.navigateBack() },
 			),
 		)
 	}
