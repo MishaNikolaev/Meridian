@@ -18,6 +18,7 @@ dependencies {
 	implementation(libs.ktorfit)
 	implementation(libs.kotlinx.serialization.json)
 	implementation(libs.androidx.lifecycle.runtime.compose)
+	implementation(libs.androidx.core.ktx)
 
 	implementation(projects.component.ui)
 	implementation(projects.component.photo)
@@ -25,6 +26,7 @@ dependencies {
 	implementation(projects.component.photopicker)
 	implementation(projects.core.di)
 	implementation(projects.core.presentation)
+	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.shared.chat)
 	implementation(projects.shared.calls)

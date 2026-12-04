@@ -20,13 +20,15 @@ class JoinConferenceUseCaseTest {
 	private val access = ConferenceAccess(
 		url = "wss://livekit.example.com",
 		token = "conference-token",
+		title = "",
+		photo = "",
 	)
 
 	@Test
 	fun `invoke EXPECT conference access from repository`() = runTest {
-		whenever(repository.joinConference(code)) doReturn access
+		whenever(repository.joinConference(code, "", "")) doReturn access
 
-		val actual = useCase(code)
+		val actual = useCase(code, "", "")
 
 		assertEquals(access, actual)
 	}

@@ -15,21 +15,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.component.photo.PhotoSplit
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.initials.initials
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.Meeting
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
+import java.time.Duration
+import java.time.Instant
+import java.time.ZoneId
+
+private const val MINUTE = 60
 
 @Composable
-internal fun ConferencePage(onStart: () -> Unit, onPlan: () -> Unit, onJoin: () -> Unit) {
+internal fun ConferencePage(
+	finished: List<FinishedConference>,
+	onStart: () -> Unit,
+	onPlan: () -> Unit,
+) {
 	Column {
 		Row(
 			modifier = Modifier
@@ -56,6 +71,74 @@ internal fun ConferencePage(onStart: () -> Unit, onPlan: () -> Unit, onJoin: () 
 				Modifier.weight(1f)
 			)
 		}
+		if (finished.isNotEmpty()) {
+			SectionTitle(stringResource(R.string.calls_finished))
+			finished.forEach { item ->
+				val name = item.title.ifBlank { stringResource(R.string.calls_live_title) }
+				MeetingRow(
+					meeting = Meeting(
+						name = name,
+						details = finishedDetails(item),
+						initials = name,
+						canJoin = false,
+					),
+					photoId = item.photoId,
+					faces = item.faces.map { face -> PersonPhoto(name = name, photoId = face) },
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun SectionTitle(title: String) {
+	Text(
+		text = title,
+		style = MeridianType.captionSmall,
+		color = palette.textSecondary,
+		modifier = Modifier
+			.fillMaxWidth()
+			.background(palette.page)
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				top = 8.dp,
+				bottom = 6.dp
+			),
+	)
+}
+
+@Composable
+private fun finishedDetails(item: FinishedConference): String {
+	val people = pluralStringResource(
+		R.plurals.calls_finished_people,
+		item.participants,
+		item.participants,
+	)
+	val duration = finishedDuration(item.endedAt - item.startedAt)
+	val local = Instant.ofEpochMilli(item.endedAt).atZone(ZoneId.systemDefault())
+	val months = stringArrayResource(R.array.calls_history_months)
+	val moment = stringResource(
+		R.string.calls_finished_when,
+		local.dayOfMonth,
+		months[local.monthValue - 1],
+		local.hour,
+		local.minute,
+	)
+	return stringResource(R.string.calls_finished_line, people, duration, moment)
+}
+
+@Composable
+private fun finishedDuration(millis: Long): String {
+	val minutes = Duration.ofMillis(millis).toMinutes().toInt().coerceAtLeast(1)
+	val hours = minutes / MINUTE
+	val rest = minutes % MINUTE
+	val hourText = pluralStringResource(R.plurals.calls_finished_hours, hours, hours)
+	val minuteText = pluralStringResource(R.plurals.calls_finished_minutes, rest, rest)
+	return when {
+		hours > 0 && rest > 0 -> stringResource(R.string.calls_finished_span, hourText, minuteText)
+		hours > 0             -> hourText
+		else                  -> pluralStringResource(R.plurals.calls_finished_minutes, minutes, minutes)
 	}
 }
 
@@ -64,7 +147,7 @@ private fun ActionCard(icon: Int, label: String, onClick: () -> Unit, modifier: 
 	Column(
 		modifier = modifier
 			.clip(RoundedCornerShape(16.dp))
-			.background(palette.accentPrimarySoft)
+			.background(palette.field)
 			.clickable(onClick = onClick)
 			.padding(top = 16.dp, bottom = 14.dp),
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -73,6 +156,7 @@ private fun ActionCard(icon: Int, label: String, onClick: () -> Unit, modifier: 
 		Image(
 			painter = painterResource(icon),
 			contentDescription = null,
+			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier.size(28.dp)
 		)
 
@@ -85,7 +169,12 @@ private fun ActionCard(icon: Int, label: String, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun MeetingRow(meeting: Meeting, onJoin: () -> Unit = {}) {
+private fun MeetingRow(
+	meeting: Meeting,
+	photoId: String = "",
+	faces: List<PersonPhoto> = emptyList(),
+	onJoin: () -> Unit = {},
+) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -94,7 +183,16 @@ private fun MeetingRow(meeting: Meeting, onJoin: () -> Unit = {}) {
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		MeetingMark(meeting)
+		if (photoId.isNotEmpty() || faces.isNotEmpty()) {
+			PhotoSplit(
+				photoId = photoId,
+				faces = faces.ifEmpty { listOf(PersonPhoto(name = meeting.name, photoId = "")) },
+				modifier = Modifier.size(48.dp),
+				corner = 24.dp,
+			)
+		} else {
+			MeetingMark(meeting)
+		}
 		Column(
 			modifier = Modifier.weight(1f),
 			verticalArrangement = Arrangement.spacedBy(3.dp),

@@ -22,7 +22,11 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 
 @Composable
-internal fun PlanConference(onBack: () -> Unit, onFind: () -> Unit) {
+internal fun PlanConference(
+	onBack: () -> Unit,
+	onFind: () -> Unit,
+	onPhoto: (ByteArray, String) -> Unit,
+) {
 	var lobby by remember { mutableStateOf(true) }
 	var record by remember { mutableStateOf(false) }
 	var repeat by remember { mutableStateOf(false) }
@@ -30,18 +34,20 @@ internal fun PlanConference(onBack: () -> Unit, onFind: () -> Unit) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(palette.page)
-			.verticalScroll(rememberScrollState()),
+			.background(palette.page),
 	) {
 		FormBar(
 			title = stringResource(R.string.calls_plan_title),
 			onBack = onBack,
 		)
 		Column(
-			modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+			modifier = Modifier
+				.weight(1f)
+				.verticalScroll(rememberScrollState())
+				.padding(horizontal = 16.dp, vertical = 8.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
-			PlanSchedule(onFind)
+			PlanSchedule(onFind, onPhoto)
 			PlanPeople()
 			PlanOptions(
 				lobby = lobby,
@@ -55,23 +61,26 @@ internal fun PlanConference(onBack: () -> Unit, onFind: () -> Unit) {
 		FormButton(
 			label = stringResource(R.string.calls_plan),
 			onClick = onBack,
+			inset = false,
 		)
 	}
 }
 
 @Composable
-private fun PlanSchedule(onFind: () -> Unit) {
+private fun PlanSchedule(onFind: () -> Unit, onPhoto: (ByteArray, String) -> Unit) {
 	FormCard {
 		FormLine(
 			icon = R.drawable.ic_call_edit,
 			caption = stringResource(R.string.calls_name),
 			value = "",
 		)
+		ConferencePhotoLine(onPhoto, trailingSize = 16.dp)
 		FormLine(
 			icon = R.drawable.ic_call_calendar,
 			caption = stringResource(R.string.calls_date),
 			value = stringResource(R.string.calls_plan_date),
 			trailing = UiR.drawable.ic_chevron_right,
+			trailingSize = 16.dp,
 			onClick = onFind,
 		)
 		FormLine(
@@ -79,6 +88,14 @@ private fun PlanSchedule(onFind: () -> Unit) {
 			caption = stringResource(R.string.calls_span),
 			value = stringResource(R.string.calls_plan_span),
 			trailing = UiR.drawable.ic_chevron_right,
+			trailingSize = 16.dp,
+		)
+		FormLine(
+			icon = R.drawable.ic_call_clock,
+			caption = stringResource(R.string.calls_length),
+			value = stringResource(R.string.calls_plan_length),
+			trailing = UiR.drawable.ic_chevron_right,
+			trailingSize = 16.dp,
 		)
 	}
 }
@@ -96,12 +113,14 @@ private fun PlanPeople() {
 			caption = stringResource(R.string.calls_people_line),
 			value = stringResource(R.string.calls_people_count),
 			trailing = UiR.drawable.ic_chevron_right,
+			trailingSize = 16.dp,
 		)
 		FormLine(
 			icon = R.drawable.ic_call_person_add,
 			caption = stringResource(R.string.calls_add_people),
 			value = stringResource(R.string.calls_invite_hint),
 			trailing = UiR.drawable.ic_chevron_right,
+			trailingSize = 16.dp,
 		)
 	}
 }

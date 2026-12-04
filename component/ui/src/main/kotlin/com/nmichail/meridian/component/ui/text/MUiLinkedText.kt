@@ -101,7 +101,7 @@ private fun rememberLinkedString(
 	}
 }
 
-private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.ftc\.ru/c/[A-Za-z0-9_-]+""")
+private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.ftc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
 private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
 
 private fun linkedEmails(

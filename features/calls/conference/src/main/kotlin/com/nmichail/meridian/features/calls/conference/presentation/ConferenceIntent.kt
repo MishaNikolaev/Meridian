@@ -4,6 +4,7 @@ sealed interface ConferenceIntent {
 	data class OpenMeeting(
 		val title: String,
 		val code: String,
+		val photoId: String = "",
 	) : ConferenceIntent
 
 	data class JoinMeeting(

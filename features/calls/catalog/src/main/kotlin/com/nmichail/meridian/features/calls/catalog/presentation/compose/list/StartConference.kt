@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,7 +28,10 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.core.network.config.withConferenceTitle
+import com.nmichail.meridian.component.photo.PhotoPicker
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.control.MUiSwitch
 import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
@@ -40,9 +44,11 @@ internal fun StartConference(
 	link: String,
 	onBack: () -> Unit,
 	onStart: (String) -> Unit,
+	onPhoto: (ByteArray, String) -> Unit,
 ) {
 	var title by rememberSaveable { mutableStateOf("") }
 	val clipboard = LocalClipboard.current
+	val shared = link.withConferenceTitle(title)
 
 	Column(
 		modifier = Modifier
@@ -58,13 +64,14 @@ internal fun StartConference(
 		) {
 			FormCard {
 				FormName(value = title, onValue = { title = it })
+				ConferencePhotoLine(onPhoto)
 				FormLine(
 					icon = R.drawable.ic_call_link,
 					caption = stringResource(R.string.calls_link),
-					value = link,
+					value = shared,
 					trailing = R.drawable.ic_call_copy,
 					onTrailing = {
-						clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("text", link))
+						clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("text", shared))
 					},
 				)
 				FormLine(
@@ -81,6 +88,28 @@ internal fun StartConference(
 			inset = false,
 		)
 	}
+}
+
+@Composable
+internal fun ConferencePhotoLine(
+	onPhoto: (ByteArray, String) -> Unit,
+	trailingSize: Dp = 24.dp,
+) {
+	var picking by remember { mutableStateOf(false) }
+	FormLine(
+		icon = R.drawable.ic_call_photo,
+		caption = "",
+		value = stringResource(R.string.calls_choose_photo),
+		trailing = UiR.drawable.ic_chevron_right,
+		trailingSize = trailingSize,
+		onClick = { picking = true },
+	)
+	PhotoPicker(
+		open = picking,
+		circle = false,
+		onDismiss = { picking = false },
+		onPhoto = onPhoto,
+	)
 }
 
 @Composable
@@ -156,6 +185,7 @@ internal fun FormLine(
 	caption: String,
 	value: String,
 	trailing: Int? = null,
+	trailingSize: Dp = 24.dp,
 	onClick: (() -> Unit)? = null,
 	onTrailing: (() -> Unit)? = null,
 ) {
@@ -173,15 +203,19 @@ internal fun FormLine(
 			modifier = Modifier.size(22.dp),
 		)
 		Column(modifier = Modifier.weight(1f)) {
-			Text(text = caption, style = MeridianType.captionSmall, color = palette.textSecondary)
-			Text(text = value, style = MeridianType.bodyDefault, color = palette.textPrimary)
+			if (caption.isNotEmpty()) {
+				Text(text = caption, style = MeridianType.captionSmall, color = palette.textSecondary)
+			}
+			if (value.isNotEmpty()) {
+				Text(text = value, style = MeridianType.bodyDefault, color = palette.textPrimary)
+			}
 		}
 		if (trailing != null) {
 			Image(
 				painter = painterResource(trailing),
 				contentDescription = null,
 				modifier = Modifier
-					.size(24.dp)
+					.size(trailingSize)
 					.then(if (onTrailing == null) Modifier else Modifier.clickable(onClick = onTrailing)),
 			)
 		}

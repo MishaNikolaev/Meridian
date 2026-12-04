@@ -1,6 +1,5 @@
 package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +20,11 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
-import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallPage
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
-import com.nmichail.meridian.features.calls.catalog.presentation.openSlots
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -55,49 +53,26 @@ private fun CallsContent(
 	state: CallsState.Content,
 	onIntent: (CallsIntent) -> Unit,
 ) {
-	BackHandler(enabled = state.screen != CallsDestination.List) {
-		onIntent(CallsIntent.Back)
-	}
-	when (state.screen) {
-		CallsDestination.Start -> StartConference(
-			link = state.conferenceLink.orEmpty(),
-			onBack = { onIntent(CallsIntent.Back) },
-			onStart = { title -> onIntent(CallsIntent.OpenMeeting(title = title)) },
-		)
-		CallsDestination.Plan -> PlanConference(
-			onBack = { onIntent(CallsIntent.Back) },
-			onFind = { onIntent(CallsIntent.OpenFind) },
-		)
-		CallsDestination.Find -> FindTime(
-			day = state.day,
-			people = state.people,
-			free = state.people?.let(::openSlots).orEmpty(),
-			onDay = { onIntent(CallsIntent.PickDay(it)) },
-			onBack = { onIntent(CallsIntent.Back) },
-		)
-		CallsDestination.Solo -> Unit
-		CallsDestination.Meeting -> Unit
-		CallsDestination.List -> CallHome(
-			page = state.page,
-			calls = state.calls,
-			selfId = state.selfId,
-			onPage = { onIntent(CallsIntent.OpenPage(it)) },
-			onStart = { onIntent(CallsIntent.OpenStart) },
-			onPlan = { onIntent(CallsIntent.OpenPlan) },
-			onJoin = { onIntent(CallsIntent.OpenMeeting(title = "")) },
-		)
-	}
+	CallHome(
+		page = state.page,
+		calls = state.calls,
+		finished = state.finished,
+		selfId = state.selfId,
+		onPage = { onIntent(CallsIntent.OpenPage(it)) },
+		onStart = { onIntent(CallsIntent.OpenStart) },
+		onPlan = { onIntent(CallsIntent.OpenPlan) },
+	)
 }
 
 @Composable
 private fun CallHome(
 	page: CallPage,
 	calls: List<CallRecord>,
+	finished: List<FinishedConference>,
 	selfId: String,
 	onPage: (CallPage) -> Unit,
 	onStart: () -> Unit,
 	onPlan: () -> Unit,
-	onJoin: () -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -142,9 +117,9 @@ private fun CallHome(
 			) {
 				when (CallPage.entries[index]) {
 					CallPage.Conferences -> ConferencePage(
+						finished = finished,
 						onStart = onStart,
 						onPlan = onPlan,
-						onJoin = onJoin,
 					)
 					CallPage.History -> HistoryPage(rows = calls, selfId = selfId)
 					CallPage.Missed -> HistoryPage(

@@ -177,6 +177,7 @@ class ConversationViewModel @Inject constructor(
 	private fun handleOpenBot() {
 		val current = state.value as? ConversationState.Content ?: return
 
+		// TODO: убрать, когда появятся боты
 		handlePublish(helloThread(current.title))
 	}
 
@@ -334,7 +335,7 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handleOpenLink(url: String) {
 		val code = conferenceCode(url) ?: return
-		router.navigateToConference(code)
+		router.navigateToConference(code, conferenceTitle(url), conferenceQuery(url, "photo"))
 	}
 
 	private fun handleStartCall() {
@@ -453,6 +454,7 @@ class ConversationViewModel @Inject constructor(
 	private fun handleSendBot(text: String, replyAuthor: String, replyText: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
 
+		// TODO: убрать, когда появятся боты
 		setState(currentState.withBotMessage(text, replyAuthor, replyText))
 		handleDraft("")
 	}

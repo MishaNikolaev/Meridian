@@ -74,7 +74,7 @@ class ConversationRouterImpl @Inject constructor(
 		)
 	}
 
-	override fun navigateToConference(code: String) {
-		router.navigateTo(getConferenceScreen(code))
+	override fun navigateToConference(code: String, title: String, photoId: String) {
+		router.navigateTo(getConferenceScreen(code, title, photoId))
 	}
 }

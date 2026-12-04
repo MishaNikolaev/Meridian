@@ -13,6 +13,7 @@ sealed interface ConferenceState {
 		val profile: PersonPhoto?,
 		val participantProfiles: Map<String, PersonPhoto?>,
 		val minimized: Boolean,
+		val photoId: String,
 	) : ConferenceState
 
 	data class Content(
@@ -22,6 +23,7 @@ sealed interface ConferenceState {
 		val participantProfiles: Map<String, PersonPhoto?>,
 		val media: ConferenceMedia,
 		val minimized: Boolean,
+		val photoId: String,
 	) : ConferenceState
 
 	data class Error(

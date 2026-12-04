@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -47,6 +48,7 @@ fun ConferenceScreen(
 	state: ConferenceState,
 	event: LiveData<ConferenceEvent>,
 	onIntent: (ConferenceIntent) -> Unit,
+	onFinished: () -> Unit,
 ) {
 	val permissions = rememberLauncherForActivityResult(
 		contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -59,24 +61,33 @@ fun ConferenceScreen(
 		)
 	}
 
-	LiveDataEffect(event) {
-		permissions.launch(
-			arrayOf(
-				Manifest.permission.RECORD_AUDIO,
-				Manifest.permission.CAMERA,
-			),
-		)
+	LiveDataEffect(event) { ended ->
+		when (ended) {
+			ConferenceEvent.Permissions -> permissions.launch(
+				arrayOf(
+					Manifest.permission.RECORD_AUDIO,
+					Manifest.permission.CAMERA,
+				),
+			)
+			ConferenceEvent.Finished -> onFinished()
+		}
 	}
 
 	when (state) {
 		ConferenceState.Initial, is ConferenceState.Loading -> Unit
 
-		is ConferenceState.Error -> Text(
-			text = stringResource(state.message),
-			style = MeridianType.bodyDefault,
-			color = palette.textSecondary,
-			modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-		)
+		is ConferenceState.Error -> Box(
+			modifier = Modifier.fillMaxSize(),
+			contentAlignment = Alignment.Center,
+		) {
+			Text(
+				text = stringResource(state.message),
+				style = MeridianType.bodyDefault,
+				color = palette.textSecondary,
+				textAlign = TextAlign.Center,
+				modifier = Modifier.padding(horizontal = 32.dp),
+			)
+		}
 
 		is ConferenceState.Content -> if (!state.minimized) {
 			ConferenceRoom(state = state, onIntent = onIntent)

@@ -468,9 +468,33 @@ class GroupInfoViewModelTest {
 		)
 
 		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
-		viewModel.applyIntent(GroupInfoIntent.StartAdd)
 
 		verify(removeChatMemberUseCase, never()).invoke("1", "2")
+	}
+
+	@Test
+	fun `start add EXPECT member cannot`() = runTest {
+		whenever(readChatProfileUseCase.invoke("1")) doReturn ChatProfile(
+			title = "Платформа",
+			description = "",
+			owner = "Волков Сергей",
+			members = listOf(
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER"),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+			),
+			selfId = "me",
+			photoId = "",
+		)
+		viewModel.applyIntent(
+			GroupInfoIntent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+			),
+		)
+
+		viewModel.applyIntent(GroupInfoIntent.StartAdd)
+
 		assertEquals(false, (viewModel.state.value as GroupInfoState.Content).adding)
 	}
 

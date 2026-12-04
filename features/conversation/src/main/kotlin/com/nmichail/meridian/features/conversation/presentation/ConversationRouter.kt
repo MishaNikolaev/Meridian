@@ -1,5 +1,7 @@
 package com.nmichail.meridian.features.conversation.presentation
 
+import java.net.URLDecoder
+
 interface ConversationRouter {
 
 	fun navigateToDiscussion(
@@ -26,7 +28,7 @@ interface ConversationRouter {
 
 	fun navigateToCall(chatId: String, title: String, personId: String, video: Boolean)
 
-	fun navigateToConference(code: String)
+	fun navigateToConference(code: String, title: String, photoId: String)
 }
 
 internal fun conferenceCode(url: String): String? {
@@ -37,4 +39,22 @@ internal fun conferenceCode(url: String): String? {
 	}
 	val code = url.substring(start + link.length).substringBefore('/').substringBefore('?')
 	return code.takeIf { it.isNotEmpty() }
+}
+
+internal fun conferenceTitle(url: String): String = conferenceQuery(url, "title")
+
+internal fun conferenceQuery(url: String, name: String): String {
+	val query = url.substringAfter('?', "")
+	if (query.isEmpty()) {
+		return ""
+	}
+	val value = query.split('&').firstNotNullOfOrNull { part ->
+		val key = part.substringBefore('=')
+		if (!key.equals(name, ignoreCase = true)) {
+			null
+		} else {
+			part.substringAfter('=', "")
+		}
+	} ?: return ""
+	return URLDecoder.decode(value, Charsets.UTF_8.name())
 }

@@ -1,11 +1,15 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
+import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadFinishedConferencesUseCase
+import com.nmichail.meridian.features.calls.catalog.domain.usecase.SaveFinishedConferencesUseCase
+import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
@@ -30,6 +34,9 @@ class CallsViewModelTest {
 	private val errorDelegate: ErrorDelegate = mock()
 	private val networkConfig: NetworkConfig = mock()
 	private val router: CallsRouter = mock()
+	private val readFinishedConferencesUseCase: ReadFinishedConferencesUseCase = mock()
+	private val saveFinishedConferencesUseCase: SaveFinishedConferencesUseCase = mock()
+	private val uploadPhotoUseCase: UploadPhotoUseCase = mock()
 
 	private val records = listOf(
 		CallRecord(
@@ -74,7 +81,29 @@ class CallsViewModelTest {
 		errorDelegate = errorDelegate,
 		networkConfig = networkConfig,
 		router = router,
+		readFinishedConferencesUseCase = readFinishedConferencesUseCase,
+		saveFinishedConferencesUseCase = saveFinishedConferencesUseCase,
+		uploadPhotoUseCase = uploadPhotoUseCase,
 	)
+
+	@Test
+	fun `finished EXPECT conferences`() = runTest {
+		val finished = listOf(
+			FinishedConference(
+				title = "План",
+				participants = 2,
+				startedAt = 1,
+				endedAt = 2,
+			),
+		)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(readFinishedConferencesUseCase("self")).doReturn(finished)
+
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		assertEquals(finished, (viewModel.state.value as CallsState.Content).finished)
+	}
 
 	@Test
 	fun `start EXPECT conference form`() = runTest {
@@ -138,7 +167,9 @@ class CallsViewModelTest {
 				conferenceCode = null,
 				day = 0,
 				people = null,
+				finished = emptyList(),
 				conferenceLink = null,
+				conferencePhoto = "",
 			),
 			viewModel.state.value,
 		)
@@ -161,7 +192,9 @@ class CallsViewModelTest {
 				conferenceCode = null,
 				day = 0,
 				people = null,
+				finished = emptyList(),
 				conferenceLink = null,
+				conferencePhoto = "",
 			),
 			viewModel.state.value,
 		)
