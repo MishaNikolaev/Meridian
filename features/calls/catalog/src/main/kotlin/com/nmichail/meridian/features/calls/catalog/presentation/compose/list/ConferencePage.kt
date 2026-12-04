@@ -32,7 +32,8 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.Meeting
-import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
+import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
+import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -42,8 +43,10 @@ private const val MINUTE = 60
 @Composable
 internal fun ConferencePage(
 	finished: List<FinishedConference>,
+	planned: List<PlannedConference>,
 	onStart: () -> Unit,
 	onPlan: () -> Unit,
+	onJoin: (String) -> Unit,
 ) {
 	Column {
 		Row(
@@ -71,6 +74,7 @@ internal fun ConferencePage(
 				Modifier.weight(1f)
 			)
 		}
+		PlannedRows(planned = planned, onJoin = onJoin)
 		if (finished.isNotEmpty()) {
 			SectionTitle(stringResource(R.string.calls_finished))
 			finished.forEach { item ->
@@ -87,6 +91,27 @@ internal fun ConferencePage(
 				)
 			}
 		}
+	}
+}
+
+@Composable
+private fun PlannedRows(planned: List<PlannedConference>, onJoin: (String) -> Unit) {
+	if (planned.isEmpty()) {
+		return
+	}
+	SectionTitle(stringResource(R.string.calls_planned))
+	planned.forEach { item ->
+		val name = item.title.ifBlank { stringResource(R.string.calls_live_title) }
+		MeetingRow(
+			meeting = Meeting(
+				name = name,
+				details = item.details,
+				initials = name,
+				canJoin = true,
+			),
+			photoId = item.photoId,
+			onJoin = { onJoin(item.code) },
+		)
 	}
 }
 
@@ -185,7 +210,7 @@ private fun MeetingRow(
 	) {
 		if (photoId.isNotEmpty() || faces.isNotEmpty()) {
 			PhotoSplit(
-				photoId = photoId,
+				photoId = if (faces.isEmpty()) photoId else "",
 				faces = faces.ifEmpty { listOf(PersonPhoto(name = meeting.name, photoId = "")) },
 				modifier = Modifier.size(48.dp),
 				corner = 24.dp,

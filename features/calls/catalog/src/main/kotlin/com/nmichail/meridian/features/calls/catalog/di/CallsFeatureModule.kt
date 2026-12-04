@@ -6,6 +6,8 @@ import com.nmichail.meridian.features.calls.catalog.data.api.CallsApi
 import com.nmichail.meridian.features.calls.catalog.data.api.createCallsApi
 import com.nmichail.meridian.features.calls.catalog.data.repository.CallsRepositoryImpl
 import com.nmichail.meridian.features.calls.catalog.domain.repository.CallsRepository
+import com.nmichail.meridian.shared.calls.data.repository.ConferencesRepositoryImpl
+import com.nmichail.meridian.shared.calls.domain.repository.ConferencesRepository
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
 import dagger.Binds
 import dagger.Module
@@ -23,6 +25,9 @@ abstract class CallsFeatureModule {
 
 	@Binds
 	abstract fun bindCallsRepository(repository: CallsRepositoryImpl): CallsRepository
+
+	@Binds
+	abstract fun bindConferencesRepository(repository: ConferencesRepositoryImpl): ConferencesRepository
 
 	@Binds
 	@IntoMap

@@ -30,12 +30,23 @@
 		<item quantity="other">%d часа</item>
 	</plurals>
 	<string name="calls_join">Войти</string>
+	<string name="calls_planned_when">%1$s, %2$s</string>
+	<string name="calls_lobby_wait">Вас скоро впустят</string>
+	<string name="calls_lobby_body">Организатор %1$s впустит вас в конференцию «%2$s»</string>
+	<string name="calls_lobby_body_plain">Организатор впустит вас в конференцию «%1$s»</string>
+	<string name="calls_lobby_mic">Микрофон</string>
+	<string name="calls_lobby_mic_off">Микрофон выкл</string>
+	<string name="calls_lobby_video">Видео</string>
+	<string name="calls_lobby_video_off">Видео выкл</string>
+	<string name="calls_leave">Выйти</string>
 	<string name="calls_back">Назад</string>
 	<string name="calls_start_title">Начать конференцию</string>
 	<string name="calls_plan_title">Запланировать конференцию</string>
 	<string name="calls_name">Название</string>
 	<string name="calls_choose_photo">Выбрать фотографию</string>
 	<string name="calls_link">Ссылка для входа</string>
+	<string name="calls_copy_link">Скопировать ссылку</string>
+	<string name="calls_share">Поделиться</string>
 	<string name="calls_start_link">https://meridian.ftc.ru/c/%1$s</string>
 	<string name="calls_invite">Пригласить участников</string>
 	<string name="calls_invite_hint">Из контактов или по ссылке</string>
@@ -55,6 +66,16 @@
 	<string name="calls_repeat">Повторять</string>
 	<string name="calls_find">Найти время</string>
 	<string name="calls_length">Длительность</string>
+	<string name="calls_cancel">Отмена</string>
+	<string name="calls_done">Готово</string>
+	<string name="calls_planned_line">%1$s, %2$s, %3$s</string>
+	<string-array name="calls_lengths">
+		<item>30 минут</item>
+		<item>60 минут</item>
+		<item>90 минут</item>
+		<item>180 минут</item>
+		<item>360 минут</item>
+	</string-array>
 	<string name="calls_external">Петрова Елена — внешний участник, её календарь недоступен</string>
 	<string name="calls_no_calendar">Нет данных о занятости</string>
 	<string name="calls_pick">Выбрать %1$s</string>

@@ -33,18 +33,18 @@ import java.time.ZoneId
 private const val MINUTE = 60
 
 @Composable
-internal fun HistoryPage(rows: List<CallRecord>, selfId: String) {
+internal fun HistoryPage(rows: List<CallRecord>) {
 	Column {
-		rows.forEach { row -> HistoryRow(row = row, selfId = selfId) }
+		rows.forEach { row -> HistoryRow(row = row) }
 	}
 }
 
 @Composable
-private fun HistoryRow(row: CallRecord, selfId: String) {
+private fun HistoryRow(row: CallRecord) {
 	val missed = row.phase == CallPhase.MISSED || row.phase == CallPhase.DECLINED
 	val name = row.title.ifBlank { stringResource(R.string.calls_history_fallback) }
 	val time = historyTime(row.startedAt)
-	val detail = historyDetail(row = row, selfId = selfId)
+	val detail = historyDetail(row = row)
 
 	Row(
 		modifier = Modifier
@@ -71,7 +71,7 @@ private fun HistoryRow(row: CallRecord, selfId: String) {
 				horizontalArrangement = Arrangement.spacedBy(5.dp),
 			) {
 				Image(
-					painter = painterResource(historyIcon(row, selfId)),
+					painter = painterResource(historyIcon(row)),
 					contentDescription = null,
 					modifier = Modifier.size(14.dp),
 				)
@@ -132,8 +132,8 @@ private fun historyTime(startedAt: String): String {
 }
 
 @Composable
-private fun historyDetail(row: CallRecord, selfId: String): String {
-	val base = stringResource(historyLabel(row, selfId))
+private fun historyDetail(row: CallRecord): String {
+	val base = stringResource(historyLabel(row))
 	if (row.phase == CallPhase.RINGING || row.phase == CallPhase.ACCEPTED) {
 		return stringResource(R.string.calls_history_live)
 	}
@@ -151,22 +151,22 @@ private fun historyDetail(row: CallRecord, selfId: String): String {
 	}
 }
 
-private fun historyLabel(row: CallRecord, selfId: String): Int {
+private fun historyLabel(row: CallRecord): Int {
 	val group = row.chatType == ChatType.GROUP || row.chatType == ChatType.CHANNEL
 	return when {
 		row.phase == CallPhase.MISSED -> R.string.calls_history_missed
 		row.phase == CallPhase.DECLINED -> R.string.calls_history_declined
 		group -> R.string.calls_history_group
-		row.initiatorUserId == selfId -> R.string.calls_history_outgoing
+		row.outgoing -> R.string.calls_history_outgoing
 		else -> R.string.calls_history_incoming
 	}
 }
 
-private fun historyIcon(row: CallRecord, selfId: String): Int {
+private fun historyIcon(row: CallRecord): Int {
 	val group = row.chatType == ChatType.GROUP || row.chatType == ChatType.CHANNEL
 	return when {
 		row.phase == CallPhase.MISSED || row.phase == CallPhase.DECLINED -> R.drawable.ic_call_missed
-		group || row.initiatorUserId != selfId -> R.drawable.ic_call_in
+		group || !row.outgoing -> R.drawable.ic_call_in
 		else -> R.drawable.ic_call_out
 	}
 }

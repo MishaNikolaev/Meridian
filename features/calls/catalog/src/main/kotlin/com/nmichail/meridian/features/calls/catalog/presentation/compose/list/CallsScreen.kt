@@ -19,8 +19,6 @@ import com.nmichail.meridian.component.ui.tab.MUiPagerTabs
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
-import com.nmichail.meridian.features.calls.conference.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallPage
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
@@ -53,45 +51,24 @@ private fun CallsContent(
 	state: CallsState.Content,
 	onIntent: (CallsIntent) -> Unit,
 ) {
-	CallHome(
-		page = state.page,
-		calls = state.calls,
-		finished = state.finished,
-		selfId = state.selfId,
-		onPage = { onIntent(CallsIntent.OpenPage(it)) },
-		onStart = { onIntent(CallsIntent.OpenStart) },
-		onPlan = { onIntent(CallsIntent.OpenPlan) },
-	)
-}
-
-@Composable
-private fun CallHome(
-	page: CallPage,
-	calls: List<CallRecord>,
-	finished: List<FinishedConference>,
-	selfId: String,
-	onPage: (CallPage) -> Unit,
-	onStart: () -> Unit,
-	onPlan: () -> Unit,
-) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.canvas),
 	) {
 		val pagerState = rememberPagerState(
-			initialPage = page.ordinal,
+			initialPage = state.page.ordinal,
 			pageCount = { CallPage.entries.size },
 		)
-		LaunchedEffect(page) {
-			val index = page.ordinal
+		LaunchedEffect(state.page) {
+			val index = state.page.ordinal
 			if (pagerState.currentPage != index) {
 				pagerState.animateScrollToPage(index)
 			}
 		}
 		LaunchedEffect(pagerState) {
 			snapshotFlow { pagerState.settledPage }.drop(1).collect { index ->
-				onPage(CallPage.entries[index])
+				onIntent(CallsIntent.OpenPage(CallPage.entries[index]))
 			}
 		}
 		Text(
@@ -104,30 +81,36 @@ private fun CallHome(
 			labels = CallPage.entries.map { page -> stringResource(page.label()) },
 			position = pagerState.currentPage + pagerState.currentPageOffsetFraction,
 			selected = pagerState.currentPage,
-			onSelect = { index -> onPage(CallPage.entries[index]) },
+			onSelect = { index -> onIntent(CallsIntent.OpenPage(CallPage.entries[index])) },
 		)
 		HorizontalPager(
 			state = pagerState,
 			modifier = Modifier.weight(1f),
 		) { index ->
-			Column(
-				modifier = Modifier
-					.fillMaxSize()
-					.verticalScroll(rememberScrollState()),
-			) {
-				when (CallPage.entries[index]) {
-					CallPage.Conferences -> ConferencePage(
-						finished = finished,
-						onStart = onStart,
-						onPlan = onPlan,
-					)
-					CallPage.History -> HistoryPage(rows = calls, selfId = selfId)
-					CallPage.Missed -> HistoryPage(
-						rows = calls.filter { call -> call.phase == CallPhase.MISSED },
-						selfId = selfId,
-					)
-				}
-			}
+			CallSheet(page = CallPage.entries[index], state = state, onIntent = onIntent)
+		}
+	}
+}
+
+@Composable
+private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (CallsIntent) -> Unit) {
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.verticalScroll(rememberScrollState()),
+	) {
+		when (page) {
+			CallPage.Conferences -> ConferencePage(
+				finished = state.finished,
+				planned = state.planned,
+				onStart = { onIntent(CallsIntent.OpenStart) },
+				onPlan = { onIntent(CallsIntent.OpenPlan) },
+				onJoin = { onIntent(CallsIntent.OpenLobby(it)) },
+			)
+			CallPage.History -> HistoryPage(rows = state.calls)
+			CallPage.Missed -> HistoryPage(
+				rows = state.calls.filter { call -> call.phase == CallPhase.MISSED },
+			)
 		}
 	}
 }

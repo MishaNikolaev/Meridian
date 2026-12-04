@@ -22,6 +22,7 @@ import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import org.webrtc.SurfaceViewRenderer
 
 class PersonalCallViewModel @Inject constructor(
@@ -56,6 +57,7 @@ class PersonalCallViewModel @Inject constructor(
 			is PersonalCallIntent.LoadIce -> handleLoadIce()
 			is PersonalCallIntent.LoadFace -> handleLoadFace(intent.personId)
 			is PersonalCallIntent.ToggleMicrophone -> handleToggleMicrophone()
+			is PersonalCallIntent.ToggleCamera -> handleToggleCamera()
 			is PersonalCallIntent.ToggleSpeaker -> handleToggleSpeaker()
 			is PersonalCallIntent.AttachVideo -> handleAttachVideo(
 				renderer = intent.renderer,
@@ -131,7 +133,9 @@ class PersonalCallViewModel @Inject constructor(
 		}
 		val call = SignalCall(callId = current.callId, chatId = current.chatId)
 		signalsJob = launchTry {
-			loadSignalsUseCase(call).forEach(::handleReceiveSignal)
+			while (isActive) {
+				loadSignalsUseCase(call).forEach(::handleReceiveSignal)
+			}
 		} catch ::handleFailure
 	}
 
@@ -165,6 +169,7 @@ class PersonalCallViewModel @Inject constructor(
 				connectedAt = if (loading.accepted) SystemClock.elapsedRealtime() else null,
 				remoteVideo = false,
 				muted = false,
+				camera = loading.video,
 				chatId = loading.chatId,
 				incoming = loading.incoming,
 				video = loading.video,
@@ -233,6 +238,7 @@ class PersonalCallViewModel @Inject constructor(
 			current.copy(
 				connection = connection,
 				muted = connection.muted,
+				camera = connection.camera,
 			),
 		)
 		listenSignals()
@@ -274,6 +280,16 @@ class PersonalCallViewModel @Inject constructor(
 		val connection = current.connection ?: return
 		connection.setMuted(!connection.muted)
 		setState(current.copy(muted = connection.muted))
+	}
+
+	private fun handleToggleCamera() {
+		val current = state.value as? PersonalCallState.Content ?: return
+		val connection = current.connection ?: return
+		if (!current.video) {
+			return
+		}
+		connection.setCamera(!connection.camera)
+		setState(current.copy(camera = connection.camera))
 	}
 
 	private fun handleToggleSpeaker() {
@@ -339,6 +355,7 @@ class PersonalCallViewModel @Inject constructor(
 				connectedAt = null,
 				remoteVideo = false,
 				muted = false,
+				camera = false,
 				chatId = current?.chatId.orEmpty(),
 				incoming = current?.incoming ?: false,
 				video = current?.video ?: false,

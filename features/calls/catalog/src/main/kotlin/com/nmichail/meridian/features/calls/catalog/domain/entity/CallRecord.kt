@@ -7,7 +7,7 @@ data class CallRecord(
 	val chatId: String,
 	val title: String,
 	val personId: String,
-	val initiatorUserId: String,
+	val outgoing: Boolean,
 	val chatType: ChatType,
 	val phase: CallPhase?,
 	val startedAt: String,

@@ -16,10 +16,16 @@ import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
 import io.livekit.android.util.flow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class ConferenceSession(
 	context: Context,
@@ -57,12 +63,9 @@ class ConferenceSession(
 			val connectedAt = SystemClock.elapsedRealtime()
 			val named = access.title.ifBlank { title }
 			val picture = access.photo.ifBlank { photo }
-			emit(room.readMedia(connectedAt, named, picture))
-			room.events.events
-				.takeWhile { event -> event !is RoomEvent.Disconnected }
-				.collect {
-					emit(room.readMedia(connectedAt, named, picture))
-				}
+			val opening = room.readMedia(connectedAt, named, picture)
+			emit(opening)
+			watch(opening, connectedAt, named, picture) { media -> emit(media) }
 			error("Conference disconnected")
 		} finally {
 			room.disconnect()
@@ -90,6 +93,39 @@ class ConferenceSession(
 			audio.availableAudioDevices.firstOrNull { it is AudioDevice.Speakerphone }
 		}
 		device?.let(audio::selectDevice)
+	}
+
+	private suspend fun watch(
+		opening: ConferenceMedia,
+		connectedAt: Long,
+		title: String,
+		photo: String,
+		send: suspend (ConferenceMedia) -> Unit,
+	) {
+		var shown = opening
+		coroutineScope {
+			val pulses = Channel<Unit>(Channel.CONFLATED)
+			val ticker = launch {
+				while (isActive) {
+					delay(timeMillis = 1000)
+					pulses.trySend(Unit)
+				}
+			}
+			launch {
+				room.events.events
+					.takeWhile { event -> event !is RoomEvent.Disconnected }
+					.collect { pulses.trySend(Unit) }
+				ticker.cancel()
+				pulses.close()
+			}
+			pulses.consumeEach {
+				val next = room.readMedia(connectedAt, title, photo)
+				if (next != shown) {
+					shown = next
+					send(next)
+				}
+			}
+		}
 	}
 
 	private fun Room.readMedia(connectedAt: Long, title: String, photo: String): ConferenceMedia {

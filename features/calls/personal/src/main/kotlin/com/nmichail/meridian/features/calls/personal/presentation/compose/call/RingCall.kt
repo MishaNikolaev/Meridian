@@ -41,18 +41,19 @@ fun RingCall(
 ) {
 	val stage = state.stage
 	val video = state.video
-	val camera = state.connection != null && video && stage != RingStage.INCOMING
+	val showVideo = state.connection != null && video && stage != RingStage.INCOMING &&
+		(state.camera || state.remoteVideo)
 	val remote = state.remoteVideo
-	val note = if (camera) Color.White else palette.textSecondary
+	val note = if (showVideo) Color.White else palette.textSecondary
 	val elapsed = rememberLiveSeconds(state.connectedAt)
 
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(if (camera) Color.Black else palette.page),
+			.background(if (showVideo) Color.Black else palette.page),
 	) {
-		if (camera) {
-			RingVideo(remote = remote, onIntent = onIntent)
+		if (showVideo) {
+			RingVideo(remote = remote, local = state.camera, onIntent = onIntent)
 		}
 		Column(
 			modifier = Modifier
@@ -67,7 +68,7 @@ fun RingCall(
 				color = note,
 				modifier = Modifier.padding(top = 28.dp),
 			)
-			if (!camera && (!video || stage != RingStage.LIVE)) {
+			if (!showVideo) {
 				CallFace(name = name, userId = userId, pulse = stage != RingStage.LIVE)
 				Text(
 					text = name,
@@ -79,7 +80,9 @@ fun RingCall(
 			Box(modifier = Modifier.weight(1f))
 			RingActions(
 				stage = stage,
+				video = video,
 				muted = state.muted,
+				camera = state.camera,
 				onStage = onStage,
 				onIntent = onIntent,
 			)
@@ -90,6 +93,7 @@ fun RingCall(
 @Composable
 private fun BoxScope.RingVideo(
 	remote: Boolean,
+	local: Boolean,
 	onIntent: (PersonalCallIntent) -> Unit,
 ) {
 	if (remote) {
@@ -98,15 +102,17 @@ private fun BoxScope.RingVideo(
 			modifier = Modifier.fillMaxSize(),
 			onIntent = onIntent,
 		)
-		RingPicture(
-			remote = false,
-			onIntent = onIntent,
-			modifier = Modifier
-				.align(Alignment.TopEnd)
-				.padding(top = 48.dp, end = 16.dp)
-				.size(width = 112.dp, height = 160.dp),
-		)
-	} else {
+		if (local) {
+			RingPicture(
+				remote = false,
+				onIntent = onIntent,
+				modifier = Modifier
+					.align(Alignment.TopEnd)
+					.padding(top = 48.dp, end = 16.dp)
+					.size(width = 112.dp, height = 160.dp),
+			)
+		}
+	} else if (local) {
 		RingPicture(
 			remote = false,
 			modifier = Modifier.fillMaxSize(),
@@ -161,9 +167,21 @@ private fun RingStage.label(): String = when (this) {
 }
 
 @Composable
+private fun CameraControl(camera: Boolean, onIntent: (PersonalCallIntent) -> Unit) {
+	CallControl(
+		icon = if (camera) R.drawable.ic_call_video else R.drawable.ic_call_video_off,
+		color = palette.callControl,
+		size = 64.dp,
+		onClick = { onIntent(PersonalCallIntent.ToggleCamera) },
+	)
+}
+
+@Composable
 private fun RingActions(
 	stage: RingStage,
+	video: Boolean,
 	muted: Boolean,
+	camera: Boolean,
 	onStage: (CallPhase) -> Unit,
 	onIntent: (PersonalCallIntent) -> Unit,
 ) {
@@ -196,6 +214,9 @@ private fun RingActions(
 						onIntent(PersonalCallIntent.ToggleMicrophone)
 					},
 				)
+				if (video) {
+					CameraControl(camera = camera, onIntent = onIntent)
+				}
 				CallControl(
 					icon = R.drawable.ic_call_volume,
 					color = palette.callControl,
