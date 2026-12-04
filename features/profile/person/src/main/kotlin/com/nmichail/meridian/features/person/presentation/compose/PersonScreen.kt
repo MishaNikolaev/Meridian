@@ -339,7 +339,7 @@ private fun PersonButton(
 	val tint = select(
 		active = filled,
 		on = palette.textOnAccent,
-		off = palette.accentPrimary,
+		off = palette.textPrimary,
 	)
 
 	val ink = select(
