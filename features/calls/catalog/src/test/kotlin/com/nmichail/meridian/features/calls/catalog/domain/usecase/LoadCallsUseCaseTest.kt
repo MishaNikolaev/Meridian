@@ -23,7 +23,7 @@ class LoadCallsUseCaseTest {
 			chatId = "chat-1",
 			title = "Алиса",
 			personId = "peer-1",
-			initiatorUserId = "self",
+			outgoing = true,
 			chatType = ChatType.DIRECT,
 			phase = CallPhase.ENDED,
 			startedAt = "2026-11-23T09:00:00Z",

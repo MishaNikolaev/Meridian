@@ -13,6 +13,7 @@ import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
+import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.ConferenceLobby
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.FindTime
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.PlanConference
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.StartConference
@@ -46,11 +47,21 @@ class ConferenceFormFragment : FullScreenFragment() {
 						},
 					)
 					CallsDestination.Plan -> PlanConference(
+						link = content.conferenceLink.orEmpty(),
 						onBack = { viewModel.applyIntent(CallsIntent.Back) },
 						onFind = { viewModel.applyIntent(CallsIntent.OpenFind) },
 						onPhoto = { bytes, type ->
 							viewModel.applyIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
 						},
+						onPlan = { title, details ->
+							viewModel.applyIntent(CallsIntent.SavePlan(title = title, details = details))
+						},
+					)
+					CallsDestination.Meeting -> ConferenceLobby(
+						title = content.lobbyTitle,
+						organizer = content.lobbyOrganizer,
+						link = content.conferenceLink.orEmpty(),
+						onLeave = { viewModel.applyIntent(CallsIntent.Back) },
 					)
 					CallsDestination.Find -> FindTime(
 						day = content.day,
