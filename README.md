@@ -1,12 +1,12 @@
 <img alt="Meridian" width="100%" src="https://github.com/user-attachments/assets/eb55f819-dd52-4bd5-93d6-5bb1882b234b" />
 
 ## Стек
-Kotlin, Jetpack Compose, MVI, Cicerone, Dagger2, Coroutines.
+Kotlin, Jetpack Compose, Cicerone, Dagger2, Coroutines.
 
 
 Используется паттерн MVI (возможно, в дальнейшем будет переход на MVIKotlin).
 
-Ошибки обрабатываются на этом слое. `launchTry` запускает корутину и отдаёт обычное исключение в `catch`. `CancellationException` пробрасывается дальше, чтобы отмена scope не стала ошибкой экрана.
+Ошибки обрабатываются на presentation слое. `launchTry` запускает корутину и отдаёт обычное исключение в `catch`. `CancellationException` пробрасывается дальше, чтобы отмена scope не стала ошибкой экрана.
 
 ```kotlin
 protected fun launchTry(tryBlock: suspend CoroutineScope.() -> Unit): LaunchBuilder =
