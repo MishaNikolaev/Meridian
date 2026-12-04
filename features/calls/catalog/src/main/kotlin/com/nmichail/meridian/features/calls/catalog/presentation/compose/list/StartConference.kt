@@ -6,13 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import android.content.ClipData
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,12 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.nmichail.meridian.core.network.config.withConferenceTitle
 import com.nmichail.meridian.component.photo.PhotoPicker
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.control.MUiSwitch
@@ -47,8 +44,6 @@ internal fun StartConference(
 	onPhoto: (ByteArray, String) -> Unit,
 ) {
 	var title by rememberSaveable { mutableStateOf("") }
-	val clipboard = LocalClipboard.current
-	val shared = link.withConferenceTitle(title)
 
 	Column(
 		modifier = Modifier
@@ -65,20 +60,12 @@ internal fun StartConference(
 			FormCard {
 				FormName(value = title, onValue = { title = it })
 				ConferencePhotoLine(onPhoto)
-				FormLine(
-					icon = R.drawable.ic_call_link,
-					caption = stringResource(R.string.calls_link),
-					value = shared,
-					trailing = R.drawable.ic_call_copy,
-					onTrailing = {
-						clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("text", shared))
-					},
-				)
+				ConferenceLinkLine(link = link, title = title)
 				FormLine(
 					icon = R.drawable.ic_call_person_add,
 					caption = stringResource(R.string.calls_invite),
 					value = stringResource(R.string.calls_invite_hint),
-					trailing = UiR.drawable.ic_chevron_right,
+					modifier = Modifier,
 				)
 			}
 		}
@@ -91,18 +78,13 @@ internal fun StartConference(
 }
 
 @Composable
-internal fun ConferencePhotoLine(
-	onPhoto: (ByteArray, String) -> Unit,
-	trailingSize: Dp = 24.dp,
-) {
+internal fun ConferencePhotoLine(onPhoto: (ByteArray, String) -> Unit) {
 	var picking by remember { mutableStateOf(false) }
 	FormLine(
 		icon = R.drawable.ic_call_photo,
 		caption = "",
 		value = stringResource(R.string.calls_choose_photo),
-		trailing = UiR.drawable.ic_chevron_right,
-		trailingSize = trailingSize,
-		onClick = { picking = true },
+		modifier = Modifier.clickable { picking = true },
 	)
 	PhotoPicker(
 		open = picking,
@@ -180,19 +162,10 @@ internal fun FormCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun FormLine(
-	icon: Int,
-	caption: String,
-	value: String,
-	trailing: Int? = null,
-	trailingSize: Dp = 24.dp,
-	onClick: (() -> Unit)? = null,
-	onTrailing: (() -> Unit)? = null,
-) {
+internal fun FormLine(icon: Int, caption: String, value: String, modifier: Modifier) {
 	Row(
-		modifier = Modifier
+		modifier = modifier
 			.fillMaxWidth()
-			.then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
 			.padding(horizontal = 16.dp, vertical = 11.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -202,23 +175,22 @@ internal fun FormLine(
 			contentDescription = null,
 			modifier = Modifier.size(22.dp),
 		)
-		Column(modifier = Modifier.weight(1f)) {
-			if (caption.isNotEmpty()) {
-				Text(text = caption, style = MeridianType.captionSmall, color = palette.textSecondary)
-			}
-			if (value.isNotEmpty()) {
-				Text(text = value, style = MeridianType.bodyDefault, color = palette.textPrimary)
-			}
+		FormLineText(caption, value)
+		Image(
+			painter = painterResource(UiR.drawable.ic_chevron_right),
+			contentDescription = null,
+			modifier = Modifier.size(24.dp),
+		)
+	}
+}
+
+@Composable
+internal fun RowScope.FormLineText(caption: String, value: String) {
+	Column(modifier = Modifier.weight(1f)) {
+		if (caption.isNotEmpty()) {
+			Text(text = caption, style = MeridianType.captionSmall, color = palette.textSecondary)
 		}
-		if (trailing != null) {
-			Image(
-				painter = painterResource(trailing),
-				contentDescription = null,
-				modifier = Modifier
-					.size(trailingSize)
-					.then(if (onTrailing == null) Modifier else Modifier.clickable(onClick = onTrailing)),
-			)
-		}
+		Text(text = value, style = MeridianType.bodyDefault, color = palette.textPrimary)
 	}
 }
 
