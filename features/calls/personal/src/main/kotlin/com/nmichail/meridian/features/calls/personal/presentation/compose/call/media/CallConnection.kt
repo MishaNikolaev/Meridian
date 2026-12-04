@@ -12,6 +12,7 @@ import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRelay
 import kotlin.jvm.JvmName
 import org.webrtc.AudioTrack
 import org.webrtc.Camera2Enumerator
+import org.webrtc.MediaStreamTrack
 import org.webrtc.CameraVideoCapturer
 import org.webrtc.DataChannel
 import org.webrtc.DefaultVideoDecoderFactory
@@ -66,19 +67,15 @@ class CallConnection(
 	var muted: Boolean = false
 		private set
 	@set:JvmName("putSpeaker")
-	var speaker: Boolean = video
+	var speaker: Boolean = true
+		private set
+	@set:JvmName("putCamera")
+	var camera: Boolean = video
 		private set
 
 	init {
 		audioManager.requestAudioFocus(focus)
-		routeSpeaker(video)
-		if (audioManager.getStreamVolume(AudioManager.STREAM_VOICE_CALL) == 0) {
-			audioManager.setStreamVolume(
-				AudioManager.STREAM_VOICE_CALL,
-				audioManager.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL) / 2,
-				0,
-			)
-		}
+		audioManager.routeCallSpeaker(true)
 
 		PeerConnectionFactory.initialize(
 			PeerConnectionFactory.InitializationOptions
@@ -91,13 +88,17 @@ class CallConnection(
 			.setUseHardwareAcousticEchoCanceler(false)
 			.setUseHardwareNoiseSuppressor(false)
 			.createAudioDeviceModule()
+			.apply {
+				setMicrophoneMute(false)
+				setSpeakerMute(false)
+			}
 		factory = PeerConnectionFactory.builder()
 			.setAudioDeviceModule(audioDevice)
 			.setVideoEncoderFactory(DefaultVideoEncoderFactory(egl.eglBaseContext, true, true))
 			.setVideoDecoderFactory(DefaultVideoDecoderFactory(egl.eglBaseContext))
 			.createPeerConnectionFactory()
 
-		localAudio = factory.createAudioTrack("audio", factory.createAudioSource(MediaConstraints()))
+		localAudio = factory.createAudioTrack("audio", factory.createAudioSource(voiceConstraints()))
 		localAudio.setEnabled(true)
 		capturer = if (video) createCapturer(context) else null
 		localVideo = capturer?.let { camera ->
@@ -131,35 +132,30 @@ class CallConnection(
 		}
 		muted = on
 		localAudio.setEnabled(!on)
+		audioDevice.setMicrophoneMute(on)
 		pc.setAudioRecording(!on)
+	}
+
+	fun setCamera(on: Boolean) {
+		val current = capturer ?: return
+		if (camera == on) {
+			return
+		}
+		camera = on
+		localVideo?.setEnabled(on)
+		if (on) {
+			current.openPreview(width = 1280, height = 720, frames = 30)
+		} else {
+			current.stopCapture()
+		}
 	}
 
 	fun setSpeaker(on: Boolean) {
 		if (speaker == on) {
 			return
 		}
-		routeSpeaker(on)
-	}
-
-	private fun routeSpeaker(on: Boolean) {
 		speaker = on
-		audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
-
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-			val wanted = if (on) {
-				AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
-			} else {
-				AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
-			}
-			val device = audioManager.availableCommunicationDevices.firstOrNull { it.type == wanted }
-			val routed = device != null && audioManager.setCommunicationDevice(device)
-			if (!routed) {
-				audioManager.clearCommunicationDevice()
-				audioManager.isSpeakerphoneOn = on
-			}
-		} else {
-			audioManager.isSpeakerphoneOn = on
-		}
+		audioManager.routeCallSpeaker(on)
 	}
 
 	fun show(renderer: SurfaceViewRenderer, remote: Boolean) {
@@ -196,7 +192,7 @@ class CallConnection(
 	}
 
 	fun take(body: String) {
-		if (!receivedSignals.add(body) || !body.contains('\n')) {
+		if (body in receivedSignals || !body.contains('\n')) {
 			return
 		}
 		val kind = body.substringBefore('\n')
@@ -206,22 +202,37 @@ class CallConnection(
 			pending.clear()
 		}
 		when (kind) {
-			"offer" -> pc.setRemoteDescription(
-				Wire().applied {
-					remoteReady = true
-					addPendingCandidates()
-					pc.createAnswer(Wire().created("answer"), mediaConstraints(video))
-				},
-				SessionDescription(SessionDescription.Type.OFFER, rest),
-			)
-			"answer" -> pc.setRemoteDescription(
-				Wire().applied {
-					remoteReady = true
-					addPendingCandidates()
-				},
-				SessionDescription(SessionDescription.Type.ANSWER, rest),
-			)
-			"ice" -> addIce(rest)
+			"offer" -> {
+				if (pc.signalingState() != PeerConnection.SignalingState.STABLE) {
+					return
+				}
+				receivedSignals.add(body)
+				pc.setRemoteDescription(
+					Wire().applied {
+						remoteReady = true
+						addPendingCandidates()
+						pc.createAnswer(Wire().created("answer"), mediaConstraints(video))
+					},
+					SessionDescription(SessionDescription.Type.OFFER, rest),
+				)
+			}
+			"answer" -> {
+				if (pc.signalingState() != PeerConnection.SignalingState.HAVE_LOCAL_OFFER) {
+					return
+				}
+				receivedSignals.add(body)
+				pc.setRemoteDescription(
+					Wire().applied {
+						remoteReady = true
+						addPendingCandidates()
+					},
+					SessionDescription(SessionDescription.Type.ANSWER, rest),
+				)
+			}
+			"ice" -> {
+				receivedSignals.add(body)
+				addIce(rest)
+			}
 		}
 	}
 
@@ -312,7 +323,7 @@ class CallConnection(
 				return
 			}
 			main.execute {
-				routeSpeaker(speaker)
+				audioManager.routeCallSpeaker(speaker)
 				pc.setAudioPlayout(true)
 				pc.setAudioRecording(!muted)
 			}
@@ -327,32 +338,73 @@ class CallConnection(
 		override fun onRemoveStream(stream: MediaStream) = Unit
 		override fun onDataChannel(channel: DataChannel) = Unit
 		override fun onRenegotiationNeeded() = Unit
-		override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) = Unit
+		override fun onAddTrack(receiver: RtpReceiver, streams: Array<out MediaStream>) {
+			accept(receiver.track())
+		}
 		override fun onTrack(transceiver: RtpTransceiver) {
-			when (val track = transceiver.receiver.track()) {
-				is AudioTrack -> {
-					track.setEnabled(true)
-					main.execute {
-						if (!stopped) {
-							pc.setAudioPlayout(true)
-							routeSpeaker(speaker)
-						}
+			accept(transceiver.receiver.track())
+		}
+
+		private fun accept(track: MediaStreamTrack?) {
+			when (track) {
+				is AudioTrack -> main.execute {
+					if (stopped) {
+						return@execute
 					}
-				}
-				is VideoTrack -> {
 					track.setEnabled(true)
-					main.execute {
-						if (!stopped) {
-							remoteVideo = track
-							remoteView?.let { view -> track.addSink(view) }
-							onRemoteVideo()
-						}
-					}
+					track.setVolume(FULL_VOLUME)
+					audioDevice.setSpeakerMute(false)
+					audioDevice.setMicrophoneMute(muted)
+					pc.setAudioPlayout(true)
+					pc.setAudioRecording(!muted)
+					audioManager.routeCallSpeaker(speaker)
 				}
+				is VideoTrack -> main.execute {
+					if (stopped || remoteVideo === track) {
+						return@execute
+					}
+					track.setEnabled(true)
+					remoteVideo = track
+					remoteView?.let { view -> track.addSink(view) }
+					onRemoteVideo()
+				}
+				else -> Unit
 			}
 		}
 	}
 	}
+}
+
+private const val FULL_VOLUME = 1.0
+
+private fun AudioManager.routeCallSpeaker(on: Boolean) {
+	mode = AudioManager.MODE_IN_COMMUNICATION
+	if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+		val wanted = if (on) {
+			AudioDeviceInfo.TYPE_BUILTIN_SPEAKER
+		} else {
+			AudioDeviceInfo.TYPE_BUILTIN_EARPIECE
+		}
+		val device = availableCommunicationDevices.firstOrNull { it.type == wanted }
+		val routed = device != null && setCommunicationDevice(device)
+		if (!routed) {
+			clearCommunicationDevice()
+		}
+	}
+	isSpeakerphoneOn = on
+	if (getStreamVolume(AudioManager.STREAM_VOICE_CALL) == 0) {
+		setStreamVolume(
+			AudioManager.STREAM_VOICE_CALL,
+			getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL) / 2,
+			0,
+		)
+	}
+}
+
+private fun voiceConstraints(): MediaConstraints = MediaConstraints().apply {
+	mandatory.add(MediaConstraints.KeyValuePair("googEchoCancellation", "true"))
+	mandatory.add(MediaConstraints.KeyValuePair("googAutoGainControl", "true"))
+	mandatory.add(MediaConstraints.KeyValuePair("googNoiseSuppression", "true"))
 }
 
 private fun voiceAttributes(): AudioAttributes = AudioAttributes.Builder()

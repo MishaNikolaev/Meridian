@@ -11,6 +11,8 @@ import com.nmichail.meridian.features.calls.conference.presentation.compose.medi
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 class ConferenceViewModel @Inject constructor(
 	private val conferenceBinding: ConferenceBinding,
@@ -22,6 +24,7 @@ class ConferenceViewModel @Inject constructor(
 
 	private var conferenceJob: Job? = null
 	private var session: ConferenceSession? = null
+	private val pictures = Mutex()
 
 	override fun initState(): ConferenceState = ConferenceState.Initial
 
@@ -201,71 +204,78 @@ class ConferenceViewModel @Inject constructor(
 		else                       -> ""
 	}
 
-	private fun handleProfile(code: String, profile: PersonPhoto) {
-		when (val current = state.value) {
-			is ConferenceState.Loading -> if (current.code == code) {
-				setState(current.copy(profile = profile))
-			}
+	private suspend fun handleProfile(code: String, profile: PersonPhoto) {
+		pictures.withLock {
+			when (val current = state.value) {
+				is ConferenceState.Loading -> if (current.code == code) {
+					setState(current.copy(profile = profile))
+				}
 
-			is ConferenceState.Content -> if (current.code == code) {
-				setState(current.copy(profile = profile))
-			}
+				is ConferenceState.Content -> if (current.code == code) {
+					setState(current.copy(profile = profile))
+				}
 
-			else                       -> Unit
+				else                       -> Unit
+			}
 		}
 	}
 
 	private suspend fun handleMedia(code: String, media: ConferenceMedia) {
-		val current = state.value
-		val participants = when (current) {
+		val extras = loadFaces(code, media)
+		pictures.withLock {
+			when (val current = state.value) {
+				is ConferenceState.Loading -> if (current.code == code) {
+					setState(
+						ConferenceState.Content(
+							title = current.title.ifBlank { media.title },
+							photoId = current.photoId.ifBlank { media.photo },
+							code = code,
+							profile = current.profile,
+							participantProfiles = current.participantProfiles + extras,
+							media = media,
+							minimized = current.minimized,
+						),
+					)
+				}
+
+				is ConferenceState.Content -> if (current.code == code) {
+					setState(
+						current.copy(
+							title = current.title.ifBlank { media.title },
+							photoId = current.photoId.ifBlank { media.photo },
+							participantProfiles = current.participantProfiles + extras,
+							media = media,
+						),
+					)
+				}
+
+				else                       -> Unit
+			}
+		}
+	}
+
+	private suspend fun loadFaces(code: String, media: ConferenceMedia): Map<String, PersonPhoto?> {
+		val known = when (val current = state.value) {
 			is ConferenceState.Loading -> if (current.code == code) {
 				current.participantProfiles
 			} else {
-				return
+				return emptyMap()
 			}
 
 			is ConferenceState.Content -> if (current.code == code) {
 				current.participantProfiles
 			} else {
-				return
+				return emptyMap()
 			}
 
-			else                       -> return
+			else                       -> return emptyMap()
 		}
-
 		val missing = media.participants
 			.map { participant -> participant.userId }
-			.filterNot(participants::containsKey)
-		val profiles = if (missing.isEmpty()) {
-			participants
-		} else {
-			participants + missing.associateWith { loadPhotoUseCase(it) }
+			.filterNot(known::containsKey)
+		if (missing.isEmpty()) {
+			return emptyMap()
 		}
-		when (current) {
-			is ConferenceState.Loading -> if (current.code == code) {
-				setState(
-					ConferenceState.Content(
-						title = current.title.ifBlank { media.title },
-						photoId = current.photoId.ifBlank { media.photo },
-						code = code,
-						profile = current.profile,
-						participantProfiles = profiles,
-						media = media,
-						minimized = current.minimized,
-					),
-				)
-			}
-
-			is ConferenceState.Content -> setState(
-				current.copy(
-					title = current.title.ifBlank { media.title },
-					photoId = current.photoId.ifBlank { media.photo },
-					participantProfiles = profiles,
-					media = media,
-				),
-			)
-
-			else                       -> Unit
-		}
+		return missing.associateWith { loadPhotoUseCase(it) }
 	}
 }

@@ -185,7 +185,7 @@ private fun MeetingRow(
 	) {
 		if (photoId.isNotEmpty() || faces.isNotEmpty()) {
 			PhotoSplit(
-				photoId = photoId,
+				photoId = if (faces.isEmpty()) photoId else "",
 				faces = faces.ifEmpty { listOf(PersonPhoto(name = meeting.name, photoId = "")) },
 				modifier = Modifier.size(48.dp),
 				corner = 24.dp,
