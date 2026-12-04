@@ -34,6 +34,8 @@ class ConferenceViewModelTest {
 		microphone = true,
 		camera = true,
 		participants = emptyList(),
+		title = "",
+		photo = "",
 	)
 
 	private val viewModel = ConferenceViewModel(
@@ -57,6 +59,7 @@ class ConferenceViewModelTest {
 				profile = null,
 				participantProfiles = emptyMap(),
 				minimized = false,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
@@ -79,6 +82,7 @@ class ConferenceViewModelTest {
 				participantProfiles = emptyMap(),
 				media = media,
 				minimized = false,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
@@ -102,6 +106,7 @@ class ConferenceViewModelTest {
 				participantProfiles = emptyMap(),
 				media = media,
 				minimized = true,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
@@ -139,6 +144,7 @@ class ConferenceViewModelTest {
 				participantProfiles = emptyMap(),
 				media = media,
 				minimized = false,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)

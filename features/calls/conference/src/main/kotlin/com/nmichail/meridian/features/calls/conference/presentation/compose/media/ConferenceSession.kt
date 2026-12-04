@@ -31,8 +31,10 @@ class ConferenceSession(
 		code: String,
 		microphone: Boolean,
 		camera: Boolean,
+		title: String = "",
+		photo: String = "",
 	): Flow<ConferenceMedia> = flow {
-		val access = joinConferenceUseCase(code)
+		val access = joinConferenceUseCase(code, title, photo)
 		try {
 			room.connect(
 				url = access.url,
@@ -53,11 +55,13 @@ class ConferenceSession(
 			}
 
 			val connectedAt = SystemClock.elapsedRealtime()
-			emit(room.readMedia(connectedAt))
+			val named = access.title.ifBlank { title }
+			val picture = access.photo.ifBlank { photo }
+			emit(room.readMedia(connectedAt, named, picture))
 			room.events.events
 				.takeWhile { event -> event !is RoomEvent.Disconnected }
 				.collect {
-					emit(room.readMedia(connectedAt))
+					emit(room.readMedia(connectedAt, named, picture))
 				}
 			error("Conference disconnected")
 		} finally {
@@ -88,18 +92,23 @@ class ConferenceSession(
 		device?.let(audio::selectDevice)
 	}
 
-	private fun Room.readMedia(connectedAt: Long) = ConferenceMedia(
-		connectedAt = connectedAt,
-		localVideo = localParticipant.loadVideo(this, mirror = true),
-		microphone = localParticipant.isMicrophoneEnabled,
-		camera = localParticipant.isCameraEnabled,
-		participants = remoteParticipants.map { (identity, participant) ->
-			ConferenceParticipant(
-				userId = identity.value,
-				video = participant.loadVideo(this, mirror = false),
-			)
-		},
-	)
+	private fun Room.readMedia(connectedAt: Long, title: String, photo: String): ConferenceMedia {
+		val localVideo = localParticipant.loadVideo(this, mirror = true)
+		return ConferenceMedia(
+			connectedAt = connectedAt,
+			localVideo = localVideo,
+			microphone = localParticipant.isMicrophoneEnabled,
+			camera = localParticipant.isCameraEnabled || localVideo != null,
+			participants = remoteParticipants.map { (identity, participant) ->
+				ConferenceParticipant(
+					userId = identity.value,
+					video = participant.loadVideo(this, mirror = false),
+				)
+			},
+			title = title,
+			photo = photo,
+		)
+	}
 
 	private fun Participant.loadVideo(session: Room, mirror: Boolean): ConferenceVideo? {
 		val publication = getTrackPublication(Track.Source.CAMERA) ?: return null

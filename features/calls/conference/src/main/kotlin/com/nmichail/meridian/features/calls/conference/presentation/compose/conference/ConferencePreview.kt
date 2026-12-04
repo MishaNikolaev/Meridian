@@ -51,29 +51,30 @@ fun ConferencePreview(
 		val density = LocalDensity.current
 		val right = with(density) { (maxWidth - 116.dp).toPx().coerceAtLeast(0f) }
 		val bottom = with(density) { (maxHeight - 148.dp).toPx().coerceAtLeast(0f) }
+		val place = Modifier
+			.offset {
+				IntOffset(
+					x = (horizontal * right).roundToInt(),
+					y = (vertical * bottom).roundToInt(),
+				)
+			}
+			.size(width = 116.dp, height = 148.dp)
+			.clip(RoundedCornerShape(16.dp))
+			.clickable(
+				onClickLabel = stringResource(R.string.calls_conference_restore),
+				onClick = onOpen,
+			)
+			.pointerInput(right, bottom) {
+				detectDragGestures { change, delta ->
+					change.consume()
+					horizontal = (horizontal + delta.x / right.coerceAtLeast(1f)).coerceIn(0f, 1f)
+					vertical = (vertical + delta.y / bottom.coerceAtLeast(1f)).coerceIn(0f, 1f)
+				}
+			}
 		ConferencePicture(
 			video = video,
 			profile = profile,
-			modifier = Modifier
-				.offset {
-					IntOffset(
-						x = (horizontal * right).roundToInt(),
-						y = (vertical * bottom).roundToInt(),
-					)
-				}
-				.size(width = 116.dp, height = 148.dp)
-				.clip(RoundedCornerShape(16.dp))
-				.clickable(
-					onClickLabel = stringResource(R.string.calls_conference_restore),
-					onClick = onOpen,
-				)
-				.pointerInput(right, bottom) {
-					detectDragGestures { change, delta ->
-						change.consume()
-						horizontal = (horizontal + delta.x / right.coerceAtLeast(1f)).coerceIn(0f, 1f)
-						vertical = (vertical + delta.y / bottom.coerceAtLeast(1f)).coerceIn(0f, 1f)
-					}
-				},
+			modifier = place,
 			compact = true,
 		)
 	}

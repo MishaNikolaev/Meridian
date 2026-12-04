@@ -26,8 +26,9 @@ import com.nmichail.meridian.features.calls.conference.presentation.compose.conf
 
 private const val CODE = "code"
 private const val TITLE = "title"
+private const val PHOTO = "photo"
 
-fun getConferenceScreen(code: String, title: String = ""): FullScreen = object : FullScreen(
+fun getConferenceScreen(code: String, title: String = "", photoId: String = ""): FullScreen = object : FullScreen(
 	key = "conference-$code",
 	fragmentClass = ConferenceFragment::class.java,
 ) {
@@ -35,6 +36,7 @@ fun getConferenceScreen(code: String, title: String = ""): FullScreen = object :
 		arguments = Bundle().apply {
 			putString(CODE, code)
 			putString(TITLE, title)
+			putString(PHOTO, photoId)
 		}
 	}
 }
@@ -47,10 +49,11 @@ class ConferenceFragment : FullScreenFragment() {
 		super.onCreate(savedInstanceState)
 		val code = requireNotNull(requireArguments().getString(CODE))
 		val title = requireArguments().getString(TITLE).orEmpty()
-		val intent = if (title.isEmpty()) {
+		val photoId = requireArguments().getString(PHOTO).orEmpty()
+		val intent = if (title.isEmpty() && photoId.isEmpty()) {
 			ConferenceIntent.JoinMeeting(code)
 		} else {
-			ConferenceIntent.OpenMeeting(title = title, code = code)
+			ConferenceIntent.OpenMeeting(title = title, code = code, photoId = photoId)
 		}
 		viewModel.applyIntent(intent)
 	}

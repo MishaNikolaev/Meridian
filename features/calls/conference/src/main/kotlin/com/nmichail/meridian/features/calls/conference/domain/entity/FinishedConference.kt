@@ -5,4 +5,6 @@ data class FinishedConference(
 	val participants: Int,
 	val startedAt: Long,
 	val endedAt: Long,
+	val photoId: String = "",
+	val faces: List<String> = emptyList(),
 )

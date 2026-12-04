@@ -17,8 +17,9 @@
 	<string name="calls_lobby_hint">Участников впускает организатор</string>
 	<string name="calls_date">Дата</string>
 	<string name="calls_plan_date">Среда, 8 октября</string>
-	<string name="calls_span">Начало · длительность</string>
-	<string name="calls_plan_span">16:00 · 1 час</string>
+	<string name="calls_span">Начало</string>
+	<string name="calls_plan_span">16:00</string>
+	<string name="calls_plan_length">1 час</string>
 	<string name="calls_people">Участники</string>
 	<string name="calls_people_line">Участники</string>
 	<string name="calls_people_count">Соколова Анна и ещё 7</string>
@@ -36,7 +37,7 @@
 	<string name="calls_live_title">Конференция</string>
 	<string name="calls_live_meta">%1$s  %2$s</string>
 	<string name="calls_conference_connecting">Подключение…</string>
-	<string name="calls_conference_failed">Не удалось подключиться к конференции</string>
+	<string name="calls_conference_failed">Не получилось созвониться</string>
 	<plurals name="calls_conference_participants">
 		<item quantity="one">%d участник</item>
 		<item quantity="few">%d участника</item>

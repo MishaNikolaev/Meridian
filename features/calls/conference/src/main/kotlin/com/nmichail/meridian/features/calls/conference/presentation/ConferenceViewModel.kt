@@ -3,8 +3,8 @@ package com.nmichail.meridian.features.calls.conference.presentation
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceBinding
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceSession
@@ -27,7 +27,11 @@ class ConferenceViewModel @Inject constructor(
 
 	override fun applyIntent(intent: ConferenceIntent) {
 		when (intent) {
-			is ConferenceIntent.OpenMeeting      -> handleMeeting(title = intent.title, code = intent.code)
+			is ConferenceIntent.OpenMeeting      -> handleMeeting(
+				title = intent.title,
+				code = intent.code,
+				photoId = intent.photoId,
+			)
 			is ConferenceIntent.JoinMeeting      -> handleJoin(intent.code)
 			is ConferenceIntent.Restore          -> handleRestore()
 			is ConferenceIntent.Connect          -> handleConnect(intent)
@@ -39,18 +43,21 @@ class ConferenceViewModel @Inject constructor(
 		}
 	}
 
-	private fun handleMeeting(title: String, code: String) {
+	private fun handleMeeting(title: String, code: String, photoId: String = "") {
+		val named = title.trim().ifEmpty { handleSaveTitle(code) }
+		val picture = photoId.ifBlank { keptPhoto(code) }
 		conferenceJob?.cancel()
 		conferenceJob = null
 		session = null
 		conferenceBinding.close()
 		setState(
 			ConferenceState.Loading(
-				title = title.trim(),
+				title = named,
 				code = code,
 				profile = null,
 				participantProfiles = emptyMap(),
 				minimized = false,
+				photoId = picture,
 			),
 		)
 		setEvent(ConferenceEvent.Permissions)
@@ -111,6 +118,8 @@ class ConferenceViewModel @Inject constructor(
 				code = code,
 				microphone = intent.microphone,
 				camera = intent.camera,
+				title = loading.title,
+				photo = loading.photoId,
 			).collect { media ->
 				handleMedia(code, media)
 			}
@@ -121,11 +130,11 @@ class ConferenceViewModel @Inject constructor(
 			}
 			when (val current = state.value) {
 				is ConferenceState.Loading -> if (current.code == code) {
-					setState(ConferenceState.Error(message = error.userMessage()))
+					setState(ConferenceState.Error(message = R.string.calls_conference_failed))
 				}
 
 				is ConferenceState.Content -> if (current.code == code) {
-					setState(ConferenceState.Error(message = error.userMessage()))
+					setState(ConferenceState.Error(message = R.string.calls_conference_failed))
 				}
 
 				else                       -> Unit
@@ -180,6 +189,18 @@ class ConferenceViewModel @Inject constructor(
 		setEvent(ConferenceEvent.Finished)
 	}
 
+	private fun keptPhoto(code: String): String = when (val current = state.value) {
+		is ConferenceState.Loading -> if (current.code == code) current.photoId else ""
+		is ConferenceState.Content -> if (current.code == code) current.photoId else ""
+		else                       -> ""
+	}
+
+	private fun handleSaveTitle(code: String): String = when (val current = state.value) {
+		is ConferenceState.Loading -> if (current.code == code) current.title else ""
+		is ConferenceState.Content -> if (current.code == code) current.title else ""
+		else                       -> ""
+	}
+
 	private fun handleProfile(code: String, profile: PersonPhoto) {
 		when (val current = state.value) {
 			is ConferenceState.Loading -> if (current.code == code) {
@@ -224,7 +245,8 @@ class ConferenceViewModel @Inject constructor(
 			is ConferenceState.Loading -> if (current.code == code) {
 				setState(
 					ConferenceState.Content(
-						title = current.title,
+						title = current.title.ifBlank { media.title },
+						photoId = current.photoId.ifBlank { media.photo },
 						code = code,
 						profile = current.profile,
 						participantProfiles = profiles,
@@ -236,6 +258,8 @@ class ConferenceViewModel @Inject constructor(
 
 			is ConferenceState.Content -> setState(
 				current.copy(
+					title = current.title.ifBlank { media.title },
+					photoId = current.photoId.ifBlank { media.photo },
 					participantProfiles = profiles,
 					media = media,
 				),

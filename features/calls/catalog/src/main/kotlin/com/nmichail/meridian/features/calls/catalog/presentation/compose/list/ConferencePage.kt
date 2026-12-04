@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.component.photo.PhotoSplit
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.initials.initials
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -80,6 +82,8 @@ internal fun ConferencePage(
 						initials = name,
 						canJoin = false,
 					),
+					photoId = item.photoId,
+					faces = item.faces.map { face -> PersonPhoto(name = name, photoId = face) },
 				)
 			}
 		}
@@ -165,7 +169,12 @@ private fun ActionCard(icon: Int, label: String, onClick: () -> Unit, modifier: 
 }
 
 @Composable
-private fun MeetingRow(meeting: Meeting, onJoin: () -> Unit = {}) {
+private fun MeetingRow(
+	meeting: Meeting,
+	photoId: String = "",
+	faces: List<PersonPhoto> = emptyList(),
+	onJoin: () -> Unit = {},
+) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -174,7 +183,16 @@ private fun MeetingRow(meeting: Meeting, onJoin: () -> Unit = {}) {
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		MeetingMark(meeting)
+		if (photoId.isNotEmpty() || faces.isNotEmpty()) {
+			PhotoSplit(
+				photoId = photoId,
+				faces = faces.ifEmpty { listOf(PersonPhoto(name = meeting.name, photoId = "")) },
+				modifier = Modifier.size(48.dp),
+				corner = 24.dp,
+			)
+		} else {
+			MeetingMark(meeting)
+		}
 		Column(
 			modifier = Modifier.weight(1f),
 			verticalArrangement = Arrangement.spacedBy(3.dp),
