@@ -1,147 +1,97 @@
 package com.nmichail.meridian.features.profile.busy.presentation.compose
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
-import com.nmichail.meridian.component.ui.chip.MUiChip
-import com.nmichail.meridian.component.ui.chip.model.MUiChipModel
+import com.nmichail.meridian.component.ui.calendar.MUiCalendarWeek
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.busy.R
 import com.nmichail.meridian.features.profile.busy.presentation.BusyIntent
 import com.nmichail.meridian.features.profile.busy.presentation.BusyState
+import java.time.LocalDate
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
-internal fun BusyScreen(
-	state: StateFlow<BusyState>,
-	onIntent: (BusyIntent) -> Unit,
-) {
+internal fun BusyScreen(state: StateFlow<BusyState>, onIntent: (BusyIntent) -> Unit) {
 	val current by state.collectAsStateWithLifecycle()
+	val screen = current
 
-	LaunchedEffect(Unit) {
-		onIntent(BusyIntent.Load)
-	}
-	when (val screen = current) {
-		BusyState.Initial,
-		is BusyState.Loading -> Unit
+	LaunchedEffect(Unit) { onIntent(BusyIntent.Load) }
 
-		is BusyState.Error   -> Box(
-			modifier = Modifier
-				.fillMaxSize()
-				.background(palette.page),
-		) {
-			MUiErrorInPlace(
-				message = stringResource(screen.message),
-				retry = stringResource(UiR.string.error_retry),
-				back = stringResource(UiR.string.error_back),
-				onRetry = { onIntent(BusyIntent.Load) },
-				onBack = { onIntent(BusyIntent.Back) },
-				modifier = Modifier.align(Alignment.Center),
-			)
+	Column(modifier = Modifier
+		.fillMaxSize()
+		.background(palette.page)) {
+		BusyBar(onBack = { onIntent(BusyIntent.Back) })
+		val day = when (screen) {
+			BusyState.Initial -> return@Column
+			is BusyState.Loading -> screen.day
+			is BusyState.Content -> screen.day
+			is BusyState.Error -> screen.day
 		}
-
-		is BusyState.Content -> BusyBody(
-			day = screen.day,
-			slots = screen.slots,
-			onIntent = onIntent,
-		)
-	}
-}
-
-@Composable
-private fun BusyBody(
-	day: Int,
-	slots: Set<Int>,
-	onIntent: (BusyIntent) -> Unit,
-) {
-	Column(
-		modifier = Modifier
-			.fillMaxSize()
-			.background(palette.page),
-	) {
-		BusyBar(onIntent)
-
 		Column(
 			modifier = Modifier
+				.fillMaxWidth()
 				.verticalScroll(rememberScrollState())
 				.padding(horizontal = 16.dp, vertical = 12.dp),
-			verticalArrangement = Arrangement.spacedBy(12.dp),
+			verticalArrangement = Arrangement.spacedBy(16.dp),
 		) {
-			Text(
-				text = planLabel(day),
-				style = MeridianType.bodyDefault,
-				color = palette.textPrimary,
-				modifier = Modifier.fillMaxWidth(),
-				textAlign = TextAlign.Center,
+			MUiCalendarWeek(
+				selected = day,
+				today = LocalDate.now(),
+				enabled = (screen as? BusyState.Content)?.updating != true,
+				onSelect = { onIntent(BusyIntent.PickDay(it)) },
 			)
-
-			DayNumbers(day = day, onIntent = onIntent)
-
-			Text(
-				text = stringResource(R.string.busy_hint),
-				style = MeridianType.captionSmall,
-				color = palette.textSecondary,
-			)
-
-			planSlotLabels.forEachIndexed { index, label ->
-				MUiChip(
-					model = MUiChipModel(
-						label = stringResource(label),
-						selected = index in slots,
-					),
-					onClick = { onIntent(BusyIntent.Toggle(index)) },
-					modifier = Modifier.fillMaxWidth(),
-					textStyle = MeridianType.bodyDefault,
-					horizontalPadding = 16.dp,
-					verticalPadding = 14.dp,
-				)
-			}
+			BusySchedule(screen, onIntent)
 		}
 	}
 }
 
 @Composable
-private fun BusyBar(onIntent: (BusyIntent) -> Unit) {
+private fun BusyBar(onBack: () -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(start = 8.dp, end = 16.dp, top = 8.dp),
+			.padding(start = 8.dp, end = 16.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Image(
-			painter = painterResource(UiR.drawable.ic_chevron_right),
-			contentDescription = null,
-			modifier = Modifier
-				.size(18.dp)
-				.graphicsLayer(rotationZ = 180f)
-				.clickable { onIntent(BusyIntent.Back) },
-		)
-
+		IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+			Icon(
+				painter = painterResource(UiR.drawable.ic_back),
+				contentDescription = stringResource(UiR.string.error_back),
+				tint = palette.textPrimary,
+				modifier = Modifier.size(16.dp),
+			)
+		}
 		Text(
 			text = stringResource(R.string.busy_title),
 			style = MeridianType.titleCard,
@@ -152,23 +102,95 @@ private fun BusyBar(onIntent: (BusyIntent) -> Unit) {
 }
 
 @Composable
-private fun DayNumbers(day: Int, onIntent: (BusyIntent) -> Unit) {
-	Row(
-		horizontalArrangement = Arrangement.spacedBy(4.dp),
-		modifier = Modifier.fillMaxWidth(),
-	) {
-		repeat(times = PLAN_DAYS) { index ->
-			MUiChip(
-				model = MUiChipModel(
-					label = planNumber(index),
-					selected = index == day,
-				),
-				onClick = { onIntent(BusyIntent.PickDay(index)) },
-				modifier = Modifier.weight(1f),
-				textStyle = MeridianType.captionSmall,
-				horizontalPadding = 0.dp,
-				verticalPadding = 8.dp,
-			)
+private fun BusySchedule(schedule: BusyState, onIntent: (BusyIntent) -> Unit) {
+	Text(
+		text = stringResource(R.string.busy_hint),
+		style = MeridianType.bodySmall,
+		color = palette.textSecondary,
+		modifier = Modifier.padding(top = 8.dp),
+	)
+	when (schedule) {
+		BusyState.Initial -> Unit
+
+		is BusyState.Loading -> Box(
+			modifier = Modifier
+				.fillMaxWidth()
+				.heightIn(min = 88.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			CircularProgressIndicator(modifier = Modifier.size(28.dp), color = palette.textPrimary)
 		}
+
+		is BusyState.Error -> MUiErrorInPlace(
+			message = stringResource(schedule.message),
+			retry = stringResource(UiR.string.error_retry),
+			back = stringResource(UiR.string.error_back),
+			onRetry = { onIntent(BusyIntent.Load) },
+			onBack = { onIntent(BusyIntent.Back) },
+			modifier = Modifier.fillMaxWidth(),
+		)
+
+		is BusyState.Content -> BusySlots(schedule) { onIntent(BusyIntent.Toggle(it)) }
+	}
+}
+
+@Composable
+private fun BusySlots(schedule: BusyState.Content, onToggle: (Int) -> Unit) {
+	Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+		planSlotLabels.indices.chunked(2).forEach { row ->
+			Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+				row.forEach { index ->
+					BusySlot(
+						label = stringResource(planSlotLabels[index]),
+						busy = index in schedule.slots,
+						enabled = !schedule.updating,
+						modifier = Modifier.weight(1f),
+						onToggle = { onToggle(index) },
+					)
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun BusySlot(
+	label: String,
+	busy: Boolean,
+	enabled: Boolean,
+	modifier: Modifier,
+	onToggle: () -> Unit,
+) {
+	val shape = RoundedCornerShape(14.dp)
+	val background = if (busy) palette.textPrimary else palette.surface
+	val foreground = if (busy) palette.surface else palette.textPrimary
+	Column(
+		modifier = modifier
+			.clip(shape)
+			.background(background)
+			.border(
+				width = 1.dp,
+				color = if (busy) background else palette.borderDefault,
+				shape = shape,
+			)
+			.toggleable(
+				value = busy,
+				enabled = enabled,
+				role = Role.Checkbox,
+				onValueChange = { onToggle() },
+			)
+			.padding(horizontal = 12.dp, vertical = 10.dp),
+		verticalArrangement = Arrangement.spacedBy(2.dp),
+	) {
+		Text(
+			text = label,
+			style = MeridianType.bodyName,
+			color = foreground,
+		)
+		Text(
+			text = stringResource(if (busy) R.string.busy_slot_busy else R.string.busy_slot_free),
+			style = MeridianType.captionSmall,
+			color = if (busy) foreground else palette.textSecondary,
+		)
 	}
 }

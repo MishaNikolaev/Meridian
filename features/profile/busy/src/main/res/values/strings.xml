@@ -2,4 +2,6 @@
 <resources>
 	<string name="busy_title">Планирование встреч</string>
 	<string name="busy_hint">Отметьте, когда у вас созвон или вы заняты</string>
+	<string name="busy_slot_busy">Занято</string>
+	<string name="busy_slot_free">Свободно</string>
 </resources>
