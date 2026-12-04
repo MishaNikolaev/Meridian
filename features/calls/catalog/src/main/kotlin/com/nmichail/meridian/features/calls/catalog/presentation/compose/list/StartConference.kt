@@ -113,7 +113,7 @@ internal fun ConferencePhotoLine(
 }
 
 @Composable
-private fun FormName(value: String, onValue: (String) -> Unit) {
+internal fun FormName(value: String, onValue: (String) -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -241,7 +241,11 @@ internal fun SwitchLine(
 				Text(text = hint, style = MeridianType.captionSmall, color = palette.textSecondary)
 			}
 		}
-		MUiSwitch(model = MUiSwitchModel(checked = checked), onClick = onClick)
+		MUiSwitch(
+			model = MUiSwitchModel(checked = checked),
+			onClick = onClick,
+			compact = true,
+		)
 	}
 }
 

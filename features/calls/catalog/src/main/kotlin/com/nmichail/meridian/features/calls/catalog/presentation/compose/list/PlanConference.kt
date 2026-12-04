@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,44 +44,42 @@ internal fun PlanConference(
 		Column(
 			modifier = Modifier
 				.weight(1f)
-				.verticalScroll(rememberScrollState())
-				.padding(horizontal = 16.dp, vertical = 8.dp),
-			verticalArrangement = Arrangement.spacedBy(10.dp),
+				.verticalScroll(rememberScrollState()),
 		) {
-			PlanSchedule(onFind, onPhoto)
-			PlanPeople()
-			PlanOptions(
-				lobby = lobby,
-				record = record,
-				repeat = repeat,
-				onLobby = { lobby = !lobby },
-				onRecord = { record = !record },
-				onRepeat = { repeat = !repeat },
+			Column(
+				modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+				verticalArrangement = Arrangement.spacedBy(10.dp),
+			) {
+				PlanSchedule(onFind, onPhoto)
+				PlanPeople()
+				PlanOptions(
+					lobby = lobby,
+					record = record,
+					repeat = repeat,
+					onLobby = { lobby = !lobby },
+					onRecord = { record = !record },
+					onRepeat = { repeat = !repeat },
+				)
+			}
+			FormButton(
+				label = stringResource(R.string.calls_plan),
+				onClick = onBack,
 			)
 		}
-		FormButton(
-			label = stringResource(R.string.calls_plan),
-			onClick = onBack,
-			inset = false,
-		)
 	}
 }
 
 @Composable
 private fun PlanSchedule(onFind: () -> Unit, onPhoto: (ByteArray, String) -> Unit) {
+	var title by rememberSaveable { mutableStateOf("") }
 	FormCard {
-		FormLine(
-			icon = R.drawable.ic_call_edit,
-			caption = stringResource(R.string.calls_name),
-			value = "",
-		)
-		ConferencePhotoLine(onPhoto, trailingSize = 16.dp)
+		FormName(value = title, onValue = { title = it })
+		ConferencePhotoLine(onPhoto)
 		FormLine(
 			icon = R.drawable.ic_call_calendar,
 			caption = stringResource(R.string.calls_date),
 			value = stringResource(R.string.calls_plan_date),
 			trailing = UiR.drawable.ic_chevron_right,
-			trailingSize = 16.dp,
 			onClick = onFind,
 		)
 		FormLine(
@@ -88,14 +87,12 @@ private fun PlanSchedule(onFind: () -> Unit, onPhoto: (ByteArray, String) -> Uni
 			caption = stringResource(R.string.calls_span),
 			value = stringResource(R.string.calls_plan_span),
 			trailing = UiR.drawable.ic_chevron_right,
-			trailingSize = 16.dp,
 		)
 		FormLine(
 			icon = R.drawable.ic_call_clock,
 			caption = stringResource(R.string.calls_length),
 			value = stringResource(R.string.calls_plan_length),
 			trailing = UiR.drawable.ic_chevron_right,
-			trailingSize = 16.dp,
 		)
 	}
 }
@@ -113,14 +110,12 @@ private fun PlanPeople() {
 			caption = stringResource(R.string.calls_people_line),
 			value = stringResource(R.string.calls_people_count),
 			trailing = UiR.drawable.ic_chevron_right,
-			trailingSize = 16.dp,
 		)
 		FormLine(
 			icon = R.drawable.ic_call_person_add,
 			caption = stringResource(R.string.calls_add_people),
 			value = stringResource(R.string.calls_invite_hint),
 			trailing = UiR.drawable.ic_chevron_right,
-			trailingSize = 16.dp,
 		)
 	}
 }
