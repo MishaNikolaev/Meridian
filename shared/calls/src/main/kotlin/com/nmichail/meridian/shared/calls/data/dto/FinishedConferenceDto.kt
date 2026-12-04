@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.data.model
+package com.nmichail.meridian.shared.calls.data.dto
 
 import kotlinx.serialization.Serializable
 
