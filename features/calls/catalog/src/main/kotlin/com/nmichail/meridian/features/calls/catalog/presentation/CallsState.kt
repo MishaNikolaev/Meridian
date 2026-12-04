@@ -19,7 +19,8 @@ sealed interface CallsState {
 		val day: Int,
 		val people: List<BusyPerson>?,
 		val finished: List<FinishedConference>,
-		val conferenceLink: String? = null,
+		val conferenceLink: String?,
+		val conferencePhoto: String,
 	) : CallsState
 
 	data class Error(

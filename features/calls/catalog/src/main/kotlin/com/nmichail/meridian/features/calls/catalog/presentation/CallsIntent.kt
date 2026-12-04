@@ -13,6 +13,8 @@ sealed interface CallsIntent {
 
 	data class OpenMeeting(val title: String) : CallsIntent
 
+	data class InstallPhoto(val bytes: ByteArray, val type: String) : CallsIntent
+
 	data object Back : CallsIntent
 
 	data class PickDay(val index: Int) : CallsIntent
