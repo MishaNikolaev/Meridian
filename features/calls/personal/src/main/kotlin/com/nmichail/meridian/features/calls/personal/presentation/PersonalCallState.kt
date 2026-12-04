@@ -20,6 +20,7 @@ sealed interface PersonalCallState {
 		val connectedAt: Long?,
 		val remoteVideo: Boolean,
 		val muted: Boolean,
+		val camera: Boolean,
 		val chatId: String,
 		val incoming: Boolean,
 		val video: Boolean,

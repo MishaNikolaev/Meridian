@@ -22,6 +22,8 @@ sealed interface PersonalCallIntent {
 
 	data object ToggleMicrophone : PersonalCallIntent
 
+	data object ToggleCamera : PersonalCallIntent
+
 	data object ToggleSpeaker : PersonalCallIntent
 
 	data class AttachVideo(
