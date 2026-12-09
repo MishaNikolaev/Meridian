@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="contacts_title">Контакты</string>
+	<string name="contacts_search">Поиск по контактам</string>
+	<string name="contacts_corporate">Корпоративные</string>
+	<string name="contacts_external">Незарегистрированные аккаунты</string>
+	<string name="contacts_empty">Никого не нашли</string>
+	<string name="contacts_permission">Разрешите доступ к телефонной книге, чтобы показать контакты</string>
+	<string name="contacts_permission_allow">Разрешить</string>
+	<string name="contacts_invite">Приглашение в Meridian</string>
+	<string name="contacts_invite_message">Привет! Предлагаю начать безопасное общение в Meridian! https://github.com/MishaNikolaev/Meridian</string>
+	<string name="contacts_write_self">Вы не можете написать себе</string>
+</resources>

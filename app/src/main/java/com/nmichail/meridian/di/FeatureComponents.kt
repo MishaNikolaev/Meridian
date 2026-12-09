@@ -15,6 +15,12 @@ import com.nmichail.meridian.features.conversation.presentation.ConversationRout
 import com.nmichail.meridian.features.chat.di.ChatComponentHolder
 import com.nmichail.meridian.features.chat.di.chatFeatureDependencies
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
+import com.nmichail.meridian.features.contacts.di.ContactsComponentHolder
+import com.nmichail.meridian.features.contacts.di.contactsFeatureDependencies
+import com.nmichail.meridian.features.contacts.presentation.ContactsRouter
+import com.nmichail.meridian.features.contacts.unregistered.di.UnregisteredAccountComponentHolder
+import com.nmichail.meridian.features.contacts.unregistered.di.unregisteredAccountFeatureDependencies
+import com.nmichail.meridian.features.contacts.unregistered.presentation.UnregisteredAccountRouter
 import com.nmichail.meridian.features.groups.di.GroupComponentHolder
 import com.nmichail.meridian.features.groups.info.di.GroupInfoComponentHolder
 import com.nmichail.meridian.features.groups.info.di.groupInfoFeatureDependencies
@@ -57,6 +63,8 @@ import javax.inject.Singleton
 @Singleton
 class FeatureComponents @Inject constructor(
 	private val chatRouter: ChatRouter,
+	private val contactsRouter: ContactsRouter,
+	private val unregisteredAccountRouter: UnregisteredAccountRouter,
 	private val groupRouter: GroupRouter,
 	private val groupInfoRouter: GroupInfoRouter,
 	private val searchRouter: SearchRouter,
@@ -157,6 +165,19 @@ class FeatureComponents @Inject constructor(
 				personRouter,
 			)
 		}
+		ContactsComponentHolder.dependencyProvider = {
+			contactsFeatureDependencies(
+				core,
+				checkNotNull(ChatSessionHolder.current()),
+				contactsRouter,
+			)
+		}
+		UnregisteredAccountComponentHolder.dependencyProvider = {
+			unregisteredAccountFeatureDependencies(
+				core,
+				unregisteredAccountRouter,
+			)
+		}
 	}
 
 	fun closeSession() {
@@ -166,6 +187,8 @@ class FeatureComponents @Inject constructor(
 		GroupComponentHolder.clear()
 		GroupInfoComponentHolder.clear()
 		PersonComponentHolder.clear()
+		ContactsComponentHolder.clear()
+		UnregisteredAccountComponentHolder.clear()
 		CallsComponentHolder.clear()
 		PersonalComponentHolder.clear()
 		ConferenceComponentHolder.clear()

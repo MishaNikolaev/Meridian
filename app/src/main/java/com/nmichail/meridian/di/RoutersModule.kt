@@ -50,6 +50,7 @@ import javax.inject.Singleton
 		AboutRoutersModule::class,
 		BusyRoutersModule::class,
 		RingRoutersModule::class,
+		ContactsRoutersModule::class,
 	],
 )
 abstract class RoutersModule {
