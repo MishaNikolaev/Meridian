@@ -20,6 +20,8 @@ import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.Ca
 import com.nmichail.meridian.features.chat.di.ChatComponentHolder
 import com.nmichail.meridian.features.chat.presentation.ChatViewModel
 import com.nmichail.meridian.features.chat.presentation.compose.ChatScreen
+import com.nmichail.meridian.features.contacts.di.ContactsComponentHolder
+import com.nmichail.meridian.features.contacts.presentation.ContactsViewModel
 import com.nmichail.meridian.features.contacts.presentation.compose.ContactsScreen
 import com.nmichail.meridian.features.profile.di.ProfileComponentHolder
 import com.nmichail.meridian.features.profile.presentation.ProfileViewModel
@@ -55,6 +57,10 @@ class MainHostFragment : FullScreenFragment() {
 		CallsComponentHolder.callsViewModel()
 	}
 
+	private val contactsViewModel: ContactsViewModel by viewModels {
+		ContactsComponentHolder.get().viewModelFactory()
+	}
+
 	override fun onAttach(context: Context) {
 		super.onAttach(context)
 		router = MainHostRouterHolder.get()
@@ -86,7 +92,13 @@ class MainHostFragment : FullScreenFragment() {
 								event = chatViewModel.event,
 							)
 						},
-						contacts = { ContactsScreen() },
+						contacts = {
+							ContactsScreen(
+								state = contactsViewModel.state,
+								event = contactsViewModel.event,
+								onIntent = contactsViewModel::applyIntent,
+							)
+						},
 						calls = {
 							CallsScreen(
 								state = callsState,

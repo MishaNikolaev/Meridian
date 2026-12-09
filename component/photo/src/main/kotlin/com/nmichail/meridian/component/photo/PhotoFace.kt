@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
 import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.photopicker.photoRequest
@@ -33,6 +34,7 @@ fun PhotoFace(
 	userId: String = "",
 	chatId: String = "",
 	photoId: String = "",
+	photoUri: String = "",
 	corner: Dp = size / 2,
 	style: TextStyle = MeridianType.bodyName,
 ) {
@@ -42,10 +44,15 @@ fun PhotoFace(
 		else -> ""
 	}
 	val photo = saved.ifEmpty { photoId }
+	val context = LocalContext.current
 	val pixels = with(LocalDensity.current) { size.roundToPx() }
 	val shape = RoundedCornerShape(corner)
-
-	val url = photoUrl(photo)
+	val url = photoUri.ifEmpty { photoUrl(photo) }
+	val request = if (photoUri.isNotEmpty()) {
+		ImageRequest.Builder(context).data(photoUri).size(pixels).build()
+	} else {
+		photoRequest(context, photo, pixels)
+	}
 
 	Box(
 		modifier = modifier
@@ -68,7 +75,7 @@ fun PhotoFace(
 			)
 		} else {
 			AsyncImage(
-				model = photoRequest(LocalContext.current, photo, pixels),
+				model = request,
 				contentDescription = null,
 				imageLoader = photoLoader(),
 				contentScale = ContentScale.Crop,
