@@ -4,6 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 internal data class FinishedConferenceDto(
+	val code: String,
 	val title: String,
 	val participants: Int,
 	val startedAt: Long,

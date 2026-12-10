@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -19,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,43 +36,48 @@ import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
+import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
+import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 
 @Composable
 internal fun StartConference(
 	link: String,
-	onBack: () -> Unit,
-	onStart: (String) -> Unit,
-	onPhoto: (ByteArray, String) -> Unit,
+	title: String,
+	guests: List<PlannedGuest>,
+	onIntent: (CallsIntent) -> Unit,
 ) {
-	var title by rememberSaveable { mutableStateOf("") }
 
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.page),
 	) {
-		FormBar(stringResource(R.string.calls_start_title), onBack)
+		FormBar(stringResource(R.string.calls_start_title)) { onIntent(CallsIntent.Back) }
 		Column(
 			modifier = Modifier
 				.weight(1f)
+				.verticalScroll(rememberScrollState())
 				.padding(horizontal = 16.dp, vertical = 12.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			FormCard {
-				FormName(value = title, onValue = { title = it })
-				ConferencePhotoLine(onPhoto)
+				FormName(value = title, onValue = { onIntent(CallsIntent.ChangeDraftTitle(it)) })
+				ConferencePhotoLine { bytes, type ->
+					onIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
+				}
 				ConferenceLinkLine(link = link, title = title)
+				Participants(guests = guests)
 				FormLine(
 					icon = R.drawable.ic_call_person_add,
 					caption = stringResource(R.string.calls_invite),
 					value = stringResource(R.string.calls_invite_hint),
-					modifier = Modifier,
+					modifier = Modifier.clickable { onIntent(CallsIntent.OpenPeople) },
 				)
 			}
 		}
 		FormButton(
 			label = stringResource(R.string.calls_start_title),
-			onClick = { onStart(title.trim()) },
+			onClick = { onIntent(CallsIntent.OpenMeeting(title = title.trim())) },
 			inset = false,
 		)
 	}

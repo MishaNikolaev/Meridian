@@ -37,16 +37,15 @@ import com.nmichail.meridian.features.calls.catalog.R
 @Composable
 internal fun ConferenceLobby(
 	title: String,
-	organizer: String,
 	link: String,
+	host: Boolean,
+	onStart: () -> Unit,
 	onLeave: () -> Unit,
 ) {
 	val name = title.ifBlank { stringResource(R.string.calls_live_title) }
-	val body = if (organizer.isBlank()) {
-		stringResource(R.string.calls_lobby_body_plain, name)
-	} else {
-		stringResource(R.string.calls_lobby_body, organizer, name)
-	}
+	val heading = if (host) R.string.calls_lobby_wait else R.string.calls_lobby_invited
+	val body = stringResource(if (host) R.string.calls_lobby_body else R.string.calls_lobby_guest, name)
+	val action = if (host) R.string.calls_start else R.string.calls_enter
 
 	Column(
 		modifier = Modifier
@@ -58,7 +57,7 @@ internal fun ConferenceLobby(
 		Spacer(modifier = Modifier.weight(1f))
 		LobbyClock()
 		Text(
-			text = stringResource(R.string.calls_lobby_wait),
+			text = stringResource(heading),
 			style = MeridianType.titleScreen,
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,
@@ -75,6 +74,11 @@ internal fun ConferenceLobby(
 
 		Spacer(modifier = Modifier.weight(1f))
 		LobbyControls(link.withConferenceTitle(title))
+		FormButton(
+			label = stringResource(action),
+			onClick = onStart,
+			inset = false,
+		)
 
 		Text(
 			text = stringResource(R.string.calls_leave),

@@ -14,7 +14,7 @@ class BusyRepositoryImpl @Inject constructor(
 
 	override suspend fun loadPeople(day: String): List<BusyPerson> =
 		api.loadPeople(day).people.map { person ->
-			BusyPerson(name = person.name, slots = person.slots.toSet())
+			BusyPerson(userId = person.userId, name = person.name, slots = person.slots.toSet())
 		}
 
 	override suspend fun loadOwn(day: String): List<Int> {

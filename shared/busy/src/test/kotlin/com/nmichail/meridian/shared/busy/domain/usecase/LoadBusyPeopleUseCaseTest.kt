@@ -18,7 +18,7 @@ class LoadBusyPeopleUseCaseTest {
 	private val useCase = LoadBusyPeopleUseCase(repository)
 	private val day = "2026-11-23"
 	private val people = listOf(
-		BusyPerson(name = "Михаил Макбук", slots = setOf(1, 4)),
+		BusyPerson(userId = "user", name = "user", slots = setOf(1, 4)),
 	)
 
 	@Test

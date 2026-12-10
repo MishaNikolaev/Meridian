@@ -27,21 +27,33 @@ import com.nmichail.meridian.component.ui.dialog.model.MUiDialogType
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
+import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
+import com.nmichail.meridian.features.calls.catalog.presentation.planEndsAt
+import com.nmichail.meridian.features.calls.catalog.presentation.planStartsAt
+import com.nmichail.meridian.features.calls.catalog.presentation.planLabel
+import com.nmichail.meridian.features.calls.catalog.presentation.planSlotLabels
+import java.time.LocalDateTime
+import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 
 @Composable
 internal fun PlanConference(
 	link: String,
-	onBack: () -> Unit,
-	onFind: () -> Unit,
-	onPhoto: (ByteArray, String) -> Unit,
-	onPlan: (String, String) -> Unit,
+	day: Int,
+	slot: Int?,
+	title: String,
+	guests: List<PlannedGuest>,
+	onIntent: (CallsIntent) -> Unit,
 ) {
-	var title by rememberSaveable { mutableStateOf("") }
 	var length by rememberSaveable { mutableIntStateOf(1) }
 	val lengths = stringArrayResource(R.array.calls_lengths).toList()
-	val date = stringResource(R.string.calls_plan_date)
-	val time = stringResource(R.string.calls_plan_span)
-	val details = stringResource(R.string.calls_planned_line, date, time, lengths[length])
+	val date = planLabel(day)
+	val time = slot?.let { index -> stringResource(planSlotLabels[index]) }
+	val shown = if (time == null) date else stringResource(R.string.calls_planned_when, date, time)
+	val details = if (time == null) {
+		stringResource(R.string.calls_planned_when, date, lengths[length])
+	} else {
+		stringResource(R.string.calls_planned_line, date, time, lengths[length])
+	}
 
 	Column(
 		modifier = Modifier
@@ -50,29 +62,25 @@ internal fun PlanConference(
 			.imePadding()
 			.verticalScroll(rememberScrollState()),
 	) {
-		FormBar(title = stringResource(R.string.calls_plan_title), onBack = onBack)
+		FormBar(title = stringResource(R.string.calls_plan_title), onBack = { onIntent(CallsIntent.Back) })
 		Column(
 			modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
 			verticalArrangement = Arrangement.spacedBy(10.dp),
 		) {
 			FormCard {
-				FormName(value = title, onValue = { title = it })
-				ConferencePhotoLine(onPhoto)
+				FormName(value = title, onValue = { onIntent(CallsIntent.ChangeDraftTitle(it)) })
+				ConferencePhotoLine { bytes, type ->
+					onIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
+				}
 				FormLine(
 					icon = R.drawable.ic_call_calendar,
 					caption = stringResource(R.string.calls_date),
-					value = date,
-					modifier = Modifier.clickable(onClick = onFind),
-				)
-				FormLine(
-					icon = R.drawable.ic_call_clock,
-					caption = stringResource(R.string.calls_span),
-					value = time,
-					modifier = Modifier,
+					value = shown,
+					modifier = Modifier.clickable { onIntent(CallsIntent.OpenFind) },
 				)
 				LengthLine(options = lengths, selected = length, onSelect = { length = it })
 			}
-			PlanPeople()
+			PlanPeople(guests = guests, onPeople = { onIntent(CallsIntent.OpenPeople) })
 			PlanOptions()
 		}
 		Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -80,7 +88,17 @@ internal fun PlanConference(
 		}
 		FormButton(
 			label = stringResource(R.string.calls_plan),
-			onClick = { onPlan(title, details) },
+			onClick = {
+				val moment = LocalDateTime.now()
+				onIntent(
+					CallsIntent.SavePlan(
+						title = title,
+						details = details,
+						startsAt = planStartsAt(day, slot, moment),
+						endsAt = planEndsAt(day, slot, length, moment),
+					),
+				)
+			},
 		)
 	}
 }
@@ -119,24 +137,19 @@ private fun LengthLine(options: List<String>, selected: Int, onSelect: (Int) -> 
 }
 
 @Composable
-private fun PlanPeople() {
+private fun PlanPeople(guests: List<PlannedGuest>, onPeople: () -> Unit) {
 	Text(
 		text = stringResource(R.string.calls_people),
 		style = MeridianType.captionSmall,
 		color = palette.textSecondary,
 	)
 	FormCard {
-		FormLine(
-			icon = R.drawable.ic_call_person_add,
-			caption = stringResource(R.string.calls_people_line),
-			value = stringResource(R.string.calls_people_count),
-			modifier = Modifier,
-		)
+		Participants(guests = guests)
 		FormLine(
 			icon = R.drawable.ic_call_person_add,
 			caption = stringResource(R.string.calls_add_people),
 			value = stringResource(R.string.calls_invite_hint),
-			modifier = Modifier,
+			modifier = Modifier.clickable(onClick = onPeople),
 		)
 	}
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -28,23 +27,34 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.time.LocalTime
+import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.presentation.PLAN_DAYS
 import com.nmichail.meridian.features.calls.catalog.presentation.planLabel
 import com.nmichail.meridian.features.calls.catalog.presentation.planNumber
+import com.nmichail.meridian.features.calls.catalog.presentation.passedSlots
+import com.nmichail.meridian.features.calls.catalog.presentation.planSlotLabels
+import com.nmichail.meridian.features.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 
 @Composable
 internal fun FindTime(
 	day: Int,
-	people: List<BusyPerson>?,
+	slot: Int?,
+	busyPersons: List<BusyPerson>?,
+	contactList: List<Contact>,
 	free: List<Int>,
 	onDay: (Int) -> Unit,
+	onSlot: (Int) -> Unit,
 	onBack: () -> Unit,
 ) {
-	var window by remember { mutableIntStateOf(0) }
+	val passed = passedSlots(day, LocalTime.now())
+	var window by remember(day) {
+		mutableIntStateOf(slot?.takeIf { index -> index !in passed } ?: free.firstOrNull { index -> index !in passed } ?: 0)
+	}
 
 	Column(
 		modifier = Modifier
@@ -60,21 +70,31 @@ internal fun FindTime(
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			DayBar(day, onDay)
-			if (people != null) {
-				BusyTable(people)
-				if (free.isNotEmpty()) {
-					ChipRow(free, window.coerceAtMost(free.lastIndex)) { window = it }
+			if (busyPersons != null) {
+				BusyTable(busyPersons, contactList)
+				SlotList(
+					selected = window.takeIf { index -> index !in passed } ?: -1,
+					passed = passed,
+				) { index ->
+					if (index !in passed) {
+						window = index
+					}
 				}
 			}
 		}
-		val picked = free.getOrNull(window.coerceAtMost(free.lastIndex))
+		val picked = window.takeIf { index -> index !in passed }?.let { index -> planSlotLabels.getOrNull(index) }
 		FormButton(
-			label = if (picked == null) {
+			label = if (picked == null || busyPersons == null) {
 				stringResource(R.string.calls_none)
 			} else {
 				stringResource(R.string.calls_pick, stringResource(picked))
 			},
-			onClick = onBack,
+			onClick = {
+				val index = window.takeIf { value -> value !in passed }
+				if (index != null && busyPersons != null) {
+					onSlot(index)
+				}
+			},
 			inset = false,
 		)
 	}
@@ -118,26 +138,36 @@ private fun DayBar(day: Int, onDay: (Int) -> Unit) {
 }
 
 @Composable
-private fun ChipRow(labels: List<Int>, selected: Int, onSelect: (Int) -> Unit) {
-	Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-		labels.forEachIndexed { index, label ->
+private fun SlotList(selected: Int, passed: Set<Int>, onSelect: (Int) -> Unit) {
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clip(RoundedCornerShape(20.dp))
+			.background(palette.surface),
+	) {
+		planSlotLabels.forEachIndexed { index, label ->
 			val on = index == selected
+			val closed = index in passed
 			Text(
 				text = stringResource(label),
-				style = MeridianType.captionSmall,
-				color = if (on) palette.textOnAccent else palette.textPrimary,
+				style = MeridianType.bodyDefault,
+				color = when {
+					on -> palette.textOnAccent
+					closed -> palette.textSecondary
+					else -> palette.textPrimary
+				},
 				modifier = Modifier
-					.clip(RoundedCornerShape(12.dp))
+					.fillMaxWidth()
 					.background(if (on) palette.textPrimary else palette.surface)
-					.clickable { onSelect(index) }
-					.padding(horizontal = 10.dp, vertical = 6.dp),
+					.then(if (closed) Modifier else Modifier.clickable { onSelect(index) })
+					.padding(horizontal = 16.dp, vertical = 12.dp),
 			)
 		}
 	}
 }
 
 @Composable
-private fun BusyTable(people: List<BusyPerson>) {
+private fun BusyTable(busyPersons: List<BusyPerson>, contactList: List<Contact>) {
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -157,30 +187,31 @@ private fun BusyTable(people: List<BusyPerson>) {
 				)
 			}
 		}
-		people.forEach { person -> BusyLine(person.name, person.slots) }
+		busyPersons.forEach { person ->
+			val photo = contactList.firstOrNull { contact -> contact.userId == person.userId }?.photo.orEmpty()
+			BusyLine(person, photo)
+		}
 	}
 }
 
 @Composable
-private fun BusyLine(name: String, slots: Set<Int>) {
+private fun BusyLine(person: BusyPerson, photo: String) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
 			.height(36.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		Box(
-			modifier = Modifier
-				.padding(start = 10.dp)
-				.size(22.dp)
-				.clip(CircleShape)
-				.background(palette.page),
-			contentAlignment = Alignment.Center,
-		) {
-			Text(text = name.take(1), style = MeridianType.captionSmall, color = palette.textPrimary)
-		}
+		PhotoFace(
+			name = person.name,
+			size = 22.dp,
+			userId = person.userId,
+			photoUri = photo,
+			style = MeridianType.captionSmall,
+			modifier = Modifier.padding(start = 10.dp),
+		)
 		Text(
-			text = name,
+			text = person.name,
 			style = MeridianType.captionSmall,
 			color = palette.textPrimary,
 			maxLines = 1,
@@ -202,7 +233,7 @@ private fun BusyLine(name: String, slots: Set<Int>) {
 						.fillMaxSize()
 						.background(Color(color = 0xFFEEF1F6)),
 				)
-				if (index in slots) {
+				if (index in person.slots) {
 					Box(
 						modifier = Modifier
 							.size(width = 18.dp, height = 16.dp)

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -14,6 +15,7 @@ import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.ConferenceLobby
+import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.ConferencePeople
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.FindTime
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.PlanConference
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.StartConference
@@ -38,42 +40,68 @@ class ConferenceFormFragment : FullScreenFragment() {
 				val state by viewModel.state.collectAsStateWithLifecycle()
 				val content = state as? CallsState.Content ?: return@Screen
 				when (content.screen) {
-					CallsDestination.Start -> StartConference(
+					CallsDestination.Start   -> StartConference(
 						link = content.conferenceLink.orEmpty(),
-						onBack = { viewModel.applyIntent(CallsIntent.Back) },
-						onStart = { title -> viewModel.applyIntent(CallsIntent.OpenMeeting(title = title)) },
-						onPhoto = { bytes, type ->
-							viewModel.applyIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
-						},
+						title = content.draftTitle,
+						guests = content.guests,
+						onIntent = viewModel::applyIntent,
 					)
-					CallsDestination.Plan -> PlanConference(
-						link = content.conferenceLink.orEmpty(),
-						onBack = { viewModel.applyIntent(CallsIntent.Back) },
-						onFind = { viewModel.applyIntent(CallsIntent.OpenFind) },
-						onPhoto = { bytes, type ->
-							viewModel.applyIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
-						},
-						onPlan = { title, details ->
-							viewModel.applyIntent(CallsIntent.SavePlan(title = title, details = details))
-						},
+
+					CallsDestination.Plan    -> PlanForm(content, viewModel::applyIntent)
+					CallsDestination.People  -> ConferencePeople(
+						candidates = content.candidates,
+						guests = content.guests,
+						query = content.guestQuery,
+						onIntent = viewModel::applyIntent,
 					)
+
 					CallsDestination.Meeting -> ConferenceLobby(
 						title = content.lobbyTitle,
-						organizer = content.lobbyOrganizer,
 						link = content.conferenceLink.orEmpty(),
+						host = content.lobbyHost,
+						onStart = {
+							viewModel.applyIntent(CallsIntent.OpenMeeting(title = content.lobbyTitle))
+						},
 						onLeave = { viewModel.applyIntent(CallsIntent.Back) },
 					)
-					CallsDestination.Find -> FindTime(
-						day = content.day,
-						people = content.people,
-						free = content.people?.let(::openSlots).orEmpty(),
-						onDay = { viewModel.applyIntent(CallsIntent.PickDay(it)) },
-						onBack = { viewModel.applyIntent(CallsIntent.Back) },
-					)
-					else -> Unit
+
+					CallsDestination.Find    -> FindSchedule(content, viewModel::applyIntent)
+					else                     -> Unit
 				}
 			}
 		}
+	}
+
+	@Composable
+	private fun PlanForm(content: CallsState.Content, onIntent: (CallsIntent) -> Unit) {
+		PlanConference(
+			link = content.conferenceLink.orEmpty(),
+			day = content.day,
+			slot = content.slot,
+			title = content.draftTitle,
+			guests = content.guests,
+			onIntent = onIntent,
+		)
+	}
+
+	@Composable
+	private fun FindSchedule(content: CallsState.Content, onIntent: (CallsIntent) -> Unit) {
+		FindTime(
+			day = content.day,
+			slot = content.slot,
+			busyPersons = content.busyPersons,
+			contactList = content.contactList,
+			free = content.busyPersons?.let(::openSlots).orEmpty(),
+			onDay = {
+				onIntent(CallsIntent.PickDay(it))
+			},
+			onSlot = {
+				onIntent(CallsIntent.PickSlot(it))
+			},
+			onBack = {
+				onIntent(CallsIntent.Back)
+			},
+		)
 	}
 
 	override fun navigateBack() {
