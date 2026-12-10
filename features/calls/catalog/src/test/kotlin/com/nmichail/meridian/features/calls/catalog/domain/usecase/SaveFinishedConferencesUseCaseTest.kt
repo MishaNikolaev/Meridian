@@ -12,6 +12,7 @@ class SaveFinishedConferencesUseCaseTest {
 	private val useCase = SaveFinishedConferencesUseCase(repository)
 	private val finished = listOf(
 		FinishedConference(
+			code = "",
 			title = "План",
 			participants = 2,
 			startedAt = 1,

@@ -41,7 +41,7 @@ class BusyRepositoryImplTest {
 
 		val actual = repository.loadPeople(day)
 
-		assertEquals(listOf(BusyPerson(name = "Анна", slots = setOf(1, 2))), actual)
+		assertEquals(listOf(BusyPerson(userId = "self", name = "Анна", slots = setOf(1, 2))), actual)
 	}
 
 	@Test

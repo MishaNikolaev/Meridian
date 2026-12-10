@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,6 +39,8 @@ import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.Meeting
 import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
+import com.nmichail.meridian.shared.calls.domain.entity.upcoming
+import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -47,6 +54,7 @@ internal fun ConferencePage(
 	onStart: () -> Unit,
 	onPlan: () -> Unit,
 	onJoin: (String) -> Unit,
+	onPassed: () -> Unit,
 ) {
 	Column {
 		Row(
@@ -74,7 +82,7 @@ internal fun ConferencePage(
 				Modifier.weight(1f)
 			)
 		}
-		PlannedRows(planned = planned, onJoin = onJoin)
+		PlannedRows(planned = planned, onJoin = onJoin, onPassed = onPassed)
 		if (finished.isNotEmpty()) {
 			SectionTitle(stringResource(R.string.calls_finished))
 			finished.forEach { item ->
@@ -95,12 +103,20 @@ internal fun ConferencePage(
 }
 
 @Composable
-private fun PlannedRows(planned: List<PlannedConference>, onJoin: (String) -> Unit) {
+private fun PlannedRows(
+	planned: List<PlannedConference>,
+	onJoin: (String) -> Unit,
+	onPassed: () -> Unit,
+) {
 	if (planned.isEmpty()) {
 		return
 	}
+	val shown = planned.upcoming(plannedNow(planned, onPassed))
+	if (shown.isEmpty()) {
+		return
+	}
 	SectionTitle(stringResource(R.string.calls_planned))
-	planned.forEach { item ->
+	shown.forEach { item ->
 		val name = item.title.ifBlank { stringResource(R.string.calls_live_title) }
 		MeetingRow(
 			meeting = Meeting(
@@ -113,6 +129,21 @@ private fun PlannedRows(planned: List<PlannedConference>, onJoin: (String) -> Un
 			onJoin = { onJoin(item.code) },
 		)
 	}
+}
+
+@Composable
+private fun plannedNow(planned: List<PlannedConference>, onPassed: () -> Unit): Long {
+	var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+
+	LaunchedEffect(planned, now) {
+		val next = planned.map { conference -> conference.endsAt }.filter { end -> end > now }.minOrNull()
+			?: return@LaunchedEffect
+		delay(next - now)
+		now = System.currentTimeMillis()
+		onPassed()
+	}
+
+	return now
 }
 
 @Composable

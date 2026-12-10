@@ -8,7 +8,7 @@ interface ConferencesRepository {
 
 	fun saveFinished(userId: String, items: List<FinishedConference>)
 
-	fun readPlanned(userId: String): List<PlannedConference>
+	suspend fun readPlanned(userId: String): List<PlannedConference>
 
-	fun savePlanned(userId: String, items: List<PlannedConference>)
+	suspend fun savePlanned(userId: String, items: List<PlannedConference>)
 }

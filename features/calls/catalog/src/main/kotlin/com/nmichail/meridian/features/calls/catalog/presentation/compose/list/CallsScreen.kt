@@ -36,13 +36,14 @@ fun CallsScreen(
 
 	when (state) {
 		CallsState.Initial, CallsState.Loading -> Unit
-		is CallsState.Error -> Text(
+		is CallsState.Error                    -> Text(
 			text = stringResource(state.message),
 			style = MeridianType.bodyDefault,
 			color = palette.textSecondary,
 			modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
 		)
-		is CallsState.Content -> CallsContent(state = state, onIntent = onIntent)
+
+		is CallsState.Content                  -> CallsContent(state = state, onIntent = onIntent)
 	}
 }
 
@@ -106,9 +107,11 @@ private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (Call
 				onStart = { onIntent(CallsIntent.OpenStart) },
 				onPlan = { onIntent(CallsIntent.OpenPlan) },
 				onJoin = { onIntent(CallsIntent.OpenLobby(it)) },
+				onPassed = { onIntent(CallsIntent.ArchivePassed) },
 			)
-			CallPage.History -> HistoryPage(rows = state.calls)
-			CallPage.Missed -> HistoryPage(
+
+			CallPage.History     -> HistoryPage(rows = state.calls)
+			CallPage.Missed      -> HistoryPage(
 				rows = state.calls.filter { call -> call.phase == CallPhase.MISSED },
 			)
 		}
@@ -117,6 +120,6 @@ private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (Call
 
 private fun CallPage.label(): Int = when (this) {
 	CallPage.Conferences -> R.string.calls_tab_meetings
-	CallPage.History -> R.string.calls_tab_calls
-	CallPage.Missed -> R.string.calls_tab_missed
+	CallPage.History     -> R.string.calls_tab_calls
+	CallPage.Missed      -> R.string.calls_tab_missed
 }

@@ -31,9 +31,11 @@
 	</plurals>
 	<string name="calls_join">Войти</string>
 	<string name="calls_planned_when">%1$s, %2$s</string>
-	<string name="calls_lobby_wait">Вас скоро впустят</string>
-	<string name="calls_lobby_body">Организатор %1$s впустит вас в конференцию «%2$s»</string>
-	<string name="calls_lobby_body_plain">Организатор впустит вас в конференцию «%1$s»</string>
+	<string name="calls_lobby_wait">Вы организатор</string>
+	<string name="calls_lobby_invited">Вас пригласили</string>
+	<string name="calls_lobby_body">Начните конференцию «%1$s». Участники войдут по ссылке</string>
+	<string name="calls_lobby_guest">Войдите в конференцию «%1$s»</string>
+	<string name="calls_enter">Войти</string>
 	<string name="calls_lobby_mic">Микрофон</string>
 	<string name="calls_lobby_mic_off">Микрофон выкл</string>
 	<string name="calls_lobby_video">Видео</string>
@@ -53,13 +55,14 @@
 	<string name="calls_lobby">Зал ожидания</string>
 	<string name="calls_lobby_hint">Участников впускает организатор</string>
 	<string name="calls_date">Дата</string>
-	<string name="calls_plan_date">Среда, 8 октября</string>
 	<string name="calls_span">Начало</string>
 	<string name="calls_plan_span">16:00</string>
 	<string name="calls_plan_length">1 час</string>
 	<string name="calls_people">Участники</string>
 	<string name="calls_people_line">Участники</string>
-	<string name="calls_people_count">Соколова Анна и ещё 7</string>
+	<string name="calls_people_none">Пока никого</string>
+	<string name="calls_people_search">Поиск</string>
+	<string name="calls_people_empty">Нет контактов</string>
 	<string name="calls_add_people">Добавить участников</string>
 	<string name="calls_settings">Настройки</string>
 	<string name="calls_record">Записывать конференцию</string>

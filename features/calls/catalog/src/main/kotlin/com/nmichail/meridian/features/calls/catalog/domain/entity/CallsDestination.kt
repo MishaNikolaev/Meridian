@@ -4,7 +4,7 @@ enum class CallsDestination {
 	List,
 	Start,
 	Plan,
+	People,
 	Find,
 	Meeting,
-	Solo,
 }

@@ -33,6 +33,8 @@ dependencies {
 	implementation(projects.shared.session)
 	implementation(projects.features.calls.signal)
 	implementation(projects.shared.busy)
+	implementation(projects.shared.organization)
+	implementation(projects.features.contacts.list)
 	implementation(projects.features.calls.conference)
 
 	testImplementation(projects.testutils)

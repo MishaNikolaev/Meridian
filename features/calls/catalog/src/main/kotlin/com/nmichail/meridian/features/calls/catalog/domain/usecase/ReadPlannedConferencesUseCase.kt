@@ -7,5 +7,5 @@ import javax.inject.Inject
 class ReadPlannedConferencesUseCase @Inject constructor(
 	private val repository: ConferencesRepository,
 ) {
-	operator fun invoke(userId: String): List<PlannedConference> = repository.readPlanned(userId)
+	suspend operator fun invoke(userId: String): List<PlannedConference> = repository.readPlanned(userId)
 }

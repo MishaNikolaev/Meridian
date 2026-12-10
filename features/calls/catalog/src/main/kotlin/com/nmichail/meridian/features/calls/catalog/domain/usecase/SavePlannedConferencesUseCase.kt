@@ -8,7 +8,7 @@ class SavePlannedConferencesUseCase @Inject constructor(
 	private val repository: ConferencesRepository,
 ) {
 
-	operator fun invoke(userId: String, items: List<PlannedConference>) {
+	suspend operator fun invoke(userId: String, items: List<PlannedConference>) {
 		repository.savePlanned(userId, items)
 	}
 }

@@ -1,24 +1,31 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
-import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
-import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
+import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
+import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
+import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
+import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadFinishedConferencesUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadPlannedConferencesUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.SaveFinishedConferencesUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.SavePlannedConferencesUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
+import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import com.nmichail.meridian.testutils.TestCoroutineExtension
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -44,8 +51,33 @@ class CallsViewModelTest {
 	private val saveFinishedConferencesUseCase: SaveFinishedConferencesUseCase = mock()
 	private val readPlannedConferencesUseCase: ReadPlannedConferencesUseCase = mock()
 	private val savePlannedConferencesUseCase: SavePlannedConferencesUseCase = mock()
-	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val uploadPhotoUseCase: UploadPhotoUseCase = mock()
+	private val loadContactsUseCase: LoadContactsUseCase = mock()
+	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
+	private val matchContactsUseCase: MatchContactsUseCase = mock()
+	private val filterContactsUseCase = FilterContactsUseCase()
+	private val user = Contact(
+		id = "user",
+		name = "user",
+		company = "",
+		title = "",
+		userId = "user",
+		subtitle = "",
+		corporate = true,
+		photo = "",
+		phone = "",
+	)
+	private val person = Contact(
+		id = "person",
+		name = "person",
+		company = "",
+		title = "",
+		userId = "",
+		subtitle = "",
+		corporate = false,
+		photo = "",
+		phone = "",
+	)
 
 	private val records = listOf(
 		CallRecord(
@@ -82,6 +114,13 @@ class CallsViewModelTest {
 		),
 	)
 
+	init {
+		runBlocking {
+			whenever(readPlannedConferencesUseCase(any())).doReturn(emptyList())
+			whenever(savePlannedConferencesUseCase(any(), any())).doReturn(Unit)
+		}
+	}
+
 	private val viewModel = CallsViewModel(
 		loadBusyPeopleUseCase = loadBusyPeopleUseCase,
 		loadCallsUseCase = loadCallsUseCase,
@@ -94,14 +133,18 @@ class CallsViewModelTest {
 		saveFinishedConferencesUseCase = saveFinishedConferencesUseCase,
 		readPlannedConferencesUseCase = readPlannedConferencesUseCase,
 		savePlannedConferencesUseCase = savePlannedConferencesUseCase,
-		loadPhotoUseCase = loadPhotoUseCase,
 		uploadPhotoUseCase = uploadPhotoUseCase,
+		loadContactsUseCase = loadContactsUseCase,
+		readOrganizationMembersUseCase = readOrganizationMembersUseCase,
+		matchContactsUseCase = matchContactsUseCase,
+		filterContactsUseCase = filterContactsUseCase,
 	)
 
 	@Test
 	fun `finished EXPECT conferences`() = runTest {
 		val finished = listOf(
 			FinishedConference(
+				code = "",
 				title = "План",
 				participants = 2,
 				startedAt = 1,
@@ -129,8 +172,8 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 
 		viewModel.applyIntent(CallsIntent.OpenStart)
-		val content = viewModel.state.value as CallsState.Content
 
+		val content = viewModel.state.value as CallsState.Content
 		assertEquals(CallsDestination.Start, content.screen)
 	}
 
@@ -145,8 +188,8 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.OpenStart)
 
 		viewModel.applyIntent(CallsIntent.Back)
-		val content = viewModel.state.value as CallsState.Content
 
+		val content = viewModel.state.value as CallsState.Content
 		assertEquals(CallsDestination.List, content.screen)
 	}
 
@@ -159,8 +202,8 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.OpenFind)
 
 		viewModel.applyIntent(CallsIntent.Back)
-		val content = viewModel.state.value as CallsState.Content
 
+		val content = viewModel.state.value as CallsState.Content
 		assertEquals(CallsDestination.Plan, content.screen)
 	}
 
@@ -179,13 +222,22 @@ class CallsViewModelTest {
 				screen = CallsDestination.List,
 				conferenceCode = null,
 				day = 0,
-				people = null,
+				slot = null,
+				busyPersons = null,
 				finished = emptyList(),
 				planned = emptyList(),
 				conferenceLink = null,
 				conferencePhoto = "",
+				draftTitle = "",
 				lobbyTitle = "",
 				lobbyOrganizer = "",
+				lobbyHost = true,
+				guests = emptyList(),
+				candidates = emptyList(),
+				guestQuery = "",
+				openedTitle = "",
+				destination = CallsDestination.Start,
+				contactList = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -193,39 +245,137 @@ class CallsViewModelTest {
 
 	@Test
 	fun `plan EXPECT list`() = runTest {
-		assertEquals(CallsDestination.List, planned().screen)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+
+		assertEquals(CallsDestination.List, (viewModel.state.value as CallsState.Content).screen)
 	}
 
 	@Test
 	fun `plan EXPECT title`() = runTest {
-		assertEquals("Демо спринта", planned().planned.single().title)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+
+		assertEquals("Демо спринта", (viewModel.state.value as CallsState.Content).planned.single().title)
 	}
 
 	@Test
 	fun `plan EXPECT details`() = runTest {
-		assertEquals("Среда, 8 октября, 16:00", planned().planned.single().details)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+
+		assertEquals("Среда, 8 октября, 16:00", (viewModel.state.value as CallsState.Content).planned.single().details)
 	}
 
 	@Test
 	fun `plan EXPECT save`() = runTest {
-		val content = planned()
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
 
-		verify(savePlannedConferencesUseCase).invoke(eq("self"), eq(content.planned))
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+
+		verify(savePlannedConferencesUseCase).invoke(
+			eq("self"),
+			eq((viewModel.state.value as CallsState.Content).planned),
+		)
 	}
 
 	@Test
 	fun `join EXPECT meeting`() = runTest {
-		assertEquals(CallsDestination.Meeting, lobby().screen)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+		val code = (viewModel.state.value as CallsState.Content).planned.single().code
+
+		viewModel.applyIntent(CallsIntent.OpenLobby(code))
+
+		assertEquals(CallsDestination.Meeting, (viewModel.state.value as CallsState.Content).screen)
 	}
 
 	@Test
 	fun `join EXPECT title`() = runTest {
-		assertEquals("Демо спринта", lobby().lobbyTitle)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+		val code = (viewModel.state.value as CallsState.Content).planned.single().code
+
+		viewModel.applyIntent(CallsIntent.OpenLobby(code))
+
+		assertEquals("Демо спринта", (viewModel.state.value as CallsState.Content).lobbyTitle)
 	}
 
 	@Test
-	fun `join EXPECT organizer`() = runTest {
-		assertEquals("Соколова Анна", lobby().lobbyOrganizer)
+	fun `join EXPECT empty organizer`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+			),
+		)
+		val code = (viewModel.state.value as CallsState.Content).planned.single().code
+
+		viewModel.applyIntent(CallsIntent.OpenLobby(code))
+
+		assertEquals("", (viewModel.state.value as CallsState.Content).lobbyOrganizer)
 	}
 
 	@Test
@@ -243,20 +393,177 @@ class CallsViewModelTest {
 				screen = CallsDestination.List,
 				conferenceCode = null,
 				day = 0,
-				people = null,
+				slot = null,
+				busyPersons = null,
 				finished = emptyList(),
 				planned = emptyList(),
 				conferenceLink = null,
 				conferencePhoto = "",
+				draftTitle = "",
 				lobbyTitle = "",
 				lobbyOrganizer = "",
+				lobbyHost = true,
+				guests = emptyList(),
+				candidates = emptyList(),
+				guestQuery = "",
+				openedTitle = "",
+				destination = CallsDestination.Start,
+				contactList = emptyList(),
 			),
 			viewModel.state.value,
 		)
 	}
 
 	@Test
-	fun `plan and lobby EXPECT same conference link`() = runTest {
+	fun `people EXPECT corporate contact`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadContactsUseCase()).doReturn(listOf(user, person))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user, person))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenStart)
+
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+
+		assertEquals(
+			listOf(ConferencePerson(userId = "user", name = "user", photo = "")),
+			(viewModel.state.value as CallsState.Content).candidates,
+		)
+	}
+
+	@Test
+	fun `pick EXPECT guest`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadContactsUseCase()).doReturn(listOf(user))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenStart)
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+
+		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
+
+		assertEquals(
+			listOf(PlannedGuest(userId = "user", name = "user")),
+			(viewModel.state.value as CallsState.Content).guests,
+		)
+	}
+
+	@Test
+	fun `pick again EXPECT guest removed`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadContactsUseCase()).doReturn(listOf(user))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenStart)
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
+
+		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
+
+		assertEquals(emptyList<PlannedGuest>(), (viewModel.state.value as CallsState.Content).guests)
+	}
+
+	@Test
+	fun `people back EXPECT start`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadContactsUseCase()).doReturn(listOf(user))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenStart)
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+
+		viewModel.applyIntent(CallsIntent.Back)
+
+		assertEquals(CallsDestination.Start, (viewModel.state.value as CallsState.Content).screen)
+	}
+
+	@Test
+	fun `plan EXPECT guests`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadContactsUseCase()).doReturn(listOf(user))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
+		viewModel.applyIntent(CallsIntent.Back)
+
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+
+		assertEquals(
+			listOf(PlannedGuest(userId = "user", name = "user")),
+			(viewModel.state.value as CallsState.Content).planned.single().guests,
+		)
+	}
+
+	@Test
+	fun `pick slot EXPECT plan`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadBusyPeopleUseCase(any())).doReturn(emptyList())
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		viewModel.applyIntent(CallsIntent.OpenFind)
+		viewModel.applyIntent(CallsIntent.PickDay(1))
+
+		viewModel.applyIntent(CallsIntent.PickSlot(1))
+
+		assertEquals(CallsDestination.Plan, (viewModel.state.value as CallsState.Content).screen)
+	}
+
+	@Test
+	fun `pick slot EXPECT slot`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadBusyPeopleUseCase(any())).doReturn(emptyList())
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		viewModel.applyIntent(CallsIntent.OpenFind)
+		viewModel.applyIntent(CallsIntent.PickDay(1))
+
+		viewModel.applyIntent(CallsIntent.PickSlot(1))
+
+		assertEquals(1, (viewModel.state.value as CallsState.Content).slot)
+	}
+
+	@Test
+	fun `find EXPECT added guest`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(loadBusyPeopleUseCase(any())).doReturn(
+			listOf(BusyPerson(userId = "self", name = "self", slots = emptySet())),
+		)
+		whenever(loadContactsUseCase()).doReturn(listOf(user))
+		whenever(readOrganizationMembersUseCase()).doReturn(emptyList())
+		whenever(matchContactsUseCase(any(), any())).doReturn(listOf(user))
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		viewModel.applyIntent(CallsIntent.OpenPeople)
+		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
+		viewModel.applyIntent(CallsIntent.Back)
+
+		viewModel.applyIntent(CallsIntent.OpenFind)
+
+		assertEquals(
+			listOf(
+				BusyPerson(userId = "self", name = "self", slots = emptySet()),
+				BusyPerson(userId = "user", name = "user", slots = emptySet()),
+			),
+			(viewModel.state.value as CallsState.Content).busyPersons,
+		)
+	}
+
+	@Test
+	fun `plan EXPECT same code`() = runTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
@@ -264,32 +571,46 @@ class CallsViewModelTest {
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)
-		val draft = viewModel.state.value as CallsState.Content
-		val link = requireNotNull(draft.conferenceLink)
+		val code = (viewModel.state.value as CallsState.Content).conferenceCode
 
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00"))
-		val saved = (viewModel.state.value as CallsState.Content).planned.single()
-		viewModel.applyIntent(CallsIntent.OpenLobby(saved.code))
-		val lobby = viewModel.state.value as CallsState.Content
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
 
-		assertEquals(draft.conferenceCode, saved.code)
-		assertEquals(link, lobby.conferenceLink)
-		viewModel.applyIntent(CallsIntent.Back)
-		assertEquals(null, (viewModel.state.value as CallsState.Content).conferenceLink)
+		assertEquals(code, (viewModel.state.value as CallsState.Content).planned.single().code)
 	}
 
-	private suspend fun planned(): CallsState.Content {
+	@Test
+	fun `lobby EXPECT same link`() = runTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
+			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "Среда, 8 октября, 16:00"))
-		return viewModel.state.value as CallsState.Content
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		val link = requireNotNull((viewModel.state.value as CallsState.Content).conferenceLink)
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		val code = (viewModel.state.value as CallsState.Content).planned.single().code
+
+		viewModel.applyIntent(CallsIntent.OpenLobby(code))
+
+		assertEquals(link, (viewModel.state.value as CallsState.Content).conferenceLink)
 	}
 
-	private suspend fun lobby(): CallsState.Content {
-		whenever(loadPhotoUseCase("self")).doReturn(PersonPhoto(name = "Соколова Анна", photoId = ""))
-		val code = planned().planned.single().code
+	@Test
+	fun `lobby back EXPECT empty link`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
+			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+		}
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+		viewModel.applyIntent(CallsIntent.OpenPlan)
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		val code = (viewModel.state.value as CallsState.Content).planned.single().code
 		viewModel.applyIntent(CallsIntent.OpenLobby(code))
-		return viewModel.state.value as CallsState.Content
+
+		viewModel.applyIntent(CallsIntent.Back)
+
+		assertEquals(null, (viewModel.state.value as CallsState.Content).conferenceLink)
 	}
 }
