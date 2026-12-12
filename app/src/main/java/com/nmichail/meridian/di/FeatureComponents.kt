@@ -87,7 +87,6 @@ class FeatureComponents @Inject constructor(
 	fun install(core: CoreApi) {
 		this.core = core
 		ChatSessionHolder.install(core)
-		SearchComponentHolder.dependencyProvider = { searchFeatureDependencies(core, searchRouter) }
 		RegistrationComponentHolder.dependencyProvider = { registrationFeatureDependencies(core, registrationRouter) }
 		WorkspaceComponentHolder.dependencyProvider = { workspaceFeatureDependencies(core, workspaceRouter) }
 		SignInComponentHolder.dependencyProvider = { signInFeatureDependencies(core, signInRouter) }
@@ -172,6 +171,8 @@ class FeatureComponents @Inject constructor(
 				contactsRouter,
 			)
 		}
+		val session = checkNotNull(ChatSessionHolder.current())
+		SearchComponentHolder.dependencyProvider = { searchFeatureDependencies(core, session, searchRouter) }
 		UnregisteredAccountComponentHolder.dependencyProvider = {
 			unregisteredAccountFeatureDependencies(
 				core,
@@ -188,6 +189,7 @@ class FeatureComponents @Inject constructor(
 		GroupInfoComponentHolder.clear()
 		PersonComponentHolder.clear()
 		ContactsComponentHolder.clear()
+		SearchComponentHolder.clear()
 		UnregisteredAccountComponentHolder.clear()
 		CallsComponentHolder.clear()
 		PersonalComponentHolder.clear()

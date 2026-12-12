@@ -10,10 +10,18 @@ object SearchComponentHolder : ComponentHolder<SearchFeatureApi, SearchFeatureDe
 		SearchFeatureDependencies,
 		SearchComponent,
 		> { dependencies ->
-		DaggerSearchComponent.factory().create(dependencies.core(), dependencies.router())
+		DaggerSearchComponent.factory().create(
+			dependencies.core(),
+			dependencies.session(),
+			dependencies.router(),
+		)
 	}
 
 	override var dependencyProvider: (() -> SearchFeatureDependencies)? by componentHolderDelegate::dependencyProvider
 
 	override fun get(): SearchFeatureApi = componentHolderDelegate.get()
+
+	fun clear() {
+		componentHolderDelegate.clear()
+	}
 }

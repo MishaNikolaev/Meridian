@@ -15,10 +15,16 @@ dependencies {
 	implementation(libs.bundles.compose)
 
 	implementation(projects.component.ui)
+	implementation(projects.component.photo)
 	api(projects.core.di)
 	implementation(projects.core.presentation)
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
+	implementation(projects.core.validation)
+	implementation(projects.features.contacts.list)
+	implementation(projects.shared.organization)
+	implementation(projects.shared.chat)
+	implementation(projects.shared.dateconverter)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)
