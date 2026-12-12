@@ -22,5 +22,21 @@ sealed interface SearchIntent {
 		val query: String,
 	) : SearchIntent
 
+	data class OpenChat(
+		val chatId: String,
+		val title: String,
+		val corporate: Boolean,
+		val personId: String,
+	) : SearchIntent
+
+	data class OpenPerson(
+		val id: String,
+		val userId: String,
+		val name: String,
+		val phone: String,
+		val photo: String,
+		val corporate: Boolean,
+	) : SearchIntent
+
 	data object NavigateBack : SearchIntent
 }
