@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,34 +35,37 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.search.R
 import com.nmichail.meridian.features.search.presentation.SearchIntent
-import com.nmichail.meridian.features.search.presentation.SearchState
 
 @Composable
 internal fun SearchBar(
-	state: SearchState.Content,
+	query: String,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				top = 8.dp,
+				bottom = 4.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Image(
 			painter = painterResource(UiR.drawable.ic_back),
 			contentDescription = null,
 			modifier = Modifier
-				.size(24.dp)
-				.clip(RoundedCornerShape(12.dp))
+				.size(16.dp)
 				.clickable { onIntent(SearchIntent.NavigateBack) },
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 		)
+
 		SearchField(
-			query = state.query,
+			query = query,
 			onIntent = onIntent,
-			modifier = Modifier
-				.padding(start = 8.dp)
-				.weight(1f),
+			modifier = Modifier.weight(1f),
 		)
 	}
 }
@@ -78,12 +82,13 @@ private fun SearchField(
 		focus.requestFocus()
 		keyboard?.show()
 	}
+
 	BasicTextField(
 		value = query,
 		onValueChange = { onIntent(SearchIntent.ChangeQuery(query = it)) },
 		modifier = modifier.focusRequester(focus),
-		textStyle = MeridianType.bodyDefault.copy(color = palette.textPrimary),
-		cursorBrush = SolidColor(palette.accentPrimary),
+		textStyle = MeridianType.bodyRegular.copy(color = palette.textPrimary),
+		cursorBrush = SolidColor(palette.accentButton),
 		singleLine = true,
 		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
 		keyboardActions = KeyboardActions(
@@ -115,8 +120,12 @@ private fun FieldBox(
 				color = palette.accentButton,
 				shape = RoundedCornerShape(14.dp),
 			)
-			.padding(horizontal = 12.dp, vertical = 10.dp),
+			.padding(
+				horizontal = 16.dp,
+				vertical = 15.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
 		Image(
 			painter = painterResource(UiR.drawable.ic_search),
@@ -124,19 +133,19 @@ private fun FieldBox(
 			modifier = Modifier.size(20.dp),
 			colorFilter = ColorFilter.tint(palette.textSecondary),
 		)
+
 		FieldValue(
 			query = query,
 			inner = inner,
-			modifier = Modifier
-				.padding(horizontal = 8.dp)
-				.weight(1f),
+			modifier = Modifier.weight(1f),
 		)
+
 		if (query.isNotEmpty()) {
 			Image(
 				painter = painterResource(UiR.drawable.ic_close),
 				contentDescription = null,
 				modifier = Modifier
-					.size(18.dp)
+					.size(20.dp)
 					.clickable { onIntent(SearchIntent.ChangeQuery(query = "")) },
 				colorFilter = ColorFilter.tint(palette.textSecondary),
 			)
@@ -154,9 +163,9 @@ private fun FieldValue(
 		if (query.isEmpty()) {
 			Text(
 				text = stringResource(R.string.search_placeholder),
-				style = MeridianType.bodyDefault,
+				style = MeridianType.bodyRegular,
 				color = palette.textTertiary,
-				maxLines = 2,
+				maxLines = 1,
 			)
 		}
 		inner()

@@ -20,6 +20,8 @@ import com.nmichail.meridian.features.chat.R
 
 internal fun String.showsPoll(): Boolean = startsWith("poll\n") || startsWith("vote\n")
 
+internal fun String.voiceName(): Boolean = startsWith("voice-") && endsWith(".m4a")
+
 internal fun String.pollPreview(): String? {
 	if (startsWith("poll\n")) {
 		return removePrefix("poll\n")
@@ -77,7 +79,7 @@ private fun PreviewLine(text: String) {
 	}
 
 	Text(
-		text = text,
+		text = if (text.voiceName()) stringResource(R.string.chat_voice) else text,
 		style = MeridianType.captionDefault,
 		color = palette.textSecondary,
 		maxLines = 1,

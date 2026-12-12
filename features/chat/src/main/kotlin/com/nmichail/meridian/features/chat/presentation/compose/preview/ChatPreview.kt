@@ -49,7 +49,7 @@ internal val previewExternalChats = listOf(
 	Chat(
 		id = "3",
 		type = ChatType.DIRECT,
-		title = "Власов Кирилл",
+		title = "Иванов Кирилл",
 		preview = "Глянь последний фрейм",
 		fileId = "",
 		fileName = "",

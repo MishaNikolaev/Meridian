@@ -1,66 +1,82 @@
 package com.nmichail.meridian.features.search.presentation.compose
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.search.R
+import com.nmichail.meridian.features.search.domain.entity.SearchPerson
 import com.nmichail.meridian.features.search.presentation.SearchIntent
-import com.nmichail.meridian.features.search.presentation.SearchState
-
-private val people = listOf("Кирилл", "Анна", "Игорь", "Дмитрий", "Олег")
 
 @Composable
 internal fun SearchRecent(
-	state: SearchState.Content,
+	recent: List<String>,
+	people: List<SearchPerson>,
 	onIntent: (SearchIntent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	Column(
 		modifier = modifier.verticalScroll(rememberScrollState()),
 	) {
-		if (state.recent.isNotEmpty()) {
+		if (recent.isNotEmpty()) {
 			SectionLabel(stringResource(R.string.search_recent))
-			state.recent.forEach { query ->
+			recent.forEach { query ->
 				RecentRow(
 					query = query,
 					onIntent = onIntent,
 				)
 			}
 		}
-		SectionLabel(stringResource(R.string.search_recent_people))
-		RecentPeople(onIntent = onIntent)
+
+		if (people.isNotEmpty()) {
+			SectionLabel(stringResource(R.string.search_recent_people))
+			RecentPeople(
+				people = people,
+				onIntent = onIntent,
+			)
+		}
 	}
 }
 
 @Composable
-private fun SectionLabel(title: String) {
+internal fun SectionLabel(title: String) {
 	Text(
 		text = title,
-		modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp),
-		style = MeridianType.bodySmall,
+		modifier = Modifier.padding(
+			start = 16.dp,
+			end = 16.dp,
+			top = 8.dp,
+			bottom = 6.dp
+		),
+		style = MeridianType.captionSmall.copy(
+			fontWeight = FontWeight.SemiBold
+		),
 		color = palette.textSecondary,
 	)
 }
@@ -74,8 +90,12 @@ private fun RecentRow(
 		modifier = Modifier
 			.fillMaxWidth()
 			.clickable { onIntent(SearchIntent.OpenRecent(query = query)) }
-			.padding(horizontal = 16.dp, vertical = 10.dp),
+			.padding(
+				horizontal = 16.dp,
+				vertical = 8.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Image(
 			painter = painterResource(R.drawable.ic_history),
@@ -83,19 +103,21 @@ private fun RecentRow(
 			modifier = Modifier.size(20.dp),
 			colorFilter = ColorFilter.tint(palette.textSecondary),
 		)
+
 		Text(
 			text = query,
-			modifier = Modifier
-				.padding(horizontal = 12.dp)
-				.weight(1f),
+			modifier = Modifier.weight(1f),
 			style = MeridianType.bodyDefault,
 			color = palette.textPrimary,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
 		)
+
 		Image(
 			painter = painterResource(UiR.drawable.ic_close),
 			contentDescription = null,
 			modifier = Modifier
-				.size(18.dp)
+				.size(14.dp)
 				.clickable { onIntent(SearchIntent.RemoveRecent(query = query)) },
 			colorFilter = ColorFilter.tint(palette.textSecondary),
 		)
@@ -104,19 +126,26 @@ private fun RecentRow(
 
 @Composable
 private fun RecentPeople(
+	people: List<SearchPerson>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
-	Row(
+	LazyRow(
 		modifier = Modifier
 			.fillMaxWidth()
-			.horizontalScroll(rememberScrollState())
-			.padding(horizontal = 16.dp, vertical = 8.dp),
+			.height(120.dp),
+		contentPadding = PaddingValues(
+			horizontal = 16.dp,
+			vertical = 8.dp
+		),
 		horizontalArrangement = Arrangement.spacedBy(16.dp),
 	) {
-		people.forEach { name ->
+		items(
+			items = people,
+			key = { person -> "${person.id}:${person.userId}" },
+		) { person ->
 			PersonMark(
-				name = name,
-				onClick = { onIntent(SearchIntent.OpenRecent(query = name)) },
+				person = person,
+				onIntent = onIntent,
 			)
 		}
 	}
@@ -124,31 +153,41 @@ private fun RecentPeople(
 
 @Composable
 private fun PersonMark(
-	name: String,
-	onClick: () -> Unit,
+	person: SearchPerson,
+	onIntent: (SearchIntent) -> Unit,
 ) {
 	Column(
 		horizontalAlignment = Alignment.CenterHorizontally,
-		modifier = Modifier.clickable(onClick = onClick),
+		modifier = Modifier
+			.width(104.dp)
+			.clickable {
+				onIntent(
+					SearchIntent.OpenPerson(
+						id = person.id,
+						userId = person.userId,
+						name = person.name,
+						phone = person.phone,
+						photo = person.photo,
+						corporate = person.corporate,
+					),
+				)
+			},
 	) {
-		Box(
-			modifier = Modifier
-				.size(52.dp)
-				.clip(CircleShape)
-				.background(palette.accentPrimarySoft),
-			contentAlignment = Alignment.Center,
-		) {
-			Text(
-				text = searchInitials(name),
-				style = MeridianType.bodyName,
-				color = palette.accentPrimary,
-			)
-		}
+		PhotoFace(
+			name = person.name,
+			userId = person.userId,
+			photoUri = person.photo,
+			size = 48.dp,
+		)
+
 		Text(
-			text = name,
+			text = person.name,
 			modifier = Modifier.padding(top = 6.dp),
-			style = MeridianType.captionSmall,
-			color = palette.textSecondary,
+			style = MeridianType.captionSmall.copy(fontWeight = FontWeight.SemiBold),
+			color = palette.textPrimary,
+			textAlign = TextAlign.Center,
+			maxLines = 2,
+			overflow = TextOverflow.Ellipsis,
 		)
 	}
 }
