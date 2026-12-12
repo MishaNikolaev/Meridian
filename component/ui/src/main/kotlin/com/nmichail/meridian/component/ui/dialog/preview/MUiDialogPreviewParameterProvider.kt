@@ -100,7 +100,7 @@ internal class MUiDialogPreviewParameterProvider : PreviewParameterProvider<MUiD
 						options = emptyList(),
 						selectedOption = 0,
 						fieldLabel = "Название чата",
-						fieldValue = "Власов Кирилл",
+						fieldValue = "Иванов Кирилл",
 					),
 				),
 			)
