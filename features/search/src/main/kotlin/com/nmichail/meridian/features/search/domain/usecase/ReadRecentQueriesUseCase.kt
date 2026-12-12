@@ -1,11 +1,11 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
-import com.nmichail.meridian.features.search.domain.repository.RecentQueryRepository
+import com.nmichail.meridian.features.search.domain.repository.SearchRepository
 import javax.inject.Inject
 
 class ReadRecentQueriesUseCase @Inject constructor(
-	private val repository: RecentQueryRepository,
+	private val repository: SearchRepository,
 ) {
 
-	operator fun invoke(): List<String> = repository.read().queries()
+	operator fun invoke(): List<String> = repository.readSearchQueries()
 }

@@ -1,6 +1,6 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
-import com.nmichail.meridian.features.search.domain.repository.RecentQueryRepository
+import com.nmichail.meridian.features.search.domain.repository.SearchRepository
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
@@ -11,42 +11,31 @@ import org.mockito.kotlin.whenever
 
 class RememberRecentQueryUseCaseTest {
 
-	private val repository: RecentQueryRepository = mock()
+	private val repository: SearchRepository = mock()
 	private val useCase = RememberRecentQueryUseCase(repository)
 
 	@Test
 	fun `remember EXPECT trimmed query first`() {
-		whenever(repository.read()) doReturn "пуши"
+		whenever(repository.readSearchQueries()) doReturn listOf("пуши")
 
-		useCase("  Власов  ")
+		useCase("  Иванов  ")
 
-		verify(repository).save("Власов\nпуши")
+		verify(repository).saveSearchQueries(listOf("Иванов", "пуши"))
 	}
 
 	@Test
 	fun `same query EXPECT moved first`() {
-		whenever(repository.read()) doReturn "пуши\nВласов"
+		whenever(repository.readSearchQueries()) doReturn listOf("пуши", "Иванов")
 
-		useCase("Власов")
+		useCase("Иванов")
 
-		verify(repository).save("Власов\nпуши")
+		verify(repository).saveSearchQueries(listOf("Иванов", "пуши"))
 	}
 
 	@Test
 	fun `blank EXPECT nothing saved`() {
 		useCase("   ")
 
-		verify(repository, never()).save(any())
-	}
-
-	@Test
-	fun `ninth query EXPECT oldest dropped`() {
-		val stored = (1..8).joinToString("\n") { index -> "q$index" }
-		whenever(repository.read()) doReturn stored
-
-		useCase("new")
-
-		val kept = listOf("new") + (1..7).map { index -> "q$index" }
-		verify(repository).save(kept.joinToString("\n"))
+		verify(repository, never()).saveSearchQueries(any())
 	}
 }

@@ -1,18 +1,24 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
-import com.nmichail.meridian.features.search.domain.repository.RecentQueryRepository
+import com.nmichail.meridian.features.search.domain.repository.SearchRepository
 import javax.inject.Inject
 
 class RememberRecentQueryUseCase @Inject constructor(
-	private val repository: RecentQueryRepository,
+	private val repository: SearchRepository,
 ) {
 
+	private companion object {
+
+		const val LIMIT = 8
+	}
+
 	operator fun invoke(query: String) {
-		val trimmed = query.trim()
-		if (trimmed.isEmpty()) {
+		val trim = query.trim()
+		if (trim.isEmpty()) {
 			return
 		}
-		val next = listOf(trimmed) + repository.read().queries().filter { item -> item != trimmed }
-		repository.save(next.take(n = 8).joinToString("\n"))
+
+		val queries = listOf(trim) + repository.readSearchQueries().filter { saved -> saved != trim }
+		repository.saveSearchQueries(queries.take(LIMIT))
 	}
 }
