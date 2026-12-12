@@ -7,30 +7,26 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 
 internal fun highlight(text: String, query: String, color: Color): AnnotatedString {
-	val needle = query.trim()
-	if (needle.isEmpty()) {
+	val query = query.trim()
+	if (query.isEmpty()) {
 		return AnnotatedString(text)
 	}
+
 	val builder = AnnotatedString.Builder()
 	var index = 0
 	while (index < text.length) {
-		val found = text.indexOf(needle, startIndex = index, ignoreCase = true)
+		val found = text.indexOf(query, startIndex = index, ignoreCase = true)
 		if (found < 0) {
 			builder.append(text.substring(index))
 			return builder.toAnnotatedString()
 		}
+
 		builder.append(text.substring(index, found))
 		builder.withStyle(SpanStyle(color = color, fontWeight = FontWeight.SemiBold)) {
-			append(text.substring(found, found + needle.length))
+			append(text.substring(found, found + query.length))
 		}
-		index = found + needle.length
+		index = found + query.length
 	}
+
 	return builder.toAnnotatedString()
 }
-
-internal fun searchInitials(name: String): String = name
-	.split(" ")
-	.filter { part -> part.isNotEmpty() }
-	.take(2)
-	.joinToString(separator = "") { part -> part.take(1) }
-	.uppercase()
