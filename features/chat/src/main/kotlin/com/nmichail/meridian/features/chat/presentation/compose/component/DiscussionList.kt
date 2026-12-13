@@ -148,14 +148,14 @@ private fun DiscussionMark(discussion: ChatDiscussion) {
 	val personId = discussion.personId.orEmpty()
 
 	if (discussion.type == ChatType.DIRECT && personId.isNotEmpty()) {
-		PhotoFace(name = discussion.title, userId = personId, size = 48.dp)
+		PhotoFace(name = discussion.title, photoId = discussion.photoId, size = 48.dp)
 
 		return
 	}
 
 	PhotoFace(
 		name = discussion.title,
-		chatId = discussion.chatId,
+		photoId = discussion.photoId,
 		size = 48.dp,
 		corner = 14.dp,
 		style = MeridianType.bodyName,

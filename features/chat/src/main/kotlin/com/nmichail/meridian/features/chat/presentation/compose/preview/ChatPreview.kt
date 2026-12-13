@@ -24,6 +24,7 @@ internal val previewCorporateChats = listOf(
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	),
 	Chat(
 		id = "2",
@@ -42,6 +43,7 @@ internal val previewCorporateChats = listOf(
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	),
 )
 
@@ -63,6 +65,7 @@ internal val previewExternalChats = listOf(
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	),
 )
 
@@ -79,6 +82,7 @@ internal val previewDiscussions = listOf(
 		corporate = true,
 		type = ChatType.GROUP,
 		personId = null,
+		photoId = "",
 	),
 )
 
