@@ -23,6 +23,7 @@ class LoadCallsUseCaseTest {
 			chatId = "chat-1",
 			title = "Алиса",
 			personId = "peer-1",
+			photoId = "",
 			outgoing = true,
 			chatType = ChatType.DIRECT,
 			phase = CallPhase.ENDED,

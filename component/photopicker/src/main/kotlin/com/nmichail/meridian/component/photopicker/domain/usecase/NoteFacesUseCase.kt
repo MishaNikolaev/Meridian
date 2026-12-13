@@ -6,9 +6,8 @@ import javax.inject.Inject
 class NoteFacesUseCase @Inject constructor(
 	private val repository: FaceRepository,
 ) {
-	suspend operator fun invoke(ids: List<String>) {
-		ids.filter { id -> id.isNotEmpty() }.distinct().forEach { id ->
-			repository.loadPersonFace(id)
+	suspend operator fun invoke(ids: List<String>): Map<String, String> =
+		ids.filter { id -> id.isNotEmpty() }.distinct().associateWith { id ->
+			repository.loadPersonFace(id).photoId
 		}
-	}
 }

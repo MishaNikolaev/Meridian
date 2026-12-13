@@ -84,6 +84,7 @@ class CallsViewModelTest {
 			chatId = "chat-1",
 			title = "Алиса",
 			personId = "peer-1",
+			photoId = "",
 			outgoing = true,
 			chatType = ChatType.DIRECT,
 			phase = CallPhase.ENDED,
@@ -95,6 +96,7 @@ class CallsViewModelTest {
 			chatId = "chat-2",
 			title = "Боб",
 			personId = "peer-2",
+			photoId = "cached-photo",
 			outgoing = false,
 			chatType = ChatType.DIRECT,
 			phase = CallPhase.MISSED,
@@ -106,6 +108,7 @@ class CallsViewModelTest {
 			chatId = "chat-1",
 			title = "Алиса",
 			personId = "peer-1",
+			photoId = "",
 			outgoing = false,
 			chatType = ChatType.DIRECT,
 			phase = CallPhase.ACCEPTED,
@@ -205,6 +208,18 @@ class CallsViewModelTest {
 
 		val content = viewModel.state.value as CallsState.Content
 		assertEquals(CallsDestination.Plan, content.screen)
+	}
+
+	@Test
+	fun `history EXPECT loaded and cached photos`() = runTest {
+		whenever(getUserIdUseCase()) doReturn "self"
+		whenever(loadCallsUseCase()) doReturn records
+		whenever(noteFacesUseCase(listOf("peer-1"))) doReturn mapOf("peer-1" to "loaded-photo")
+
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		val content = viewModel.state.value as CallsState.Content
+		assertEquals(listOf("loaded-photo", "cached-photo", "loaded-photo"), content.calls.map { it.photoId })
 	}
 
 	@Test

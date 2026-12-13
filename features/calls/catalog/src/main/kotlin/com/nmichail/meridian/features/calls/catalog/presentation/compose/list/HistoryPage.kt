@@ -56,7 +56,7 @@ private fun HistoryRow(row: CallRecord) {
 	) {
 		PhotoFace(
 			name = name,
-			photoId = "",
+			photoId = row.photoId,
 			size = 48.dp,
 			style = MeridianType.captionSmall,
 		)
