@@ -117,6 +117,7 @@ private fun GroupSearchBar(query: String, onIntent: (GroupInfoIntent) -> Unit) {
 			),
 			onValueChange = { value -> onIntent(GroupInfoIntent.ChangeSearchQuery(value)) },
 			container = palette.field,
+			stroke = palette.borderDefault,
 			modifier = Modifier.weight(1f),
 		)
 	}
