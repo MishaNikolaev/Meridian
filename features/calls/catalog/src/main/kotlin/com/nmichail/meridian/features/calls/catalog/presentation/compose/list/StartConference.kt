@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +36,7 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.control.MUiSwitch
 import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
@@ -112,6 +115,7 @@ internal fun FormName(value: String, onValue: (String) -> Unit) {
 		Image(
 			painter = painterResource(R.drawable.ic_call_edit),
 			contentDescription = null,
+			colorFilter = conferenceFormIconFilter(),
 			modifier = Modifier.size(22.dp),
 		)
 		Column(modifier = Modifier.weight(1f)) {
@@ -147,6 +151,7 @@ internal fun FormBar(title: String, onBack: () -> Unit) {
 		Image(
 			painter = painterResource(UiR.drawable.ic_back),
 			contentDescription = stringResource(R.string.calls_back),
+			colorFilter = conferenceFormIconFilter(),
 			modifier = Modifier
 				.size(16.dp)
 				.clickable(onClick = onBack),
@@ -179,12 +184,14 @@ internal fun FormLine(icon: Int, caption: String, value: String, modifier: Modif
 		Image(
 			painter = painterResource(icon),
 			contentDescription = null,
+			colorFilter = conferenceFormIconFilter(),
 			modifier = Modifier.size(22.dp),
 		)
 		FormLineText(caption, value)
 		Image(
 			painter = painterResource(UiR.drawable.ic_chevron_right),
 			contentDescription = null,
+			colorFilter = conferenceFormIconFilter(),
 			modifier = Modifier.size(24.dp),
 		)
 	}
@@ -249,3 +256,7 @@ internal fun FormButton(label: String, onClick: () -> Unit, inset: Boolean = tru
 		textAlign = androidx.compose.ui.text.style.TextAlign.Center,
 	)
 }
+
+@Composable
+internal fun conferenceFormIconFilter(): ColorFilter? =
+	if (SelectedTheme.isDarkTheme()) ColorFilter.tint(Color.White) else null
