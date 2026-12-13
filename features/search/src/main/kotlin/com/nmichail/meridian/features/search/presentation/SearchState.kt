@@ -29,6 +29,7 @@ sealed interface SearchState {
 		val chats: List<SearchChat>,
 		val messages: List<SearchMessage>,
 		val files: List<SearchFile>,
+		val photoId: Map<String, String>,
 	) : SearchState
 
 	data class Error(

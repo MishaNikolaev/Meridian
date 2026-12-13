@@ -14,6 +14,7 @@ class FilterSearchFilesUseCaseTest {
 		lastMessage = "макбук",
 		sentAt = null,
 		personId = "anna",
+		photoId = "",
 		corporate = true,
 		direct = true,
 		fileName = "макбук.pdf",

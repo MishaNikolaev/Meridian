@@ -4,6 +4,8 @@ sealed interface SearchIntent {
 
 	data object Load : SearchIntent
 
+	data class LoadPhoto(val userId: String) : SearchIntent
+
 	data class ChangeQuery(
 		val query: String,
 	) : SearchIntent

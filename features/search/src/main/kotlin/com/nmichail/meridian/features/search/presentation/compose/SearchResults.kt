@@ -14,6 +14,8 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -31,33 +33,34 @@ import com.nmichail.meridian.features.search.domain.entity.SearchFile
 import com.nmichail.meridian.features.search.domain.entity.SearchMessage
 import com.nmichail.meridian.features.search.domain.entity.SearchPerson
 import com.nmichail.meridian.features.search.presentation.SearchIntent
+import com.nmichail.meridian.features.search.presentation.SearchState
 
 @Composable
 internal fun SearchResults(
-	query: String,
-	people: List<SearchPerson>,
-	chats: List<SearchChat>,
-	messages: List<SearchMessage>,
-	files: List<SearchFile>,
+	state: SearchState.Content,
 	onIntent: (SearchIntent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
-	val empty = listOf<List<*>>(people, chats, messages, files).all { items -> items.isEmpty() }
+	val empty = listOf(state.people, state.chats, state.messages, state.files).all { items -> items.isEmpty() }
 	if (empty) {
 		SearchEmpty(modifier = modifier.fillMaxSize())
 		return
 	}
+	val chatPhotoId = remember(state.searchChats) {
+		state.searchChats.associate { chat -> chat.id to chat.photoId }
+	}
 	LazyColumn(modifier = modifier.fillMaxSize()) {
-		people(people, query, onIntent)
-		chats(chats, query, onIntent)
-		messages(messages, query, onIntent)
-		files(files, query, onIntent)
+		people(state.people, state.query, state.photoId, onIntent)
+		chats(state.chats, state.query, state.photoId, onIntent)
+		messages(state.messages, state.query, state.photoId, chatPhotoId, onIntent)
+		files(state.files, state.query, state.photoId, chatPhotoId, onIntent)
 	}
 }
 
 private fun LazyListScope.people(
 	people: List<SearchPerson>,
 	query: String,
+	photoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	if (people.isEmpty()) {
@@ -75,8 +78,10 @@ private fun LazyListScope.people(
 			query = query,
 			time = "",
 			userId = person.userId,
-			chatId = "",
+			person = true,
 			photo = person.photo,
+			photoId = photoId[person.userId].orEmpty(),
+			onIntent = onIntent,
 			direct = true,
 			corporate = person.corporate,
 			onClick = {
@@ -98,6 +103,7 @@ private fun LazyListScope.people(
 private fun LazyListScope.chats(
 	chats: List<SearchChat>,
 	query: String,
+	photoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	if (chats.isEmpty()) {
@@ -115,8 +121,10 @@ private fun LazyListScope.chats(
 			query = query,
 			time = chat.sentAt.orEmpty(),
 			userId = chat.personId,
-			chatId = chat.id,
+			person = false,
 			photo = "",
+			photoId = chat.photoId.ifEmpty { photoId[chat.personId].orEmpty() },
+			onIntent = onIntent,
 			direct = chat.direct,
 			corporate = chat.corporate,
 			onClick = {
@@ -136,6 +144,8 @@ private fun LazyListScope.chats(
 private fun LazyListScope.messages(
 	messages: List<SearchMessage>,
 	query: String,
+	photoId: Map<String, String>,
+	chatPhotoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	if (messages.isEmpty()) {
@@ -153,8 +163,10 @@ private fun LazyListScope.messages(
 			query = query,
 			time = message.sentAt.orEmpty(),
 			userId = message.personId,
-			chatId = message.chatId,
+			person = false,
 			photo = "",
+			photoId = chatPhotoId[message.chatId].orEmpty().ifEmpty { photoId[message.personId].orEmpty() },
+			onIntent = onIntent,
 			direct = message.direct,
 			corporate = message.corporate,
 			onClick = {
@@ -174,6 +186,8 @@ private fun LazyListScope.messages(
 private fun LazyListScope.files(
 	files: List<SearchFile>,
 	query: String,
+	photoId: Map<String, String>,
+	chatPhotoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	if (files.isEmpty()) {
@@ -191,8 +205,10 @@ private fun LazyListScope.files(
 			query = query,
 			time = file.sentAt.orEmpty(),
 			userId = file.personId,
-			chatId = file.chatId,
+			person = false,
 			photo = "",
+			photoId = chatPhotoId[file.chatId].orEmpty().ifEmpty { photoId[file.personId].orEmpty() },
+			onIntent = onIntent,
 			direct = file.direct,
 			corporate = file.corporate,
 			onClick = {
@@ -218,10 +234,12 @@ private fun HitRow(
 	query: String,
 	time: String,
 	userId: String,
-	chatId: String,
+	person: Boolean,
 	photo: String,
+	photoId: String,
 	direct: Boolean,
 	corporate: Boolean,
+	onIntent: (SearchIntent) -> Unit,
 	onClick: () -> Unit,
 ) {
 	Row(
@@ -235,12 +253,13 @@ private fun HitRow(
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		HitMark(
-			title = title,
-			userId = userId,
-			chatId = chatId,
-			photo = photo,
-			direct = direct,
+		SearchAvatar(
+			name = title,
+			photoId = photoId,
+			photoUri = photo,
+			userId = if (direct) userId else "",
+			onIntent = onIntent,
+			group = !direct && !person,
 		)
 
 		Column(
@@ -253,7 +272,7 @@ private fun HitRow(
 				time = time,
 				direct = direct,
 				corporate = corporate,
-				person = chatId.isEmpty(),
+				person = person,
 			)
 
 			if (note.isNotEmpty()) {
@@ -315,27 +334,25 @@ private fun HitTitle(
 }
 
 @Composable
-private fun HitMark(
-	title: String,
+internal fun SearchAvatar(
+	name: String,
+	photoId: String,
+	photoUri: String,
 	userId: String,
-	chatId: String,
-	photo: String,
-	direct: Boolean,
+	onIntent: (SearchIntent) -> Unit,
+	group: Boolean = false,
 ) {
-	if (direct || chatId.isEmpty()) {
-		PhotoFace(
-			name = title,
-			photoId = "",
-			photoUri = photo,
-			size = 48.dp,
-		)
-		return
+	if (userId.isNotEmpty() && photoId.isEmpty() && photoUri.isEmpty()) {
+		LaunchedEffect(userId) {
+			onIntent(SearchIntent.LoadPhoto(userId = userId))
+		}
 	}
 
 	PhotoFace(
-		name = title,
-		photoId = "",
+		name = name,
+		photoId = photoId,
+		photoUri = photoUri,
 		size = 48.dp,
-		corner = 14.dp,
+		corner = if (group) 14.dp else 24.dp,
 	)
 }

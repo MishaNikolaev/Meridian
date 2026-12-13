@@ -14,6 +14,7 @@ class FilterSearchMessagesUseCaseTest {
 		lastMessage = "макет",
 		sentAt = null,
 		personId = "anna",
+		photoId = "",
 		corporate = true,
 		direct = true,
 		fileName = "файл",

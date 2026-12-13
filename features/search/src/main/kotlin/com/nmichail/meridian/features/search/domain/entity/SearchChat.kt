@@ -6,6 +6,7 @@ data class SearchChat(
 	val lastMessage: String,
 	val sentAt: String?,
 	val personId: String,
+	val photoId: String,
 	val corporate: Boolean,
 	val direct: Boolean,
 	val fileName: String,
