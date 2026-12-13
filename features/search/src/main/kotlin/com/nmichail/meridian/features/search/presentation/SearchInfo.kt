@@ -36,6 +36,7 @@ internal fun Chat.toSearchChat(
 		lastMessage = preview,
 		sentAt = sentAt.format(dateConverter, context),
 		personId = personId,
+		photoId = photoId,
 		corporate = corporate,
 		direct = type == ChatType.DIRECT,
 		fileName = fileName,

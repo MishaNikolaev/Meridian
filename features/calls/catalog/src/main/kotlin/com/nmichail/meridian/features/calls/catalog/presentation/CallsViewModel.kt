@@ -13,6 +13,7 @@ import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
 import com.nmichail.meridian.shared.calls.domain.entity.passed
@@ -29,6 +30,7 @@ import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIn
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.time.LocalTime
 import java.util.UUID
@@ -131,7 +133,7 @@ class CallsViewModel @Inject constructor(
 					)
 				}
 			}
-			noteFacesUseCase(calls.map { call -> call.personId })
+			loadCallPhotos(calls)
 		} catch { error ->
 			if (state.value is CallsState.Content) {
 				errorDelegate.processNonBlockingError(error)
@@ -139,6 +141,28 @@ class CallsViewModel @Inject constructor(
 			}
 			setState(CallsState.Error(message = error.userMessage()))
 		}
+	}
+
+	private suspend fun loadCallPhotos(calls: List<CallRecord>) {
+		val personId = calls.mapNotNull { call ->
+			call.personId.takeIf { it.isNotEmpty() && call.chatType == ChatType.DIRECT && call.photoId.isEmpty() }
+		}.distinct()
+
+		if (personId.isEmpty()) {
+			return
+		}
+
+		val photoId = noteFacesUseCase(personId)
+		val current = state.value as? CallsState.Content ?: return
+		val updated = current.calls.map { call ->
+			val photoId = photoId[call.personId].orEmpty()
+			if (call.chatType == ChatType.DIRECT && call.photoId.isEmpty() && photoId.isNotEmpty()) {
+				call.copy(photoId = photoId)
+			} else {
+				call
+			}
+		}
+		setState(current.copy(calls = updated))
 	}
 
 	private fun handlePage(next: CallPage) {

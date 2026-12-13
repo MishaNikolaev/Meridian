@@ -145,8 +145,9 @@ private fun FieldBox(
 				painter = painterResource(UiR.drawable.ic_close),
 				contentDescription = null,
 				modifier = Modifier
-					.size(20.dp)
-					.clickable { onIntent(SearchIntent.ChangeQuery(query = "")) },
+					.size(16.dp)
+					.clickable { onIntent(SearchIntent.ChangeQuery(query = "")) }
+					.padding(2.dp),
 				colorFilter = ColorFilter.tint(palette.textSecondary),
 			)
 		}

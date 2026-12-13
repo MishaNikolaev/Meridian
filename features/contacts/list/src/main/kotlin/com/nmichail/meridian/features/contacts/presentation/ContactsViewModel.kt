@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.contacts.presentation
 
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.contacts.domain.entity.Contact
@@ -15,6 +16,7 @@ import javax.inject.Inject
 
 class ContactsViewModel @Inject constructor(
 	private val loadContactsUseCase: LoadContactsUseCase,
+	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
 	private val matchContactsUseCase: MatchContactsUseCase,
 	private val filterContactsUseCase: FilterContactsUseCase,
@@ -29,6 +31,7 @@ class ContactsViewModel @Inject constructor(
 	override fun applyIntent(intent: ContactsIntent) {
 		when (intent) {
 			is ContactsIntent.Load        -> handleLoad()
+			is ContactsIntent.LoadPhoto   -> handleLoadPhoto(intent.userId)
 			is ContactsIntent.ChangeQuery -> handleChangeQuery(intent.query)
 			is ContactsIntent.OpenChat    -> handleOpenChat(intent.contact)
 			is ContactsIntent.OpenPerson  -> handleOpenPerson(intent.contact)
@@ -56,6 +59,7 @@ class ContactsViewModel @Inject constructor(
 					contacts = contacts,
 					corporate = found.filter { contact -> contact.corporate },
 					external = found.filter { contact -> !contact.corporate },
+					photoId = emptyMap(),
 				),
 			)
 		} catch { error ->
@@ -63,13 +67,32 @@ class ContactsViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleLoadPhoto(userId: String) {
+		val current = state.value as? ContactsState.Content ?: return
+		if (userId in current.photoId) {
+			return
+		}
+
+		setState(current.copy(photoId = current.photoId + (userId to "")))
+		launchTry {
+			handlePhotoResult(userId, loadPhotoUseCase(userId)?.photoId)
+		} catch {
+			handlePhotoResult(userId, null)
+		}
+	}
+
+	private fun handlePhotoResult(userId: String, photoId: String?) {
+		val current = state.value as? ContactsState.Content ?: return
+		val photos = if (photoId == null) current.photoId - userId else current.photoId + (userId to photoId)
+		setState(current.copy(photoId = photos))
+	}
+
 	private fun handleChangeQuery(value: String) {
 		val current = state.value as? ContactsState.Content ?: return
 		val found = filterContactsUseCase(current.contacts, value)
 		setState(
-			ContactsState.Content(
+			current.copy(
 				query = value,
-				contacts = current.contacts,
 				corporate = found.filter { contact -> contact.corporate },
 				external = found.filter { contact -> !contact.corporate },
 			),

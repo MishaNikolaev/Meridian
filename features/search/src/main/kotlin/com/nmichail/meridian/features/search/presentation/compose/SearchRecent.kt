@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
@@ -38,6 +37,7 @@ import com.nmichail.meridian.features.search.presentation.SearchIntent
 internal fun SearchRecent(
 	recent: List<String>,
 	people: List<SearchPerson>,
+	photoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
@@ -58,6 +58,7 @@ internal fun SearchRecent(
 			SectionLabel(stringResource(R.string.search_recent_people))
 			RecentPeople(
 				people = people,
+				photoId = photoId,
 				onIntent = onIntent,
 			)
 		}
@@ -118,7 +119,8 @@ private fun RecentRow(
 			contentDescription = null,
 			modifier = Modifier
 				.size(14.dp)
-				.clickable { onIntent(SearchIntent.RemoveRecent(query = query)) },
+				.clickable { onIntent(SearchIntent.RemoveRecent(query = query)) }
+				.padding(1.dp),
 			colorFilter = ColorFilter.tint(palette.textSecondary),
 		)
 	}
@@ -127,6 +129,7 @@ private fun RecentRow(
 @Composable
 private fun RecentPeople(
 	people: List<SearchPerson>,
+	photoId: Map<String, String>,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	LazyRow(
@@ -145,6 +148,7 @@ private fun RecentPeople(
 		) { person ->
 			PersonMark(
 				person = person,
+				photoId = photoId[person.userId].orEmpty(),
 				onIntent = onIntent,
 			)
 		}
@@ -154,6 +158,7 @@ private fun RecentPeople(
 @Composable
 private fun PersonMark(
 	person: SearchPerson,
+	photoId: String,
 	onIntent: (SearchIntent) -> Unit,
 ) {
 	Column(
@@ -173,11 +178,12 @@ private fun PersonMark(
 				)
 			},
 	) {
-		PhotoFace(
+		SearchAvatar(
 			name = person.name,
-			photoId = "",
+			photoId = photoId,
 			photoUri = person.photo,
-			size = 48.dp,
+			userId = person.userId,
+			onIntent = onIntent,
 		)
 
 		Text(

@@ -9,6 +9,7 @@ internal fun CallHistoryItemDto.toRecord(chat: Chat, userId: String): CallRecord
 	chatId = chatId,
 	title = chat.title,
 	personId = chat.personId.orEmpty(),
+	photoId = chat.photoId,
 	outgoing = initiatorUserId == userId,
 	chatType = chat.type,
 	phase = state.toCallPhase(),

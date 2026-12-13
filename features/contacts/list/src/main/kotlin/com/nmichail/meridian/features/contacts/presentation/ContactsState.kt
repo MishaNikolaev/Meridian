@@ -13,6 +13,7 @@ sealed interface ContactsState {
 		val contacts: List<Contact>,
 		val corporate: List<Contact>,
 		val external: List<Contact>,
+		val photoId: Map<String, String>,
 	) : ContactsState
 
 	data class Error(

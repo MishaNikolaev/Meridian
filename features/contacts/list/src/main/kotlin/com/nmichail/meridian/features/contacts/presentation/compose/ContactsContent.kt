@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,7 @@ internal fun ContactsContent(
 		query = state.query,
 		corporate = state.corporate,
 		external = state.external,
+		photoId = state.photoId,
 		onIntent = onIntent,
 		modifier = modifier,
 	)
@@ -80,6 +82,7 @@ private fun ContactsList(
 	query: String,
 	corporate: List<Contact>,
 	external: List<Contact>,
+	photoId: Map<String, String>,
 	onIntent: (ContactsIntent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
@@ -119,7 +122,17 @@ private fun ContactsList(
 			}
 
 			items(corporate, key = { contact -> contact.id }) { contact ->
-				ContactRow(contact = contact, onIntent = onIntent)
+				if (contact.userId.isNotEmpty() && contact.photo.isEmpty()) {
+					LaunchedEffect(contact.userId) {
+						onIntent(ContactsIntent.LoadPhoto(userId = contact.userId))
+					}
+				}
+
+				ContactRow(
+					contact = contact,
+					photoId = photoId[contact.userId].orEmpty(),
+					onIntent = onIntent,
+				)
 			}
 		}
 		if (external.isNotEmpty()) {
@@ -128,7 +141,7 @@ private fun ContactsList(
 			}
 
 			items(external, key = { contact -> contact.id }) { contact ->
-				ContactRow(contact = contact, onIntent = onIntent)
+				ContactRow(contact = contact, photoId = "", onIntent = onIntent)
 			}
 		}
 	}
@@ -155,6 +168,7 @@ private fun ContactSection(title: String) {
 @Composable
 private fun ContactRow(
 	contact: Contact,
+	photoId: String,
 	onIntent: (ContactsIntent) -> Unit,
 ) {
 	Row(
@@ -170,7 +184,7 @@ private fun ContactRow(
 	) {
 		PhotoFace(
 			name = contact.name,
-			photoId = "",
+			photoId = photoId,
 			photoUri = contact.photo,
 			size = 48.dp,
 		)

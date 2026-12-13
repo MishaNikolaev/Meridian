@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.search.presentation
 
 import android.content.Context
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
@@ -29,6 +30,7 @@ class SearchViewModel @Inject constructor(
 	private val forgetRecentQueryUseCase: ForgetRecentQueryUseCase,
 	private val readChatsUseCase: ReadChatsUseCase,
 	private val loadChatsUseCase: LoadChatsUseCase,
+	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val loadContactsUseCase: LoadContactsUseCase,
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
 	private val matchContactsUseCase: MatchContactsUseCase,
@@ -47,6 +49,7 @@ class SearchViewModel @Inject constructor(
 	override fun applyIntent(intent: SearchIntent) {
 		when (intent) {
 			is SearchIntent.Load          -> handleLoad()
+			is SearchIntent.LoadPhoto     -> handleLoadPhoto(intent.userId)
 			is SearchIntent.ChangeQuery   -> handleChangeQuery(intent.query)
 			is SearchIntent.ChangeSection -> handleChangeSection(intent.section)
 			is SearchIntent.Submit        -> handleSubmit()
@@ -92,9 +95,33 @@ class SearchViewModel @Inject constructor(
 					chats = result.chats,
 					messages = result.messages,
 					files = result.files,
+					photoId = searchChats.filter { chat ->
+						chat.direct && chat.personId.isNotEmpty() && chat.photoId.isNotEmpty()
+					}.associate { chat -> chat.personId to chat.photoId },
 				),
 			)
 		} catch ::handleLoadFailure
+	}
+
+	private fun handleLoadPhoto(userId: String) {
+		val current = state.value as? SearchState.Content ?: return
+		if (userId in current.photoId) {
+			return
+		}
+
+		setState(current.copy(photoId = current.photoId + (userId to "")))
+
+		launchTry {
+			handlePhotoResult(userId, loadPhotoUseCase(userId)?.photoId)
+		} catch {
+			handlePhotoResult(userId, null)
+		}
+	}
+
+	private fun handlePhotoResult(userId: String, photoId: String?) {
+		val current = state.value as? SearchState.Content ?: return
+		val photos = if (photoId == null) current.photoId - userId else current.photoId + (userId to photoId)
+		setState(current.copy(photoId = photos))
 	}
 
 	private fun handleLoadFailure(error: Exception) {

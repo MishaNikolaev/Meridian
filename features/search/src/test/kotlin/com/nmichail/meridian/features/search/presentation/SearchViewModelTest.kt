@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.search.presentation
 
 import android.content.Context
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
@@ -40,6 +42,7 @@ class SearchViewModelTest {
 	private val forgetRecentQueryUseCase: ForgetRecentQueryUseCase = mock()
 	private val readChatsUseCase: ReadChatsUseCase = mock()
 	private val loadChatsUseCase: LoadChatsUseCase = mock()
+	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val loadContactsUseCase: LoadContactsUseCase = mock()
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
 	private val context: Context = mock()
@@ -64,6 +67,9 @@ class SearchViewModelTest {
 		discussionSentAt = null,
 		photoId = "",
 	)
+	private val group = direct.copy(id = "group", type = ChatType.GROUP, title = "Команда", personId = null, photoId = "group-photo")
+	private val personPhoto = PersonPhoto(name = "Анна", photoId = "person-photo")
+	private val personPhotoId = mapOf("anna" to personPhoto.photoId)
 	private val person = SearchPerson(
 		id = "anna",
 		userId = "anna",
@@ -79,6 +85,7 @@ class SearchViewModelTest {
 		forgetRecentQueryUseCase = forgetRecentQueryUseCase,
 		readChatsUseCase = readChatsUseCase,
 		loadChatsUseCase = loadChatsUseCase,
+		loadPhotoUseCase = loadPhotoUseCase,
 		loadContactsUseCase = loadContactsUseCase,
 		readOrganizationMembersUseCase = readOrganizationMembersUseCase,
 		matchContactsUseCase = MatchContactsUseCase(),
@@ -113,6 +120,7 @@ class SearchViewModelTest {
 				chats = emptyList(),
 				messages = emptyList(),
 				files = emptyList(),
+				photoId = emptyMap(),
 			),
 			viewModel.state.value,
 		)
@@ -145,6 +153,35 @@ class SearchViewModelTest {
 	}
 
 	@Test
+	fun `query EXPECT group photo in chat result`() = runTest {
+		whenever(loadChatsUseCase.invoke()) doReturn listOf(group)
+		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
+		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
+		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(SearchIntent.Load)
+
+		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Команда"))
+
+		val content = viewModel.state.value as SearchState.Content
+		assertEquals(group.photoId, content.chats.single().photoId)
+	}
+
+	@Test
+	fun `load person photo EXPECT photo in state`() = runTest {
+		whenever(loadChatsUseCase.invoke()) doReturn listOf(direct)
+		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
+		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
+		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
+		whenever(loadPhotoUseCase.invoke(person.userId)) doReturn personPhoto
+		viewModel.applyIntent(SearchIntent.Load)
+
+		viewModel.applyIntent(SearchIntent.LoadPhoto(userId = person.userId))
+
+		val content = viewModel.state.value as SearchState.Content
+		assertEquals(personPhotoId, content.photoId)
+	}
+
+	@Test
 	fun `query EXPECT chat`() = runTest {
 		whenever(loadChatsUseCase.invoke()) doReturn emptyList()
 		whenever(readChatsUseCase.invoke()) doReturn listOf(direct)
@@ -163,6 +200,7 @@ class SearchViewModelTest {
 					lastMessage = "макет",
 					sentAt = "",
 					personId = "anna",
+					photoId = "",
 					corporate = true,
 					direct = true,
 					fileName = "",
@@ -241,6 +279,7 @@ class SearchViewModelTest {
 				chats = emptyList(),
 				messages = emptyList(),
 				files = emptyList(),
+				photoId = emptyMap(),
 			),
 			viewModel.state.value,
 		)
@@ -284,6 +323,7 @@ class SearchViewModelTest {
 				chats = emptyList(),
 				messages = emptyList(),
 				files = emptyList(),
+				photoId = emptyMap(),
 			),
 			viewModel.state.value,
 		)

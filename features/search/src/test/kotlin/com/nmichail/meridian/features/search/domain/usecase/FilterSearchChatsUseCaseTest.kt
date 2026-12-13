@@ -23,6 +23,7 @@ class FilterSearchChatsUseCaseTest {
 		lastMessage = "",
 		sentAt = null,
 		personId = "anna",
+		photoId = "",
 		corporate = true,
 		direct = true,
 		fileName = "",

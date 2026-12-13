@@ -132,16 +132,13 @@ private fun SearchBody(
 		state.query.isBlank() -> SearchRecent(
 			recent = state.recent,
 			people = state.people,
+			photoId = state.photoId,
 			onIntent = onIntent,
 			modifier = modifier,
 		)
 
 		else -> SearchResults(
-			query = state.query,
-			people = state.people,
-			chats = state.chats,
-			messages = state.messages,
-			files = state.files,
+			state = state,
 			onIntent = onIntent,
 			modifier = modifier,
 		)
