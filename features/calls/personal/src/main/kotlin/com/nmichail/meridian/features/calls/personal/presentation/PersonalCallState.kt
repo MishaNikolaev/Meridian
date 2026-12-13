@@ -26,6 +26,7 @@ sealed interface PersonalCallState {
 		val video: Boolean,
 		val invited: Boolean,
 		val connection: CallConnection?,
+		val photoId: String,
 	) : PersonalCallState
 
 	data class Error(val message: Int) : PersonalCallState

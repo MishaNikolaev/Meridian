@@ -35,7 +35,6 @@ import com.nmichail.meridian.shared.calls.domain.entity.RingStage
 fun RingCall(
 	state: PersonalCallState.Content,
 	name: String,
-	userId: String,
 	onStage: (CallPhase) -> Unit,
 	onIntent: (PersonalCallIntent) -> Unit,
 ) {
@@ -69,7 +68,7 @@ fun RingCall(
 				modifier = Modifier.padding(top = 28.dp),
 			)
 			if (!showVideo) {
-				CallFace(name = name, userId = userId, pulse = stage != RingStage.LIVE)
+				CallFace(name = name, photoId = state.photoId, pulse = stage != RingStage.LIVE)
 				Text(
 					text = name,
 					style = MeridianType.titleCard,
@@ -139,7 +138,7 @@ private fun RingPicture(
 }
 
 @Composable
-private fun CallFace(name: String, userId: String, pulse: Boolean) {
+private fun CallFace(name: String, photoId: String, pulse: Boolean) {
 	Box(
 		modifier = Modifier
 			.padding(top = 28.dp)
@@ -151,7 +150,7 @@ private fun CallFace(name: String, userId: String, pulse: Boolean) {
 		}
 		PhotoFace(
 			name = name,
-			photoId = "",
+			photoId = photoId,
 			size = 140.dp,
 			style = MeridianType.titleCard,
 		)

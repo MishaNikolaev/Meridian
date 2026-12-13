@@ -6,6 +6,8 @@ import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatUseCase
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
 import com.nmichail.meridian.features.calls.ring.OutgoingRing
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallIceUseCase
@@ -56,6 +58,8 @@ class PersonalCallViewModelTest {
 	private val startCallUseCase: StartCallUseCase = mock()
 
 	private val router: CallsRouter = mock()
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
+	private val noteFacesUseCase: NoteFacesUseCase = mock()
 
 	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = PersonalCallViewModel(
@@ -65,7 +69,9 @@ class PersonalCallViewModelTest {
 		startCallUseCase = startCallUseCase,
 		updateCallUseCase = mock<UpdateCallUseCase>(),
 		loadCallIceUseCase = mock<LoadCallIceUseCase>(),
-		noteFacesUseCase = mock<NoteFacesUseCase>(),
+		noteFacesUseCase = noteFacesUseCase,
+		readChatPhotoUseCase = readChatPhotoUseCase,
+		readChatUseCase = mock<ReadChatUseCase>(),
 		outgoingRing = mock<OutgoingRing>(),
 		callBinding = mock<CallBinding>(),
 		router = router,
@@ -92,9 +98,49 @@ class PersonalCallViewModelTest {
 				video = true,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
+	}
+
+	@Test
+	fun `load group call photo EXPECT cached group photo`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(startCallUseCase.invoke("chat-1", CallMedia.VIDEO)) doReturn placed
+		whenever(readChatPhotoUseCase.invoke("chat-1")) doReturn "group-photo"
+		viewModel.applyIntent(open)
+
+		viewModel.applyIntent(PersonalCallIntent.LoadFace(personId = ""))
+
+		val current = viewModel.state.value as PersonalCallState.Content
+		assertEquals("group-photo", current.photoId)
+	}
+
+	@Test
+	fun `load personal video call photo EXPECT person photo`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(startCallUseCase.invoke("chat-1", CallMedia.VIDEO)) doReturn placed
+		whenever(noteFacesUseCase.invoke(listOf("peer"))) doReturn mapOf("peer" to "person-photo")
+		viewModel.applyIntent(open)
+
+		viewModel.applyIntent(PersonalCallIntent.LoadFace(personId = "peer"))
+
+		val current = viewModel.state.value as PersonalCallState.Content
+		assertEquals("person-photo", current.photoId)
+	}
+
+	@Test
+	fun `load personal audio call photo EXPECT person photo`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(startCallUseCase.invoke("chat-1", CallMedia.AUDIO)) doReturn placed
+		whenever(noteFacesUseCase.invoke(listOf("peer"))) doReturn mapOf("peer" to "person-photo")
+		viewModel.applyIntent(open.copy(video = false))
+
+		viewModel.applyIntent(PersonalCallIntent.LoadFace(personId = "peer"))
+
+		val current = viewModel.state.value as PersonalCallState.Content
+		assertEquals("person-photo", current.photoId)
 	}
 
 	@Test
@@ -123,6 +169,7 @@ class PersonalCallViewModelTest {
 				video = true,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
@@ -149,6 +196,7 @@ class PersonalCallViewModelTest {
 				video = true,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)
@@ -190,6 +238,7 @@ class PersonalCallViewModelTest {
 				video = true,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 			viewModel.state.value,
 		)

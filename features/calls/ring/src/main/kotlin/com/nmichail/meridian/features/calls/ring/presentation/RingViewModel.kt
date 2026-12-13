@@ -8,6 +8,7 @@ import com.nmichail.meridian.features.calls.ring.RingRouter
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
@@ -78,7 +79,11 @@ class RingViewModel @Inject constructor(
 
 		launchTry {
 			val chat = readChatUseCase(chatId)
-			val personId = chat.personId?.takeIf(String::isNotEmpty) ?: actorUserId
+			val personId = if (chat.type == ChatType.DIRECT) {
+				chat.personId.orEmpty().ifEmpty { actorUserId }
+			} else {
+				""
+			}
 			val title = chat.title
 
 			setState(

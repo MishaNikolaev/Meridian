@@ -108,7 +108,7 @@ private fun CallMedia(
 	onIntent: (PersonalCallIntent) -> Unit,
 	onStage: (CallPhase) -> Unit,
 ) {
-	LaunchedEffect(personId) {
+	LaunchedEffect(state.chatId, personId) {
 		onIntent(PersonalCallIntent.LoadFace(personId))
 	}
 
@@ -131,7 +131,6 @@ private fun CallMedia(
 	RingCall(
 		state = state,
 		name = title.ifBlank { stringResource(R.string.calls_incoming) },
-		userId = personId,
 		onStage = onStage,
 		onIntent = onIntent,
 	)
