@@ -423,20 +423,28 @@ class GroupInfoViewModel @Inject constructor(
 			owner = false,
 			photoId = "",
 		)
-		if (current.chatId.isEmpty()) {
-			setState(current.copy(mates = current.mates + member))
+		val remaining = current.candidates.filter { candidate -> candidate.userId != userId }
 
+		setState(current.copy(mates = current.mates + member, candidates = remaining))
+
+		if (current.chatId.isEmpty()) {
 			return
 		}
 
 		launchTry {
 			addChatMemberUseCase(current.chatId, userId)
-
-			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
-
-			setState(currentState.copy(mates = currentState.mates + member))
 			saveMemberPhotos(listOf(userId))
-		} catch ::handleFailure
+		} catch { error ->
+			val failed = state.value as? GroupInfoState.Content ?: return@catch
+
+			setState(
+				failed.copy(
+					mates = failed.mates.filter { mate -> mate.userId != userId },
+					candidates = (listOf(person) + failed.candidates).distinctBy(OrganizationMember::userId),
+				),
+			)
+			handleFailure(error)
+		}
 	}
 
 	private fun handleChangeLogin(login: String) {
