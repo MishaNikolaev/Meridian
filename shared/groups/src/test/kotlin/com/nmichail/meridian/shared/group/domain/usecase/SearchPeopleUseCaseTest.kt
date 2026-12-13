@@ -22,6 +22,7 @@ class SearchPeopleUseCaseTest {
 			username = "volkov",
 			displayName = "Волков Сергей",
 			role = "",
+			photoId = "",
 		),
 	)
 
