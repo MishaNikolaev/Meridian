@@ -1,38 +1,113 @@
-name: Build
+name: Android
 
 on:
-  push:
   pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
+  quality:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Detekt
+            task: detekt
+            artifact: reports-detekt
+            reports: '**/build/reports/detekt/'
+          - name: Android lint
+            task: ':app:lintDebug'
+            artifact: reports-lint
+            reports: 'app/build/reports/lint-results-debug.*'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - run: ./gradlew --console=plain ${{ matrix.task }}
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.reports }}
+
+  unit-tests:
+    name: Unit tests (${{ matrix.os }}, ${{ matrix.variant }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+        variant: [debug]
+        include:
+          - os: ubuntu-24.04
+            variant: release
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - name: Run debug and JVM tests
+        if: runner.os != 'Windows' && matrix.variant == 'debug'
+        run: ./gradlew --console=plain --continue test -x testReleaseUnitTest
+      - name: Run debug and JVM tests on Windows
+        if: runner.os == 'Windows'
+        run: .\gradlew.bat --console=plain --continue test -x testReleaseUnitTest
+      - name: Run release unit tests
+        if: matrix.variant == 'release'
+        run: ./gradlew --console=plain --continue testReleaseUnitTest
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: reports-unit-tests-${{ matrix.os }}-${{ matrix.variant }}
+          path: '**/build/test-results/**/TEST-*.xml'
+
   build:
-    runs-on: ubuntu-latest
+    name: Build (${{ matrix.variant }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: debug
+            task: ':app:assembleDebug'
+          - variant: release
+            task: ':app:assembleRelease'
     steps:
       - uses: actions/checkout@v6
-
-      - uses: actions/setup-java@v5
         with:
-          distribution: temurin
-          java-version: 17
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - run: ./gradlew --console=plain ${{ matrix.task }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meridian-${{ matrix.variant }}
+          path: app/build/outputs/apk/${{ matrix.variant }}/*.apk
+          if-no-files-found: error
 
-      - uses: android-actions/setup-android@v4
-
-      - uses: gradle/actions/setup-gradle@v6
-
-      - run: ./gradlew assembleDebug
-
-  test:
-    runs-on: ubuntu-latest
+  repository-check:
+    name: repository-check
+    if: always()
+    needs: [quality, unit-tests, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
-
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - uses: android-actions/setup-android@v4
-
-      - uses: gradle/actions/setup-gradle@v6
-
-      - run: ./gradlew testDebugUnitTest test
+      - name: Require every check to succeed
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$JOB_RESULTS"
+          jq -e 'all(.[]; .result == "success")' <<< "$JOB_RESULTS"
