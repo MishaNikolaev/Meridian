@@ -1,9 +1,7 @@
 package com.nmichail.meridian
 
 import android.app.Application
-import androidx.appcompat.app.AppCompatDelegate
 import coil3.SingletonImageLoader
-import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.loadTheme
 import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.di.AppComponent
@@ -28,13 +26,6 @@ class MeridianApplication : Application() {
 		component.inject(this)
 		SingletonImageLoader.setSafe { component.imageLoader() }
 		loadTheme(this)
-		AppCompatDelegate.setDefaultNightMode(
-			when (SelectedTheme.getAppTheme()) {
-				true -> AppCompatDelegate.MODE_NIGHT_YES
-				false -> AppCompatDelegate.MODE_NIGHT_NO
-				null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-			},
-		)
 		featureComponents.install(component)
 		openSignedInSession()
 		check(networkConfig.baseUrl.isNotBlank())
