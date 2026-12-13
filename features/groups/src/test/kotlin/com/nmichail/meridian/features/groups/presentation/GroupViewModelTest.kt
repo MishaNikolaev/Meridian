@@ -16,6 +16,8 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
 import com.nmichail.meridian.shared.chat.domain.usecase.CreateChatUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.FindPersonUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.UpdateChatUseCase
 import java.io.IOException
@@ -36,6 +38,8 @@ class GroupViewModelTest {
 	private val createChatUseCase: CreateChatUseCase = mock()
 	private val updateChatUseCase: UpdateChatUseCase = mock()
 	private val uploadPhotoUseCase: UploadPhotoUseCase = mock()
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
+	private val saveChatPhotoUseCase: SaveChatPhotoUseCase = mock()
 	private val validateUsernameUseCase: ValidateUsernameUseCase = mock()
 	private val validateDisplayNameUseCase: ValidateDisplayNameUseCase = mock()
 	private val router: GroupRouter = mock()
@@ -44,6 +48,8 @@ class GroupViewModelTest {
 		createChatUseCase,
 		updateChatUseCase,
 		uploadPhotoUseCase,
+		readChatPhotoUseCase,
+		saveChatPhotoUseCase,
 		validateUsernameUseCase,
 		validateDisplayNameUseCase,
 		mock<ErrorDelegate>(),
@@ -62,12 +68,14 @@ class GroupViewModelTest {
 		username = "chief",
 		displayName = "Волков Сергей Андреевич",
 		role = "",
+		photoId = "",
 	)
 	private val member = ChatPerson(
 		userId = "2f288e3d-c526-4f8d-b4bf-28c4779fd60a",
 		username = "member",
 		displayName = "Новикова Анна Павловна",
 		role = "",
+		photoId = "",
 	)
 	private val created = CreatedChat(
 		id = "chat",
@@ -329,15 +337,17 @@ class GroupViewModelTest {
 
 		assertEquals(
 			GroupState.Error(
-				title = DisplayNameValidationItem(),
-				description = "",
-				login = login,
-				adding = false,
-				members = emptyList(),
-				photo = "",
-				editing = false,
-				chatId = "",
-				uploading = false,
+				content = GroupState.Content(
+					title = DisplayNameValidationItem(),
+					description = "",
+					login = login,
+					adding = false,
+					members = emptyList(),
+					photo = "",
+					editing = false,
+					chatId = "",
+					uploading = false,
+				),
 				message = R.string.error_no_connection,
 			),
 			viewModel.state.value,
@@ -476,15 +486,17 @@ class GroupViewModelTest {
 
 		assertEquals(
 			GroupState.Error(
-				title = title,
-				description = "",
-				login = UsernameValidationItem(),
-				adding = false,
-				members = emptyList(),
-				photo = "",
-				editing = false,
-				chatId = "",
-				uploading = false,
+				content = GroupState.Content(
+					title = title,
+					description = "",
+					login = UsernameValidationItem(),
+					adding = false,
+					members = emptyList(),
+					photo = "",
+					editing = false,
+					chatId = "",
+					uploading = false,
+				),
 				message = R.string.error_no_connection,
 			),
 			viewModel.state.value,
@@ -532,6 +544,7 @@ class GroupViewModelTest {
 
 	@Test
 	fun `open EXPECT filled form`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("chat")) doReturn ""
 		whenever(validateDisplayNameUseCase.invoke("Платформа")) doReturn title
 
 		viewModel.applyIntent(
