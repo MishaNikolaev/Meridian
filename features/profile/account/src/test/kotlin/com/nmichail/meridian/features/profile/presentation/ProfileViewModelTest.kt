@@ -1,7 +1,7 @@
 package com.nmichail.meridian.features.profile.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.InstallPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.KeepPersonPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
@@ -29,7 +29,7 @@ import org.mockito.kotlin.whenever
 class ProfileViewModelTest {
 	private val loadProfileUseCase: LoadProfileUseCase = mock()
 	private val installPhotoUseCase: InstallPhotoUseCase = mock()
-	private val keepPersonPhotoUseCase: KeepPersonPhotoUseCase = mock()
+	private val savePersonPhotoUseCase: SavePersonPhotoUseCase = mock()
 	private val saveStatusUseCase: SaveStatusUseCase = mock()
 	private val logoutUseCase: LogoutUseCase = mock()
 	private val router: ProfileRouter = mock()
@@ -37,7 +37,7 @@ class ProfileViewModelTest {
 	private val viewModel = ProfileViewModel(
 		loadProfileUseCase = loadProfileUseCase,
 		installPhotoUseCase = installPhotoUseCase,
-		keepPersonPhotoUseCase = keepPersonPhotoUseCase,
+		savePersonPhotoUseCase = savePersonPhotoUseCase,
 		saveStatusUseCase = saveStatusUseCase,
 		logoutUseCase = logoutUseCase,
 		errorDelegate = errorDelegate,
