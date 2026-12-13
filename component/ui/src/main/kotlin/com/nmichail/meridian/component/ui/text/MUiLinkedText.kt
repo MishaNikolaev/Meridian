@@ -27,10 +27,16 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withLink
 import androidx.core.text.getSpans
 import com.nmichail.meridian.component.ui.emoji.withSystemEmoji
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
+import com.nmichail.meridian.core.validation.link.findWebLinks
+import com.nmichail.meridian.core.validation.link.webLinkLabel
+
+private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.ftc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
+private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
 
 @Composable
 fun MUiLinkedText(
@@ -50,7 +56,7 @@ fun MUiLinkedText(
 	var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
 	val clipboard = LocalClipboardManager.current
-	val currentOnLinkClick by rememberUpdatedState(onLinkClick)
+	val currentOnLinkClick = rememberUpdatedState(onLinkClick)
 	val currentOnLinkLongClick by rememberUpdatedState(onLinkLongClick)
 
 	val linkStyles = TextLinkStyles(
@@ -62,7 +68,7 @@ fun MUiLinkedText(
 		linkText = linkText,
 		linkStyles = linkStyles,
 		mentionColor = mentionColor,
-		onLinkClick = currentOnLinkClick,
+		onLinkClick = { address -> currentOnLinkClick.value(address) },
 	)
 
 	Text(
@@ -99,55 +105,60 @@ private fun rememberLinkedString(
 	if (linkText != null) {
 		linkedPhrase(text, linkText, linkStyles, onLinkClick)
 	} else {
-		linkedEmails(text, linkStyles, mentionColor, onLinkClick)
+		linkedText(text, linkStyles, mentionColor, onLinkClick)
 	}
 }
 
-private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.ftc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
-private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
+private data class TextLink(
+	val address: String,
+	val range: IntRange,
+	val label: String
+)
 
-private fun linkedEmails(
+private fun linkedText(
 	text: String,
 	linkStyles: TextLinkStyles,
 	mentionColor: Color?,
 	onLinkClick: (String) -> Unit,
-): AnnotatedString = AnnotatedString.Builder(withSystemEmoji(text)).apply {
-	conferenceLink.findAll(text).forEach { match ->
-		addLink(
-			clickable = LinkAnnotation.Clickable(
-				tag = match.value,
-				styles = linkStyles,
-				linkInteractionListener = { onLinkClick(match.value) },
-			),
-			start = match.range.first,
-			end = match.range.last + 1,
-		)
-	}
-	val spannable = SpannableString(text).apply { Linkify.addLinks(this, Linkify.EMAIL_ADDRESSES) }
-
-	spannable.getSpans<URLSpan>().forEach { span ->
-		val address = span.url.removePrefix("mailto:")
-
-		addLink(
-			clickable = LinkAnnotation.Clickable(
-				tag = address,
-				styles = linkStyles,
-				linkInteractionListener = { onLinkClick(address) },
-			),
-			start = spannable.getSpanStart(span),
-			end = spannable.getSpanEnd(span),
-		)
-	}
-	if (mentionColor != null) {
-		mentionPattern.findAll(text).forEach { match ->
-			addStyle(
-				style = SpanStyle(color = mentionColor),
-				start = match.range.first,
-				end = match.range.last + 1,
-			)
+): AnnotatedString = AnnotatedString.Builder().apply {
+	var offset = 0
+	for (link in textLinks(text)) {
+		if (link.range.first < offset) {
+			continue
 		}
+		append(plainText(text.substring(offset, link.range.first), mentionColor))
+		withLink(LinkAnnotation.Clickable(link.address, linkStyles, { onLinkClick(link.address) })) {
+			append(withSystemEmoji(link.label))
+		}
+		offset = link.range.last + 1
 	}
+
+	append(plainText(text.substring(offset), mentionColor))
 }.toAnnotatedString()
+
+private fun textLinks(text: String): List<TextLink> {
+	val web = findWebLinks(text).map { link -> TextLink(link.url, link.range, webLinkLabel(link.url)) }
+	val conferences = conferenceLink.findAll(text).map { match ->
+		TextLink(match.value, match.range, webLinkLabel(match.value))
+	}
+
+	val spannable = SpannableString(text).apply { Linkify.addLinks(this, Linkify.EMAIL_ADDRESSES) }
+	val emails = spannable.getSpans<URLSpan>().asSequence().map { span ->
+		val range = spannable.getSpanStart(span) until spannable.getSpanEnd(span)
+		TextLink(span.url.removePrefix("mailto:"), range, text.substring(range))
+	}
+
+	return (web + conferences + emails).sortedBy { link -> link.range.first }.toList()
+}
+
+private fun plainText(text: String, mentionColor: Color?): AnnotatedString =
+	AnnotatedString.Builder(withSystemEmoji(text)).apply {
+		if (mentionColor != null) {
+			mentionPattern.findAll(text).forEach { match ->
+				addStyle(SpanStyle(color = mentionColor), match.range.first, match.range.last + 1)
+			}
+		}
+	}.toAnnotatedString()
 
 private fun linkedPhrase(
 	text: String,
