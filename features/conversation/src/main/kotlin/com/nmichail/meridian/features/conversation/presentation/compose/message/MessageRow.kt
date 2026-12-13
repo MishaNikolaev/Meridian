@@ -72,6 +72,7 @@ internal fun MessageRow(
 	onReactions: (() -> Unit)?,
 	onQuote: (String, String) -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
+	focused: Boolean = false,
 ) {
 	if (line.service) {
 		ServiceNote(text = line.text)
@@ -89,6 +90,7 @@ internal fun MessageRow(
 	}
 
 	MUiSwipeReply(
+		modifier = if (focused) Modifier.background(palette.accentPrimarySoft) else Modifier,
 		enabled = !line.deleted,
 		onReply = {
 			onIntent(

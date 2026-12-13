@@ -20,8 +20,8 @@ import coil3.compose.AsyncImage
 import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.conversation.presentation.file.mediaType
-import com.nmichail.meridian.features.conversation.presentation.file.storedBytes
+import com.nmichail.meridian.shared.chat.presentation.mediaType
+import com.nmichail.meridian.shared.chat.presentation.savedBytes
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
 @Composable
@@ -67,7 +67,7 @@ private fun String.fileNote(): String {
 	val kind = mediaType().substringAfter('/', "").uppercase().let { raw ->
 		if (raw == "JPEG") "JPG" else raw.substringBefore('+')
 	}
-	val size = storedBytes().byteLabel()
+	val size = savedBytes().byteLabel()
 	return if (size.isEmpty()) kind else "$size $kind"
 }
 

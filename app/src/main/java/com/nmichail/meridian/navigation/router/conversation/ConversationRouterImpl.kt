@@ -74,6 +74,10 @@ class ConversationRouterImpl @Inject constructor(
 		)
 	}
 
+	override fun openWebLink(url: String) {
+		router.openLink(url)
+	}
+
 	override fun navigateToConference(code: String, title: String, photoId: String) {
 		router.navigateTo(getConferenceScreen(code, title, photoId))
 	}

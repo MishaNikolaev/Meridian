@@ -1,6 +1,6 @@
 package com.nmichail.meridian.features.conversation.presentation
 
-private const val FILE_LIMIT = 20 * 1024 * 1024
+internal const val FILE_LIMIT = 20 * 1024 * 1024
 
 data class DraftFile(
 	val name: String,

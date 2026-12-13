@@ -28,16 +28,18 @@ interface ConversationRouter {
 
 	fun navigateToCall(chatId: String, title: String, personId: String, video: Boolean)
 
+	fun openWebLink(url: String)
+
 	fun navigateToConference(code: String, title: String, photoId: String)
 }
 
 internal fun conferenceCode(url: String): String? {
 	val link = "meridian.ftc.ru/c/"
-	val start = url.indexOf(link, ignoreCase = true)
-	if (start < 0) {
+	val address = url.replaceFirst(Regex("^https?://", RegexOption.IGNORE_CASE), "")
+	if (!address.startsWith(link, ignoreCase = true)) {
 		return null
 	}
-	val code = url.substring(start + link.length).substringBefore('/').substringBefore('?')
+	val code = address.substring(link.length).substringBefore('/').substringBefore('?').substringBefore('#')
 	return code.takeIf { it.isNotEmpty() }
 }
 

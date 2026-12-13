@@ -22,13 +22,12 @@ internal fun SpokenText(
 	}
 
 	val mark = bubbleMark(mine)
-	val link = if (mine || !SelectedTheme.isDarkTheme()) mark else Color.White
 
 	MUiLinkedText(
 		text = text,
 		style = style,
 		textColor = color,
-		linkColor = link,
+		linkColor = mark,
 		mentionColor = mark,
 		onLinkClick = onLink,
 	)

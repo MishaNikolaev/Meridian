@@ -2,6 +2,7 @@ package com.nmichail.meridian.features.conversation.presentation.compose.attach
 
 import android.content.ContentUris
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -127,7 +128,12 @@ private fun Context.frame(uri: Uri): ImageBitmap? = runCatching {
 		)
 	}
 
-	bitmap?.asImageBitmap()
+	val safe = if (bitmap != null && bitmap.config == Bitmap.Config.HARDWARE) {
+		bitmap.copy(Bitmap.Config.ARGB_8888, false)
+	} else {
+		bitmap
+	}
+	safe?.asImageBitmap()
 }.getOrNull()
 
 @Composable

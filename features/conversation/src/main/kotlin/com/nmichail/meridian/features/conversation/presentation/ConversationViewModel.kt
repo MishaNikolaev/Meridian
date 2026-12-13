@@ -15,8 +15,9 @@ import com.nmichail.meridian.core.validation.mention.ApplyMentionUseCase
 import com.nmichail.meridian.core.validation.mention.EveryoneMentionUseCase
 import com.nmichail.meridian.core.validation.mention.MatchMentionUseCase
 import com.nmichail.meridian.core.validation.mention.MentionQueryUseCase
-import com.nmichail.meridian.features.conversation.presentation.file.markedFile
-import com.nmichail.meridian.features.conversation.presentation.file.mediaType
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.markedFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.features.conversation.presentation.compose.component.days
 import com.nmichail.meridian.features.conversation.presentation.compose.message.faceIds
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.note
@@ -337,7 +338,7 @@ class ConversationViewModel @Inject constructor(
 	private fun handleOpenFile(fileId: String, fileName: String, fileType: String) {
 		val current = state.value as? ConversationState.Content
 		val kind = fileType.mediaType()
-		val picture = kind.startsWith("image/") || kind.startsWith("video/")
+		val picture = !fileType.asFile() && (kind.startsWith("image/") || kind.startsWith("video/"))
 
 		if (current != null && picture) {
 			setState(current.copy(photo = fileId))
@@ -347,8 +348,12 @@ class ConversationViewModel @Inject constructor(
 	}
 
 	private fun handleOpenLink(url: String) {
-		val code = conferenceCode(url) ?: return
-		router.navigateToConference(code, conferenceTitle(url), conferenceQuery(url, "photo"))
+		val code = conferenceCode(url)
+		if (code != null) {
+			router.navigateToConference(code, conferenceTitle(url), conferenceQuery(url, "photo"))
+		} else if (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)) {
+			router.openWebLink(url)
+		}
 	}
 
 	private fun handleStartCall() {
@@ -482,7 +487,8 @@ class ConversationViewModel @Inject constructor(
 		files.forEachIndexed { index, file ->
 			val photoId = uploadPhotoUseCase(file.bytes, file.type)
 			val caption = if (index == 0) text.ifEmpty { file.name } else file.name
-			val fileType = if (file.document) file.type.markedFile(file.bytes.size) else file.type
+			val sentAsFile = file.document || file.type.startsWith("video/")
+			val fileType = if (sentAsFile) file.type.markedFile(file.bytes.size) else file.type
 
 			sendMessageUseCase(
 				chatId,

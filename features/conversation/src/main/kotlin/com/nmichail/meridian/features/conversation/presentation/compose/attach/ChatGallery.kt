@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.nmichail.meridian.component.photo.MediaItem
 import com.nmichail.meridian.component.photo.MediaPager
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 
 @Composable
 internal fun ChatGallery(
@@ -27,9 +29,13 @@ private fun ChatLine.mediaItem(): MediaItem? {
 		return null
 	}
 
+	if (fileType.asFile()) {
+		return null
+	}
+
 	return when {
-		fileType.startsWith("image/") -> MediaItem(id = fileId, name = fileName, type = fileType, video = false)
-		fileType.startsWith("video/") -> MediaItem(id = fileId, name = fileName, type = fileType, video = true)
+		fileType.mediaType().startsWith("image/") -> MediaItem(id = fileId, name = fileName, type = fileType, video = false)
+		fileType.mediaType().startsWith("video/") -> MediaItem(id = fileId, name = fileName, type = fileType, video = true)
 		else -> null
 	}
 }

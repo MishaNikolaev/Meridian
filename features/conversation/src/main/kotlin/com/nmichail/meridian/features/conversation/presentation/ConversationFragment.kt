@@ -20,8 +20,9 @@ fun getConversationScreen(
 	corporate: Boolean,
 	messageId: String? = null,
 	personId: String = "",
+	focusedMessageId: String? = null,
 ): FullScreen = object : FullScreen(
-	key = listOfNotNull("conversation", chatId, messageId).joinToString("-"),
+	key = listOfNotNull("conversation", chatId, messageId, focusedMessageId).joinToString("-"),
 	fragmentClass = ConversationFragment::class.java,
 ) {
 	override fun createFragment(factory: FragmentFactory): Fragment = ConversationFragment().apply {
@@ -31,6 +32,7 @@ fun getConversationScreen(
 			putBoolean("corporate", corporate)
 			putString("messageId", messageId)
 			putString("personId", personId)
+			putString("focusedMessageId", focusedMessageId)
 		}
 	}
 }
@@ -52,6 +54,7 @@ class ConversationFragment : FullScreenFragment() {
 						corporate = arguments.getBoolean("corporate"),
 						rootId = arguments.getString("messageId"),
 						personId = arguments.getString("personId").orEmpty(),
+						focusedMessageId = arguments.getString("focusedMessageId"),
 						state = viewModel.state,
 						event = viewModel.event,
 						onIntent = viewModel::applyIntent,

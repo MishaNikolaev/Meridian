@@ -61,6 +61,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ColumnScope.DiscussionColumn(
 	state: ConversationState.Content,
+	focusedMessageId: String?,
 	onReactions: (String) -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
@@ -91,6 +92,7 @@ internal fun ColumnScope.DiscussionColumn(
 		root = root,
 		title = state.title,
 		comments = comments,
+		focusedMessageId = focusedMessageId,
 		selectedIds = selectedIds,
 		reactions = state.reactions,
 		reactionViewers = state.reactionViewers,
@@ -183,6 +185,7 @@ private fun CommentList(
 	root: ChatLine?,
 	title: String,
 	comments: List<ChatLine>,
+	focusedMessageId: String?,
 	selectedIds: Set<String>,
 	reactions: Map<String, Set<String>>,
 	reactionViewers: Map<String, List<ChatReaction>>,
@@ -198,9 +201,7 @@ private fun CommentList(
 	val you = stringResource(R.string.conversation_you)
 	val greeting = stringResource(R.string.conversation_greeting)
 	val messages = comments.filter { line -> line.vote == null }
-	val newest = messages.lastOrNull()
-	val tail = messages.lastIndex + if (root != null) 2 else 0
-	FollowComments(listState = listState, newest = newest, target = tail)
+	FollowComments(listState, messages, root, focusedMessageId)
 
 	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 		LazyColumn(
@@ -225,6 +226,7 @@ private fun CommentList(
 					line = line,
 					continued = false,
 					selected = line.id in selectedIds,
+					focused = line.id == focusedMessageId,
 					reactions = reactions[line.id].orEmpty(),
 					viewers = reactionViewers[line.id].orEmpty(),
 					corporate = corporate,

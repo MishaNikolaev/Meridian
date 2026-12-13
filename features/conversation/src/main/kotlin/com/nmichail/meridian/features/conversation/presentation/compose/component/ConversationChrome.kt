@@ -93,8 +93,6 @@ internal fun ConversationBar(
 				size = 22,
 				onClick = if (bot) null else ({ onIntent(ConversationIntent.StartCall) }),
 			)
-
-			BarIcon(R.drawable.ic_more, size = 18, onClick = null)
 		}
 
 		if (!pinned.isNullOrBlank()) {
