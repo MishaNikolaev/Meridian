@@ -325,7 +325,7 @@ private fun HitMark(
 	if (direct || chatId.isEmpty()) {
 		PhotoFace(
 			name = title,
-			userId = userId,
+			photoId = "",
 			photoUri = photo,
 			size = 48.dp,
 		)
@@ -334,7 +334,7 @@ private fun HitMark(
 
 	PhotoFace(
 		name = title,
-		chatId = chatId,
+		photoId = "",
 		size = 48.dp,
 		corner = 14.dp,
 	)
