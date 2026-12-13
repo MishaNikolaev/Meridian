@@ -7,5 +7,8 @@ sealed interface GroupInfoEvent {
 		val bytes: ByteArray,
 	) : GroupInfoEvent
 
-	data class Link(val link: String) : GroupInfoEvent
+	data class VoiceReady(
+		val fileId: String,
+		val bytes: ByteArray
+	) : GroupInfoEvent
 }

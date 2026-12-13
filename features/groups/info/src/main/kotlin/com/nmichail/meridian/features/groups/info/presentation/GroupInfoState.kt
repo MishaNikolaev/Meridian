@@ -1,17 +1,23 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
+import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
 
 sealed interface GroupInfoState {
 	data object Initial : GroupInfoState
 
-	data object Loading : GroupInfoState
+	data class Loading(
+		val content: Content,
+	) : GroupInfoState
 
 	data class Content(
+		val chatId: String,
 		val title: String,
 		val description: String,
 		val mates: List<GroupMate>,
+		val canEdit: Boolean,
+		val photo: String,
 		val menu: String?,
 		val more: Boolean,
 		val expanded: Boolean,
@@ -20,35 +26,22 @@ sealed interface GroupInfoState {
 		val refused: Boolean,
 		val failed: Boolean,
 		val denied: Int,
-		val canEdit: Boolean,
 		val candidates: List<OrganizationMember>,
 		val query: String,
 		val media: Boolean,
 		val files: List<GroupFile>,
+		val links: List<GroupLink>,
+		val voices: List<ChatLine>,
 		val tab: GroupTab,
-		val photo: String,
-		val openedMediaId: String? = null,
+		val searchQuery: String?,
+		val searchResults: List<ChatLine>,
+		val searchLoading: Boolean,
+		val searchError: Int?,
+		val openedMediaId: String?,
 	) : GroupInfoState
 
 	data class Error(
+		val content: Content,
 		val message: Int,
 	) : GroupInfoState
 }
-
-data class GroupFile(
-	val id: String,
-	val name: String,
-	val type: String,
-)
-
-fun GroupFile.tab(): GroupTab = when {
-	type.startsWith("image/") || type.startsWith("video/") -> GroupTab.Media
-	type.startsWith("audio/") -> GroupTab.Voice
-	else -> GroupTab.Files
-}
-
-fun GroupFile.openSaved(): GroupInfoIntent.OpenSaved = GroupInfoIntent.OpenSaved(
-	id = id,
-	name = name,
-	type = type,
-)

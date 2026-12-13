@@ -8,18 +8,19 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCa
 import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.core.validation.link.findWebLinks
+import com.nmichail.meridian.core.validation.search.ContainsSearchValidator
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
 import com.nmichail.meridian.core.validation.username.ValidateUsernameUseCase
 import com.nmichail.meridian.core.validation.username.isValid
 import com.nmichail.meridian.features.groups.info.domain.MatchGroupMembersUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
-import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.FindPersonUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadMessagesUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadCachedMessagesUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.AddChatMemberUseCase
-import com.nmichail.meridian.shared.group.domain.usecase.CreateChatInviteUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.LeaveChatUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.PromoteChatUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.ReadChatProfileUseCase
@@ -27,6 +28,7 @@ import com.nmichail.meridian.shared.group.domain.usecase.RemoveChatMemberUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.SearchPeopleUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.TransferChatUseCase
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 
 class GroupInfoViewModel @Inject constructor(
 	private val readChatProfileUseCase: ReadChatProfileUseCase,
@@ -43,51 +45,90 @@ class GroupInfoViewModel @Inject constructor(
 	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
 	private val searchPeopleUseCase: SearchPeopleUseCase,
-	private val createChatInviteUseCase: CreateChatInviteUseCase,
 	private val loadMessagesUseCase: LoadMessagesUseCase,
+	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase,
 	private val downloadPhotoUseCase: DownloadPhotoUseCase,
 	private val matchGroupMembersUseCase: MatchGroupMembersUseCase,
 	private val router: GroupInfoRouter,
 ) : BaseViewModel<GroupInfoState, GroupInfoIntent, GroupInfoEvent>() {
 
-	private var chatId = ""
-
-	private var roster = emptyList<OrganizationMember>()
-	private var generation = 0
-
 	private var leaving = false
+	private var loadProfileJob: Job? = null
+	private var searchJob: Job? = null
+	private var voicePlaybackJob: Job? = null
 
 	override fun initState(): GroupInfoState = GroupInfoState.Initial
 
 	override fun applyIntent(intent: GroupInfoIntent) {
 		when (intent) {
-			is GroupInfoIntent.Load        -> handleLoad(intent)
-			is GroupInfoIntent.Back        -> handleNavigateBack()
-			is GroupInfoIntent.CancelAdd   -> handleCancelAdd()
-			is GroupInfoIntent.ChangeQuery -> handleQuery(intent.query)
-			is GroupInfoIntent.Pick        -> handlePick(intent.userId)
-			is GroupInfoIntent.Member      -> handleMember(intent.name)
-			is GroupInfoIntent.Profile     -> handleProfile(intent.name, intent.corporate)
-			is GroupInfoIntent.Dismiss     -> handleDismiss()
-			is GroupInfoIntent.MakeAdmin   -> handleAdmin(intent.name)
-			is GroupInfoIntent.Remove      -> handleRemove(intent.name)
-			is GroupInfoIntent.Transfer    -> handleTransfer(intent.name)
-			is GroupInfoIntent.More        -> handleMore()
-			is GroupInfoIntent.Expand      -> handleExpand()
-			is GroupInfoIntent.Edit        -> handleEdit()
-			is GroupInfoIntent.StartAdd    -> handleStartAdd()
-			is GroupInfoIntent.Invite      -> handleInvite()
-			is GroupInfoIntent.ChangeLogin -> handleChangeLogin(intent.login)
-			is GroupInfoIntent.ConfirmAdd  -> handleConfirm()
-			is GroupInfoIntent.Leave       -> handleLeave()
-			is GroupInfoIntent.OpenMedia   -> handleOpenMedia()
-			is GroupInfoIntent.StartCall   -> handleStartCall()
-			is GroupInfoIntent.CloseMedia  -> handleCloseMedia()
-			is GroupInfoIntent.ChooseTab   -> handleTab(intent.tab)
-			is GroupInfoIntent.OpenSaved   -> handleOpenSaved(intent.id, intent.name, intent.type)
-			is GroupInfoIntent.PlaySaved   -> handleDownloadFile(intent.id, intent.name, intent.type)
-			is GroupInfoIntent.Apply       -> handleApply(intent.title, intent.description)
+			is GroupInfoIntent.Load              -> handleLoad(intent)
+			is GroupInfoIntent.Back              -> handleNavigateBack()
+			is GroupInfoIntent.CancelAdd         -> handleCancelAdd()
+			is GroupInfoIntent.ChangeQuery       -> handleQuery(intent.query)
+			is GroupInfoIntent.Pick              -> handlePick(intent.userId)
+			is GroupInfoIntent.Member            -> handleMember(intent.name)
+			is GroupInfoIntent.Profile           -> handleProfile(intent.name, intent.corporate)
+			is GroupInfoIntent.Dismiss           -> handleDismiss()
+			is GroupInfoIntent.MakeAdmin         -> handleAdmin(intent.name)
+			is GroupInfoIntent.Remove            -> handleRemove(intent.name)
+			is GroupInfoIntent.Transfer          -> handleTransfer(intent.name)
+			is GroupInfoIntent.More              -> handleMore()
+			is GroupInfoIntent.Expand            -> handleExpand()
+			is GroupInfoIntent.Edit              -> handleEdit()
+			is GroupInfoIntent.StartAdd          -> handleStartAdd()
+			is GroupInfoIntent.OpenSearch        -> handleOpenSearch()
+			is GroupInfoIntent.ChangeSearchQuery -> handleSearchQuery(intent.query)
+			is GroupInfoIntent.OpenMessage       -> handleOpenMessage(intent.messageId, intent.corporate)
+			is GroupInfoIntent.ChangeLogin       -> handleChangeLogin(intent.login)
+			is GroupInfoIntent.ConfirmAdd        -> handleConfirm()
+			is GroupInfoIntent.Leave             -> handleLeave()
+			is GroupInfoIntent.OpenMedia         -> handleOpenMedia()
+			is GroupInfoIntent.StartCall         -> handleStartCall()
+			is GroupInfoIntent.CloseMedia        -> handleCloseMedia()
+			is GroupInfoIntent.ChooseTab         -> handleTab(intent.tab)
+			is GroupInfoIntent.OpenSaved         -> handleOpenSaved(intent.file)
+			is GroupInfoIntent.PlaySaved         -> handleDownloadFile(intent.file)
+			is GroupInfoIntent.PlayVoice         -> handlePlayVoice(intent.fileId)
+			is GroupInfoIntent.Apply             -> handleApply(intent.title, intent.description)
 		}
+	}
+
+	private fun handleLoadInitial(load: GroupInfoIntent.Load): GroupInfoState.Content {
+		val mates = buildList {
+			add(GroupMate(name = "", self = true, admin = false, userId = "", owner = false, photoId = ""))
+			load.members.forEach { name ->
+				add(GroupMate(name = name, self = false, admin = false, userId = "", owner = false, photoId = ""))
+			}
+		}
+
+		return GroupInfoState.Content(
+			chatId = load.chatId,
+			title = load.title,
+			description = "",
+			mates = mates,
+			canEdit = true,
+			photo = "",
+			menu = null,
+			more = false,
+			expanded = false,
+			adding = false,
+			login = UsernameValidationItem(),
+			refused = false,
+			failed = false,
+			denied = 0,
+			candidates = emptyList(),
+			query = "",
+			media = false,
+			files = emptyList(),
+			links = emptyList(),
+			voices = emptyList(),
+			tab = GroupTab.Media,
+			searchQuery = null,
+			searchResults = emptyList(),
+			searchLoading = false,
+			searchError = null,
+			openedMediaId = null,
+		)
 	}
 
 	private fun handleLoad(load: GroupInfoIntent.Load) {
@@ -95,38 +136,29 @@ class GroupInfoViewModel @Inject constructor(
 			return
 		}
 
-		chatId = load.chatId
-
-		generation += 1
-
-		val ticket = generation
+		val content = handleLoadInitial(load)
 
 		if (load.chatId.isEmpty()) {
-			setState(groupContent(title = load.title, description = "", mates = seeded(load.members), canEdit = true))
+			setState(content)
 			return
 		}
 
-		setState(GroupInfoState.Loading)
-		refresh(ticket = ticket, title = load.title, members = load.members)
+		setState(GroupInfoState.Loading(content = content))
+		handleLoadProfile(content)
 	}
 
-	private fun refresh(ticket: Int, title: String, members: List<String>) {
-		val id = chatId
+	private fun handleLoadProfile(content: GroupInfoState.Content) {
+		loadProfileJob?.cancel()
+		loadProfileJob = launchTry {
+			val profile = readChatProfileUseCase(content.chatId)
 
-		if (id.isEmpty()) {
-			return
-		}
-
-		launchTry {
-			val profile = readChatProfileUseCase(id)
-
-			if (ticket != generation) {
+			if (state.value !is GroupInfoState.Loading) {
 				return@launchTry
 			}
 
-			val matesBefore = (state.value as? GroupInfoState.Content)?.mates ?: seeded(members)
-			val next = if (profile.members.isEmpty() || profile.selfId.isEmpty()) {
-				matesBefore.map { mate ->
+			val previousMembers = content.mates
+			val members = if (profile.members.isEmpty() || profile.selfId.isEmpty()) {
+				previousMembers.map { mate ->
 					val name = if (mate.self && profile.owner.isNotEmpty()) profile.owner else mate.name
 
 					mate.copy(name = name)
@@ -136,46 +168,38 @@ class GroupInfoViewModel @Inject constructor(
 					GroupMate(
 						name = person.displayName.ifBlank { person.username },
 						self = person.userId == profile.selfId,
-						admin = person.role == "ADMIN" || person.role.isEmpty() && matesBefore.any { mate ->
-							mate.userId == person.userId && mate.admin
-						},
+						admin = person.role == "ADMIN",
 						userId = person.userId,
 						owner = person.role == "OWNER",
 						photoId = person.photoId,
 					)
 				}
 			}
-			val me = next.find { mate -> mate.self }
 
 			if (profile.photoId.isNotEmpty()) {
-				saveChatPhotoUseCase(id, profile.photoId)
+				saveChatPhotoUseCase(content.chatId, profile.photoId)
 			}
 
 			setState(
-				groupContent(
-					title = profile.title.ifBlank { title },
+				content.copy(
+					title = profile.title.ifBlank { content.title },
 					description = profile.description,
-					mates = next,
-					canEdit = me != null && (me.self || me.admin),
-					photo = profile.photoId.ifEmpty { readChatPhotoUseCase(id) },
+					mates = members,
+					canEdit = members.any { member -> member.self },
+					photo = profile.photoId.ifEmpty { readChatPhotoUseCase(content.chatId) },
 				),
 			)
 
-			keepPhotos(next)
+			saveMemberPhotos(members.map(GroupMate::userId))
 		} catch { error ->
-			setState(GroupInfoState.Error(message = error.userMessage()))
+			setState(GroupInfoState.Error(content = content, message = error.userMessage()))
 		}
 	}
 
-	private suspend fun keepPhotos(mates: List<GroupMate>) {
-		mates.forEach { mate ->
-			if (mate.userId.isEmpty()) {
-				return@forEach
-			}
-
-			val photo = loadPhotoUseCase(mate.userId)?.photoId.orEmpty()
-
-			savePersonPhotoUseCase(mate.userId, photo)
+	private suspend fun saveMemberPhotos(userIds: List<String>) {
+		userIds.filter(String::isNotEmpty).forEach { userId ->
+			val photoId = loadPhotoUseCase(userId)?.photoId.orEmpty()
+			savePersonPhotoUseCase(userId, photoId)
 		}
 	}
 
@@ -184,7 +208,13 @@ class GroupInfoViewModel @Inject constructor(
 			return
 		}
 
-		setState(GroupInfoState.Error(message = error.userMessage()))
+		val content = when (val current = state.value) {
+			is GroupInfoState.Loading -> current.content
+			is GroupInfoState.Error   -> current.content
+			else                      -> return
+		}
+
+		setState(GroupInfoState.Error(content = content, message = error.userMessage()))
 	}
 
 	private fun handleDismiss() {
@@ -207,6 +237,12 @@ class GroupInfoViewModel @Inject constructor(
 
 	private fun handleNavigateBack() {
 		val current = state.value as? GroupInfoState.Content
+
+		if (current?.searchQuery != null) {
+			searchJob?.cancel()
+			setState(current.copy(searchQuery = null, searchResults = emptyList(), searchLoading = false, searchError = null))
+			return
+		}
 
 		if (current != null && current.openedMediaId != null) {
 			setState(current.copy(openedMediaId = null))
@@ -240,29 +276,52 @@ class GroupInfoViewModel @Inject constructor(
 
 		val lookup = query.trim()
 
-		setState(
-			current.copy(
-				query = query,
-				candidates = matchGroupMembersUseCase(roster, lookup, current.mates.taken()),
-			),
-		)
+		setState(current.copy(query = query))
 
-		if (lookup.length < LOOKUP) {
+		if (lookup.length.compareTo(other = 3) < 0) {
+			launchTry {
+				val people = readOrganizationMembersUseCase()
+				val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
+
+				if (currentState.query.trim() != lookup) {
+					return@launchTry
+				}
+
+				setState(
+					currentState.copy(
+						candidates = matchGroupMembersUseCase(
+							people,
+							lookup,
+							currentState.mates.mapNotNull { member -> member.userId.takeIf(String::isNotEmpty) }.toSet(),
+						),
+					),
+				)
+			} catch ::handleFailure
+
 			return
 		}
 
 		launchTry {
-			val people = searchPeopleUseCase(lookup).map { person -> person.candidate() }
+			val people = searchPeopleUseCase(lookup).map { person ->
+				OrganizationMember(
+					userId = person.userId,
+					username = person.username,
+					displayName = person.displayName,
+				)
+			}
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			if (currentState.query.trim() != lookup) {
 				return@launchTry
 			}
 
-			roster = people
 			setState(
 				currentState.copy(
-					candidates = matchGroupMembersUseCase(people, lookup, currentState.mates.taken()),
+					candidates = matchGroupMembersUseCase(
+						people,
+						lookup,
+						currentState.mates.mapNotNull { member -> member.userId.takeIf(String::isNotEmpty) }.toSet(),
+					),
 				),
 			)
 		} catch ::handleFailure
@@ -289,34 +348,62 @@ class GroupInfoViewModel @Inject constructor(
 			val people = readOrganizationMembersUseCase()
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			roster = people
-
 			if (currentState.query.isBlank()) {
 				setState(
 					currentState.copy(
-						candidates = matchGroupMembersUseCase(people, currentState.query, currentState.mates.taken()),
+						candidates = matchGroupMembersUseCase(
+							people,
+							currentState.query,
+							currentState.mates.mapNotNull { member -> member.userId.takeIf(String::isNotEmpty) }.toSet(),
+						),
 					),
 				)
 			}
 
-			keepPhotos(people.map { person -> person.mate() })
+			saveMemberPhotos(people.map(OrganizationMember::userId))
 		} catch ::handleFailure
 	}
 
-	private fun handleInvite() {
+	private fun handleOpenSearch() {
 		val current = state.value as? GroupInfoState.Content ?: return
-
-		if (chatId.isEmpty() || !current.mates.canManageMembers()) {
+		if (current.chatId.isEmpty() || searchJob?.isActive == true) {
 			return
 		}
 
-		setState(current.copy(menu = null, more = false))
+		setState(current.copy(searchQuery = current.searchQuery.orEmpty(), searchLoading = true, searchError = null, more = false))
 
-		launchTry {
-			val code = createChatInviteUseCase(chatId)
+		searchJob = launchTry {
+			val lines = loadMessagesUseCase(current.chatId).lines.asReversed()
+			val content = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			setEvent(GroupInfoEvent.Link(link = "meridian://join/$code"))
-		} catch ::handleFailure
+			val query = content.searchQuery ?: return@launchTry
+			setState(content.copy(searchResults = findMessages(lines, query), searchLoading = false))
+		} catch { error ->
+			val content = state.value as? GroupInfoState.Content ?: return@catch
+			setState(content.copy(searchLoading = false, searchError = error.userMessage()))
+		}
+	}
+
+	private fun handleSearchQuery(query: String) {
+		val current = state.value as? GroupInfoState.Content ?: return
+		if (current.searchQuery == null) {
+			return
+		}
+
+		val lines = readCachedMessagesUseCase(current.chatId)?.lines.orEmpty().asReversed()
+		setState(current.copy(searchQuery = query, searchResults = findMessages(lines, query)))
+	}
+
+	private fun handleOpenMessage(messageId: String, corporate: Boolean) {
+		val current = state.value as? GroupInfoState.Content ?: return
+		val message = current.searchResults.firstOrNull { line -> line.id == messageId } ?: return
+		router.navigateToMessage(
+			chatId = current.chatId,
+			title = current.title,
+			corporate = corporate,
+			messageId = message.id,
+			rootId = message.threadRoot,
+		)
 	}
 
 	private fun handlePick(userId: String) {
@@ -327,19 +414,27 @@ class GroupInfoViewModel @Inject constructor(
 			return
 		}
 
-		if (chatId.isEmpty()) {
-			setState(current.copy(mates = current.mates + person.mate()))
+		val member = GroupMate(
+			name = person.displayName.ifBlank { person.username },
+			self = false,
+			admin = false,
+			userId = person.userId,
+			owner = false,
+			photoId = "",
+		)
+		if (current.chatId.isEmpty()) {
+			setState(current.copy(mates = current.mates + member))
 
 			return
 		}
 
 		launchTry {
-			addChatMemberUseCase(chatId, userId)
+			addChatMemberUseCase(current.chatId, userId)
 
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			setState(currentState.copy(mates = currentState.mates + person.mate()))
-			keepPhotos(listOf(person.mate()))
+			setState(currentState.copy(mates = currentState.mates + member))
+			saveMemberPhotos(listOf(userId))
 		} catch ::handleFailure
 	}
 
@@ -350,8 +445,6 @@ class GroupInfoViewModel @Inject constructor(
 	}
 
 	private fun handleApply(title: String, description: String) {
-		generation += 1
-
 		val current = state.value as? GroupInfoState.Content ?: return
 
 		setState(
@@ -367,9 +460,9 @@ class GroupInfoViewModel @Inject constructor(
 	private fun handleMember(name: String) {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		val mate = current.mates.find { person -> person.name == name && !person.self }
+		val member = current.mates.find { person -> person.name == name && !person.self }
 
-		if (mate == null) {
+		if (member == null) {
 			return
 		}
 
@@ -384,19 +477,19 @@ class GroupInfoViewModel @Inject constructor(
 	private fun handleProfile(name: String, corporate: Boolean) {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		val mate = current.mates.find { person -> person.name == name && !person.self && person.userId.isNotEmpty() } ?: return
+		val member = current.mates.find { person -> person.name == name && !person.self && person.userId.isNotEmpty() } ?: return
 
 		setState(current.copy(menu = null, more = false))
 
-		router.navigateToPerson(userId = mate.userId, corporate = corporate)
+		router.navigateToPerson(userId = member.userId, corporate = corporate)
 	}
 
 	private fun handleAdmin(name: String) {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		val mate = current.mates.find { person -> person.name == name && !person.self && !person.owner } ?: return
+		val member = current.mates.find { person -> person.name == name && !person.self && !person.owner } ?: return
 
-		if (mate.userId.isEmpty() || chatId.isEmpty()) {
+		if (member.userId.isEmpty() || current.chatId.isEmpty()) {
 			setState(
 				current.copy(
 					mates = current.mates.map { person ->
@@ -410,14 +503,14 @@ class GroupInfoViewModel @Inject constructor(
 		}
 
 		launchTry {
-			promoteChatUseCase(chatId, mate.userId)
+			promoteChatUseCase(current.chatId, member.userId)
 
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			setState(
 				currentState.copy(
 					mates = currentState.mates.map { person ->
-						if (person.userId == mate.userId) person.copy(admin = true) else person
+						if (person.userId == member.userId) person.copy(admin = true) else person
 					},
 					menu = null,
 				),
@@ -432,15 +525,15 @@ class GroupInfoViewModel @Inject constructor(
 			return
 		}
 
-		val mate = current.mates.find { person -> person.name == name && !person.self } ?: return
+		val member = current.mates.find { person -> person.name == name && !person.self } ?: return
 
-		if (mate.owner) {
+		if (member.owner) {
 			setState(current.copy(menu = null, denied = current.denied + 1))
 
 			return
 		}
 
-		if (mate.userId.isEmpty() || chatId.isEmpty()) {
+		if (member.userId.isEmpty() || current.chatId.isEmpty()) {
 			setState(
 				current.copy(
 					mates = current.mates.filter { person -> person.self || person.name != name },
@@ -452,13 +545,13 @@ class GroupInfoViewModel @Inject constructor(
 		}
 
 		launchTry {
-			removeChatMemberUseCase(chatId, mate.userId)
+			removeChatMemberUseCase(current.chatId, member.userId)
 
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			setState(
 				currentState.copy(
-					mates = currentState.mates.filter { person -> person.userId != mate.userId },
+					mates = currentState.mates.filter { person -> person.userId != member.userId },
 					menu = null,
 				),
 			)
@@ -480,9 +573,9 @@ class GroupInfoViewModel @Inject constructor(
 	private fun handleTransfer(name: String) {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		val mate = current.mates.find { person -> person.name == name && !person.self } ?: return
+		val member = current.mates.find { person -> person.name == name && !person.self } ?: return
 
-		if (mate.userId.isEmpty() || chatId.isEmpty()) {
+		if (member.userId.isEmpty() || current.chatId.isEmpty()) {
 			setState(current.copy(menu = null, failed = true))
 
 			return
@@ -491,7 +584,7 @@ class GroupInfoViewModel @Inject constructor(
 		setState(current.copy(menu = null, failed = false))
 
 		launchTry {
-			transferChatUseCase(chatId, mate.userId)
+			transferChatUseCase(current.chatId, member.userId)
 
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
@@ -499,9 +592,9 @@ class GroupInfoViewModel @Inject constructor(
 				currentState.copy(
 					mates = currentState.mates.map { person ->
 						when {
-							person.userId == mate.userId -> person.copy(owner = true, admin = false)
-							person.self                  -> person.copy(owner = false, admin = true)
-							else                         -> person
+							person.userId == member.userId -> person.copy(owner = true, admin = false)
+							person.self                    -> person.copy(owner = false, admin = true)
+							else                           -> person
 						}
 					},
 					menu = null,
@@ -537,7 +630,7 @@ class GroupInfoViewModel @Inject constructor(
 
 		launchTry {
 			val person = findPersonUseCase(checked.data)
-			addChatMemberUseCase(chatId, person.userId)
+			addChatMemberUseCase(current.chatId, person.userId)
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 			val name = person.displayName.ifBlank { person.username }
 
@@ -558,25 +651,31 @@ class GroupInfoViewModel @Inject constructor(
 				),
 			)
 
-			keepPhotos(listOf(mate))
+			saveMemberPhotos(listOf(person.userId))
 		} catch ::handleFailure
 	}
 
 	private fun handleLeave() {
-		if (chatId.isEmpty() || leaving) {
+		val content = when (val current = state.value) {
+			is GroupInfoState.Content -> current
+			is GroupInfoState.Loading -> current.content
+			is GroupInfoState.Error   -> current.content
+			else                      -> return
+		}
+
+		if (content.chatId.isEmpty() || leaving) {
 			return
 		}
 
 		leaving = true
 
 		val current = state.value as? GroupInfoState.Content
-
 		if (current != null) {
-			setState(current.copy(refused = false))
+			setState(current.copy(refused = false, more = false))
 		}
 
 		launchTry {
-			leaveChatUseCase(chatId)
+			leaveChatUseCase(content.chatId)
 
 			router.exitChat()
 		} catch ::refuseLeave
@@ -601,26 +700,32 @@ class GroupInfoViewModel @Inject constructor(
 
 		setState(current.copy(media = true, menu = null, more = false))
 
-		val id = chatId
-
-		if (id.isEmpty()) {
+		if (current.chatId.isEmpty()) {
 			return
 		}
 
 		launchTry {
-			val saved = loadMessagesUseCase(id).lines.mapNotNull { line -> line.savedFile() }
+			val lines = loadMessagesUseCase(current.chatId).lines
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			setState(currentState.copy(files = saved))
+			setState(
+				currentState.copy(
+					files = lines.mapNotNull(::handleSavedFile),
+					links = handleLinks(lines),
+					voices = lines.asReversed().filter { line ->
+						!line.deleted && line.fileId.isNotBlank() && groupTabForFile(line.fileType) == GroupTab.Voice
+					},
+				),
+			)
 		} catch ::handleFailure
 	}
 
 	private fun handleStartCall() {
 		val current = state.value as? GroupInfoState.Content ?: return
-		if (chatId.isEmpty()) {
+		if (current.chatId.isEmpty()) {
 			return
 		}
-		router.navigateToCall(chatId = chatId, title = current.title, video = false)
+		router.navigateToCall(chatId = current.chatId, title = current.title, video = false)
 	}
 
 	private fun handleCloseMedia() {
@@ -635,25 +740,36 @@ class GroupInfoViewModel @Inject constructor(
 		setState(current.copy(tab = tab))
 	}
 
-	private fun handleOpenSaved(id: String, name: String, type: String) {
+	private fun handleOpenSaved(file: GroupFile) {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		if (type.startsWith("image/") || type.startsWith("video/")) {
-			setState(current.copy(openedMediaId = id))
-
+		if (groupTabForFile(file.type) == GroupTab.Media) {
+			setState(current.copy(openedMediaId = file.id))
 			return
 		}
 
-		handleDownloadFile(id, name, type)
+		handleDownloadFile(file)
 	}
 
-	private fun handleDownloadFile(id: String, name: String, type: String) {
+	private fun handlePlayVoice(fileId: String) {
+		val current = state.value as? GroupInfoState.Content ?: return
+		if (current.voices.none { line -> line.fileId == fileId }) {
+			return
+		}
+
+		voicePlaybackJob?.cancel()
+		voicePlaybackJob = launchTry {
+			setEvent(GroupInfoEvent.VoiceReady(fileId, downloadPhotoUseCase(fileId)))
+		} catch ::handleFailure
+	}
+
+	private fun handleDownloadFile(file: GroupFile) {
 		launchTry {
 			setEvent(
 				GroupInfoEvent.Opened(
-					name = name,
-					type = type,
-					bytes = downloadPhotoUseCase(id),
+					name = file.name,
+					type = file.type,
+					bytes = downloadPhotoUseCase(file.id),
 				),
 			)
 		} catch ::handleFailure
@@ -669,87 +785,40 @@ class GroupInfoViewModel @Inject constructor(
 		setState(current.copy(menu = null, more = false))
 
 		router.navigateToEdit(
-			chatId = chatId,
+			chatId = current.chatId,
 			title = current.title,
 			description = current.description,
 		)
 	}
 }
 
-private const val LOOKUP = 3
-
-private fun List<GroupMate>.taken(): Set<String> =
-	map { mate -> mate.userId }.filter { id -> id.isNotEmpty() }.toSet()
-
-private fun groupContent(
-	title: String,
-	description: String,
-	mates: List<GroupMate>,
-	canEdit: Boolean,
-	photo: String = "",
-) = GroupInfoState.Content(
-	title = title,
-	description = description,
-	mates = mates,
-	menu = null,
-	more = false,
-	expanded = false,
-	adding = false,
-	login = UsernameValidationItem(),
-	refused = false,
-	failed = false,
-	denied = 0,
-	canEdit = canEdit,
-	candidates = emptyList(),
-	query = "",
-	media = false,
-	files = emptyList(),
-	tab = GroupTab.Media,
-	photo = photo,
-)
-
-private fun seeded(members: List<String>): List<GroupMate> {
-	val owner = GroupMate(
-		name = "",
-		self = true,
-		admin = false,
-		userId = "",
-		owner = false,
-		photoId = "",
-	)
-	val mates = members.map { name ->
-		GroupMate(
-			name = name,
-			self = false,
-			admin = false,
-			userId = "",
-			owner = false,
-			photoId = "",
-		)
+private fun findMessages(lines: List<ChatLine>, query: String): List<ChatLine> {
+	if (query.isBlank()) {
+		return emptyList()
 	}
 
-	return listOf(owner) + mates
+	return lines.filter { line ->
+		!line.deleted && !line.service && line.vote == null &&
+			(ContainsSearchValidator.contains(query, line.text) || ContainsSearchValidator.contains(query, line.fileName))
+	}
 }
 
-private fun ChatPerson.candidate(): OrganizationMember = OrganizationMember(
-	userId = userId,
-	username = username,
-	displayName = displayName,
-)
+private fun handleLinks(lines: List<ChatLine>): List<GroupLink> = lines.asReversed().asSequence()
+	.filterNot { line -> line.deleted || line.service }
+	.flatMap { line ->
+		val links = findWebLinks(line.text).toList()
+		val description = StringBuilder(line.text).apply {
+			links.asReversed().forEach { link -> delete(link.range.first, link.range.last + 1) }
+		}.toString().trim().takeIf { text -> text.any(Char::isLetterOrDigit) }.orEmpty()
+		links.map { link -> GroupLink(url = link.url, description = description) }
+	}
+	.distinctBy(GroupLink::url)
+	.toList()
 
-private fun ChatLine.savedFile(): GroupFile? {
-	if (deleted || fileId.isEmpty()) {
+private fun handleSavedFile(line: ChatLine): GroupFile? {
+	if (line.deleted || line.fileId.isEmpty()) {
 		return null
 	}
 
-	return GroupFile(id = fileId, name = fileName, type = fileType)
+	return GroupFile(id = line.fileId, name = line.fileName, type = line.fileType, sentAt = line.sentAt)
 }
-
-private fun OrganizationMember.mate(): GroupMate = GroupMate(
-	name = displayName.ifBlank { username },
-	self = false,
-	admin = false,
-	userId = userId,
-	owner = false,
-	photoId = "",
-)

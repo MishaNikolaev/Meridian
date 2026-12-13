@@ -38,7 +38,16 @@ sealed interface GroupInfoIntent {
 
 	data object StartAdd : GroupInfoIntent
 
-	data object Invite : GroupInfoIntent
+	data object OpenSearch : GroupInfoIntent
+
+	data class ChangeSearchQuery(
+		val query: String
+	) : GroupInfoIntent
+
+	data class OpenMessage(
+		val messageId: String,
+		val corporate: Boolean
+	) : GroupInfoIntent
 
 	data class ChangeLogin(
 		val login: String,
@@ -57,15 +66,15 @@ sealed interface GroupInfoIntent {
 	data class ChooseTab(val tab: GroupTab) : GroupInfoIntent
 
 	data class OpenSaved(
-		val id: String,
-		val name: String,
-		val type: String,
+		val file: GroupFile
 	) : GroupInfoIntent
 
 	data class PlaySaved(
-		val id: String,
-		val name: String,
-		val type: String,
+		val file: GroupFile
+	) : GroupInfoIntent
+
+	data class PlayVoice(
+		val fileId: String
 	) : GroupInfoIntent
 
 	data class Apply(

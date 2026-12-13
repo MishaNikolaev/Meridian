@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import com.nmichail.meridian.component.photo.MediaItem
 import com.nmichail.meridian.component.photo.MediaPager
 import com.nmichail.meridian.features.groups.info.presentation.GroupFile
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 
 @Composable
 internal fun GroupGallery(
@@ -26,8 +28,14 @@ internal fun GroupGallery(
 	)
 }
 
-private fun GroupFile.mediaItem(): MediaItem? = when {
-	type.startsWith("image/") -> MediaItem(id = id, name = name, type = type, video = false)
-	type.startsWith("video/") -> MediaItem(id = id, name = name, type = type, video = true)
-	else -> null
+private fun GroupFile.mediaItem(): MediaItem? {
+	if (type.asFile()) {
+		return null
+	}
+
+	return when {
+		type.mediaType().startsWith("image/") -> MediaItem(id = id, name = name, type = type, video = false)
+		type.mediaType().startsWith("video/") -> MediaItem(id = id, name = name, type = type, video = true)
+		else -> null
+	}
 }
