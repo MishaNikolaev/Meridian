@@ -38,7 +38,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.features.conversation.presentation.ConversationEvent
-import com.nmichail.meridian.features.conversation.presentation.file.mediaType
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.ConversationState
 import com.nmichail.meridian.component.ui.emoji.MessageReaction
@@ -77,6 +78,7 @@ fun ConversationScreen(
 	corporate: Boolean,
 	rootId: String?,
 	personId: String,
+	focusedMessageId: String?,
 	state: StateFlow<ConversationState>,
 	event: LiveData<ConversationEvent>,
 	onIntent: (ConversationIntent) -> Unit,
@@ -118,6 +120,7 @@ fun ConversationScreen(
 				title = title,
 				chatId = chatId,
 				personId = personId,
+				focusedMessageId = focusedMessageId,
 				reactionsLine = reactionsLine,
 				onReactions = { lineId -> reactionsLine = lineId },
 				onDismissReactions = { reactionsLine = null },
@@ -146,6 +149,7 @@ private fun ConversationBody(
 	title: String,
 	chatId: String,
 	personId: String,
+	focusedMessageId: String?,
 	reactionsLine: String?,
 	onReactions: (String) -> Unit,
 	onDismissReactions: () -> Unit,
@@ -184,6 +188,7 @@ private fun ConversationBody(
 				Column(modifier = Modifier.fillMaxSize()) {
 					ConversationColumn(
 						state = state,
+						focusedMessageId = focusedMessageId,
 						onReactions = onReactions,
 						onIntent = onIntent,
 					)
@@ -224,22 +229,21 @@ private fun EventObserver(
 	var picture by remember { mutableStateOf<ByteArray?>(null) }
 
 	LiveDataEffect(event) { value ->
-		if (value is ConversationEvent.OpenedFile) {
-			val kind = value.type.mediaType()
-			if (kind.startsWith("audio/") || kind.startsWith("video/")) {
-				MediaPlayback.play(context, value.fileId, value.bytes, kind)
-				return@LiveDataEffect
-			}
+		if (value is ConversationEvent.OpenedFile && value.type.mediaType().startsWith("audio/")) {
+			MediaPlayback.play(context, value.fileId, value.bytes, value.type.mediaType())
+			return@LiveDataEffect
 		}
 
-		if (value is ConversationEvent.OpenedFile && value.type.startsWith("image/")) {
+		if (value is ConversationEvent.OpenedFile && value.type.mediaType().startsWith("image/") && !value.type.asFile()) {
 			picture = value.bytes
 
 			return@LiveDataEffect
 		}
 
 		if (value is ConversationEvent.OpenedFile) {
-			context.shareFile(name = value.name, type = value.type, bytes = value.bytes)
+			launch {
+				context.shareFile(name = value.name, type = value.type, bytes = value.bytes)
+			}
 
 			return@LiveDataEffect
 		}
@@ -286,6 +290,7 @@ private fun ConversationEvent.messageId(): Int =
 @Composable
 private fun ColumnScope.ConversationColumn(
 	state: ConversationState.Content,
+	focusedMessageId: String?,
 	onReactions: (String) -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
@@ -307,6 +312,7 @@ private fun ColumnScope.ConversationColumn(
 	if (state.rootId != null) {
 		DiscussionColumn(
 			state = state,
+			focusedMessageId = focusedMessageId,
 			onReactions = onReactions,
 			onIntent = onIntent,
 		)
@@ -337,6 +343,7 @@ private fun ColumnScope.ConversationColumn(
 		voiceText = state.voiceText,
 		voiceReading = state.voiceReading,
 		days = state.days,
+		focusedMessageId = focusedMessageId,
 		comments = lines.mapNotNull { line -> line.threadRoot }.groupingBy { root -> root }.eachCount(),
 		selectedIds = selectedIds,
 		reactions = state.reactions,
@@ -395,6 +402,7 @@ private fun MessageList(
 	voiceText: Map<String, String>,
 	voiceReading: Set<String>,
 	days: Map<String, List<DayLine>>,
+	focusedMessageId: String?,
 	comments: Map<String, Int>,
 	selectedIds: Set<String>,
 	reactions: Map<String, Set<String>>,
@@ -412,13 +420,7 @@ private fun MessageList(
 	val you = stringResource(R.string.conversation_you)
 	val greeting = stringResource(R.string.conversation_greeting)
 
-	LaunchedEffect(newest?.id) {
-		val nearEnd = listState.firstVisibleItemIndex <= 1
-
-		if (newest?.mine == true || nearEnd) {
-			listState.animateScrollToItem(0)
-		}
-	}
+	FollowMessages(listState, newest, focusedMessageId, focusedMessageId?.let(days::quoteIndex) ?: -1)
 
 	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 	LazyColumn(
@@ -437,6 +439,7 @@ private fun MessageList(
 					line = row.line,
 					continued = row.continued,
 					selected = row.line.id in selectedIds,
+					focused = row.line.id == focusedMessageId,
 					reactions = reactions[row.line.id].orEmpty(),
 					viewers = reactionViewers[row.line.id].orEmpty(),
 					corporate = corporate,

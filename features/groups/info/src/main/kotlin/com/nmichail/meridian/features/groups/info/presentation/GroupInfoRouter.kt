@@ -17,6 +17,14 @@ interface GroupInfoRouter {
 		corporate: Boolean,
 	)
 
+	fun navigateToMessage(
+		chatId: String,
+		title: String,
+		corporate: Boolean,
+		messageId: String,
+		rootId: String?,
+	)
+
 	fun navigateToCall(
 		chatId: String,
 		title: String,

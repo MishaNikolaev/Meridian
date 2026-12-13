@@ -38,7 +38,9 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.playback.MediaPlayback
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
@@ -55,7 +57,7 @@ import com.nmichail.meridian.features.groups.info.presentation.compose.component
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupActions
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupGallery
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupMedia
-import com.nmichail.meridian.features.groups.info.presentation.compose.component.LeaveRow
+import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupSearch
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.MemberCard
 import com.nmichail.meridian.features.groups.info.presentation.openSaved
 
@@ -73,8 +75,20 @@ internal fun GroupInfoScreen(
 	val context = LocalContext.current
 
 	LiveDataEffect(event) { value ->
-		if (value is GroupInfoEvent.Opened) {
-			context.openSaved(name = value.name, type = value.type, bytes = value.bytes)
+		when (value) {
+			is GroupInfoEvent.Opened     -> launch {
+				context.openSaved(
+					name = value.name,
+					type = value.type,
+					bytes = value.bytes,
+				)
+			}
+
+			is GroupInfoEvent.VoiceReady -> MediaPlayback.play(
+				context,
+				value.fileId,
+				value.bytes, "audio/mp4"
+			)
 		}
 	}
 
@@ -108,27 +122,28 @@ private fun GroupInfoPages(
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	when (val current = uiState) {
-		GroupInfoState.Initial -> Unit
+		GroupInfoState.Initial    -> Unit
 
-		GroupInfoState.Loading -> Box(
+		is GroupInfoState.Loading -> Box(
 			modifier = Modifier.fillMaxSize(),
 			contentAlignment = Alignment.Center,
 		) {
 			CircularProgressIndicator(color = palette.accentPrimary)
 		}
 
-		is GroupInfoState.Content -> GroupInfoLoaded(current = current, chatId = chatId, corporate = corporate, onIntent = onIntent)
+		is GroupInfoState.Content -> GroupInfoLoaded(current = current, corporate = corporate, onIntent = onIntent)
 
-		is GroupInfoState.Error -> Box(modifier = Modifier.fillMaxSize()) {
+		is GroupInfoState.Error   -> Box(modifier = Modifier.fillMaxSize()) {
 			MUiErrorInPlace(
 				message = stringResource(current.message),
 				retry = stringResource(UiR.string.error_retry),
 				back = stringResource(UiR.string.error_back),
 				onRetry = {
-					onIntent(GroupInfoIntent.Load(
-						chatId = chatId,
-						title = title,
-						members = members
+					onIntent(
+						GroupInfoIntent.Load(
+							chatId = chatId,
+							title = title,
+							members = members
 						)
 					)
 				},
@@ -142,24 +157,26 @@ private fun GroupInfoPages(
 @Composable
 private fun GroupInfoLoaded(
 	current: GroupInfoState.Content,
-	chatId: String,
 	corporate: Boolean,
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	Box(modifier = Modifier.fillMaxSize()) {
-		if (current.adding) {
+		val searchQuery = current.searchQuery
+		if (searchQuery != null) {
+			GroupSearch(
+				state = current,
+				query = searchQuery,
+				corporate = corporate,
+				onIntent = onIntent,
+			)
+		} else if (current.adding) {
 			AddMembers(
 				candidates = current.candidates,
 				query = current.query,
 				onIntent = onIntent,
 			)
 		} else if (current.media) {
-			GroupMedia(
-				title = current.title,
-				files = current.files,
-				tab = current.tab,
-				onIntent = onIntent,
-			)
+			GroupMedia(state = current, onIntent = onIntent)
 		} else {
 			GroupInfoBody(
 				photo = current.photo,
@@ -188,7 +205,7 @@ private fun GroupInfoLoaded(
 				photoId = openedMediaId,
 				onClose = { onIntent(GroupInfoIntent.Back) },
 				onPlay = { file ->
-					onIntent(GroupInfoIntent.PlaySaved(id = file.id, name = file.name, type = file.type))
+					onIntent(GroupInfoIntent.PlaySaved(file))
 				},
 			)
 		}
@@ -299,8 +316,6 @@ private fun GroupInfoBody(
 				corporate = corporate,
 				onIntent = onIntent,
 			)
-
-			LeaveRow(onIntent = onIntent)
 		}
 	}
 }

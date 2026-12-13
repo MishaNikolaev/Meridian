@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.conversation.presentation.file
 
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 
 internal fun ChatLine.photoOnly(): Boolean = photo() && (text.isEmpty() || text == fileName)
 

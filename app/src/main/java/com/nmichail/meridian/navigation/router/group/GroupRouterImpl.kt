@@ -63,6 +63,22 @@ class GroupRouterImpl @Inject constructor(
 		)
 	}
 
+	override fun navigateToMessage(chatId: String, title: String, corporate: Boolean, messageId: String, rootId: String?) {
+		if (ChatSessionHolder.current() == null) {
+			return
+		}
+
+		router.navigateTo(
+			getConversationScreen(
+				chatId = chatId,
+				title = title,
+				corporate = corporate,
+				messageId = rootId,
+				focusedMessageId = messageId,
+			),
+		)
+	}
+
 	override fun navigateToCall(chatId: String, title: String, video: Boolean) {
 		if (ChatSessionHolder.current() == null) {
 			return

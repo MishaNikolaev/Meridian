@@ -19,7 +19,7 @@ import com.nmichail.meridian.features.conversation.presentation.ConversationInte
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceNote
-import com.nmichail.meridian.features.conversation.presentation.file.mediaType
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
 @Composable

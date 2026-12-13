@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.playback.MediaPlayback
+import com.nmichail.meridian.shared.voice.presentation.voiceSeconds
+import com.nmichail.meridian.shared.voice.presentation.formatVoiceDuration
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.shared.voice.R
@@ -104,7 +106,7 @@ fun VoiceNote(
 			modifier = Modifier.padding(start = 50.dp),
 		) {
 			val seconds = if (active) phase.position / MILLI else voiceSeconds(name)
-			Text(text = clock(seconds = seconds, minute = 60), style = MeridianType.captionSmall, color = palette.voice)
+			Text(text = formatVoiceDuration(seconds), style = MeridianType.captionSmall, color = palette.voice)
 			if (fileId !in phase.listenedId) {
 				Box(
 					modifier = Modifier
@@ -289,12 +291,3 @@ private fun List<Float>.level(index: Int, count: Int): Float {
 
 private const val MILLI = 1000
 private const val QUIET = 0.2f
-
-private fun voiceSeconds(name: String): Int =
-	name.substringAfter("voice-", "").substringBefore('.').toIntOrNull() ?: 0
-
-private fun clock(seconds: Int, minute: Int): String {
-	val minutes = seconds / minute
-	val rest = seconds % minute
-	return "$minutes:${rest.toString().padStart(length = 2, padChar = '0')}"
-}

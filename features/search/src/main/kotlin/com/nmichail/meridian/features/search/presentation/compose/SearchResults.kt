@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.text.highlightSearchMatch
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
@@ -278,7 +279,7 @@ private fun HitRow(
 			if (note.isNotEmpty()) {
 				val text = if (note.voiceName()) stringResource(R.string.search_voice) else note
 				Text(
-					text = highlight(text, query, palette.accentPrimary),
+					text = highlightSearchMatch(text, query, palette.accentPrimary),
 					style = MeridianType.captionDefault.copy(fontSize = 15.sp, lineHeight = 20.sp),
 					color = palette.textSecondary,
 					maxLines = 1,
@@ -311,7 +312,7 @@ private fun HitTitle(
 		}
 
 		Text(
-			text = highlight(title, query, palette.accentPrimary),
+			text = highlightSearchMatch(title, query, palette.accentPrimary),
 			style = if (person || direct) {
 				MeridianType.bodyName
 			} else {

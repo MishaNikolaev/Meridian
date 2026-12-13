@@ -5,6 +5,8 @@ plugins {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.jsoup)
+	implementation(libs.okhttp.client)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
 	implementation(libs.androidx.lifecycle.runtime.compose)
@@ -16,6 +18,7 @@ dependencies {
 	implementation(projects.component.ui)
 	implementation(projects.component.photopicker)
 	implementation(projects.component.photo)
+	implementation(projects.component.playback)
 	api(projects.core.di)
 	implementation(projects.core.presentation)
 	implementation(projects.core.navigation)
@@ -24,6 +27,7 @@ dependencies {
 	implementation(projects.shared.chat)
 	implementation(projects.shared.groups)
 	implementation(projects.shared.organization)
+	implementation(projects.shared.voice)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

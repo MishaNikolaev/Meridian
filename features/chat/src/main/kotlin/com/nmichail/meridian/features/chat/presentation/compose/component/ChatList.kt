@@ -38,6 +38,8 @@ import com.nmichail.meridian.features.chat.R
 import com.nmichail.meridian.features.chat.presentation.compose.preview.previewChats
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
+import com.nmichail.meridian.shared.chat.presentation.asFile
+import com.nmichail.meridian.shared.chat.presentation.mediaType
 
 @Composable
 fun ChatList(
@@ -130,7 +132,7 @@ private fun ChatPreview(chat: Chat) {
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		val image = chat.fileType.startsWith("image/") && !chat.fileType.contains("+file:")
+		val image = chat.fileType.mediaType().startsWith("image/") && !chat.fileType.asFile()
 		val picture = image && (chat.preview.isEmpty() || chat.preview == chat.fileName)
 
 		if (picture) {

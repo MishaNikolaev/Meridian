@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,7 +50,7 @@ internal fun GroupActions(
 		ActionTile(
 			icon = UiR.drawable.ic_search,
 			label = R.string.group_search,
-			onClick = null,
+			onClick = { onIntent(GroupInfoIntent.OpenSearch) },
 			menu = null,
 		)
 
@@ -97,7 +98,7 @@ private fun RowScope.ActionTile(
 				painter = painterResource(icon),
 				contentDescription = null,
 				colorFilter = ColorFilter.tint(palette.textPrimary),
-				modifier = Modifier.size(22.dp),
+				modifier = Modifier.size(22.dp).padding(if (icon == R.drawable.ic_group_more) 3.dp else 0.dp),
 			)
 
 			menu?.invoke()
@@ -126,18 +127,17 @@ private fun MoreMenu(
 		if (canEdit) {
 			MoreItem(
 				label = R.string.group_menu_edit,
+				icon = R.drawable.ic_group_edit,
+				color = palette.textPrimary,
 				onClick = { onIntent(GroupInfoIntent.Edit) },
 			)
 		}
 
 		MoreItem(
-			label = R.string.group_type,
-			onClick = { onIntent(GroupInfoIntent.Dismiss) },
-		)
-
-		MoreItem(
-			label = R.string.group_invite,
-			onClick = { onIntent(GroupInfoIntent.Dismiss) },
+			label = R.string.group_leave,
+			icon = R.drawable.ic_group_leave,
+			color = palette.statusError,
+			onClick = { onIntent(GroupInfoIntent.Leave) },
 		)
 	}
 }
@@ -145,14 +145,24 @@ private fun MoreMenu(
 @Composable
 private fun MoreItem(
 	label: Int,
+	icon: Int,
+	color: Color,
 	onClick: () -> Unit,
 ) {
 	DropdownMenuItem(
+		leadingIcon = {
+			Image(
+				painter = painterResource(icon),
+				contentDescription = null,
+				colorFilter = ColorFilter.tint(color),
+				modifier = Modifier.size(20.dp),
+			)
+		},
 		text = {
 			Text(
 				text = stringResource(label),
 				style = MeridianType.bodyDefault,
-				color = palette.textPrimary,
+				color = color,
 			)
 		},
 		onClick = onClick,

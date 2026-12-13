@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.conversation.presentation.file
+package com.nmichail.meridian.shared.chat.presentation
 
 private const val FILE_MARK = "+file:"
 
@@ -8,4 +8,4 @@ fun String.asFile(): Boolean = contains(FILE_MARK)
 
 fun String.mediaType(): String = substringBefore(FILE_MARK)
 
-fun String.storedBytes(): Long = substringAfter(FILE_MARK, "").toLongOrNull() ?: 0L
+fun String.savedBytes(): Long = substringAfter(FILE_MARK, "").toLongOrNull() ?: 0L

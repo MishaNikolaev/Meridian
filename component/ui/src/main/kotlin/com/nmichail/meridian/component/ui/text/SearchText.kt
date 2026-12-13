@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.search.presentation.compose
+package com.nmichail.meridian.component.ui.text
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
@@ -6,7 +6,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 
-internal fun highlight(text: String, query: String, color: Color): AnnotatedString {
+fun highlightSearchMatch(text: String, query: String, color: Color): AnnotatedString {
 	val query = query.trim()
 	if (query.isEmpty()) {
 		return AnnotatedString(text)

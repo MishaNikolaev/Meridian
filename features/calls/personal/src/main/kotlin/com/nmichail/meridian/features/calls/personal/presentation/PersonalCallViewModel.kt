@@ -5,6 +5,7 @@ import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallIceUseCase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
@@ -19,7 +20,9 @@ import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
@@ -33,6 +36,8 @@ class PersonalCallViewModel @Inject constructor(
 	private val updateCallUseCase: UpdateCallUseCase,
 	private val loadCallIceUseCase: LoadCallIceUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase,
+	private val readChatUseCase: ReadChatUseCase,
 	private val outgoingRing: OutgoingRing,
 	private val callBinding: CallBinding,
 	private val router: CallsRouter,
@@ -175,6 +180,7 @@ class PersonalCallViewModel @Inject constructor(
 				video = loading.video,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 		)
 	}
@@ -217,14 +223,43 @@ class PersonalCallViewModel @Inject constructor(
 	}
 
 	private fun handleLoadFace(personId: String) {
-		if (personId.isEmpty()) {
+		val current = state.value as? PersonalCallState.Content ?: return
+		if (current.photoId.isNotEmpty()) {
 			return
 		}
+
 		launchTry {
-			noteFacesUseCase(listOf(personId))
+			val photoId = loadCallPhoto(current.chatId, personId)
+			val latest = state.value as? PersonalCallState.Content ?: return@launchTry
+			if (latest.chatId == current.chatId && latest.stage != RingStage.ENDED) {
+				setState(latest.copy(photoId = photoId))
+			}
 		} catch { error ->
 			errorDelegate.processNonBlockingError(error)
 		}
+	}
+
+	private suspend fun loadCallPhoto(chatId: String, personId: String): String {
+		if (personId.isNotEmpty()) {
+			val personPhoto = noteFacesUseCase(listOf(personId))[personId].orEmpty()
+			if (personPhoto.isNotEmpty()) {
+				return personPhoto
+			}
+		}
+
+		val chatPhoto = readChatPhotoUseCase(chatId)
+		if (chatPhoto.isNotEmpty()) {
+			return chatPhoto
+		}
+
+		val chat = readChatUseCase(chatId)
+		if (personId.isNotEmpty() || chat.type != ChatType.DIRECT || chat.photoId.isNotEmpty()) {
+			return chat.photoId
+		}
+
+		val chatPersonId = chat.personId.orEmpty()
+
+		return noteFacesUseCase(listOf(chatPersonId))[chatPersonId].orEmpty()
 	}
 
 	private fun handleAllowMedia(connection: CallConnection) {
@@ -361,6 +396,7 @@ class PersonalCallViewModel @Inject constructor(
 				video = current?.video ?: false,
 				invited = false,
 				connection = null,
+				photoId = "",
 			),
 		)
 	}

@@ -3,8 +3,20 @@ package com.nmichail.meridian.features.conversation.presentation.compose.attach
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.nmichail.meridian.features.conversation.presentation.FILE_LIMIT
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import kotlinx.coroutines.CancellationException
 
-internal fun Context.readPickedFile(uri: Uri): PickedFile? {
+internal fun Context.readPickedFile(uri: Uri): PickedFile? = try {
+	readFile(uri)
+} catch (error: CancellationException) {
+	throw error
+} catch (_: Exception) {
+	null
+}
+
+private fun Context.readFile(uri: Uri): PickedFile? {
 	val name = displayName(uri)
 	val resolved = contentResolver.getType(uri).orEmpty().fileType(name)
 
@@ -12,9 +24,50 @@ internal fun Context.readPickedFile(uri: Uri): PickedFile? {
 		return null
 	}
 
-	val bytes = contentResolver.openInputStream(uri)?.use { stream -> stream.readBytes() } ?: return null
+	val size = fileSize(uri)
+	if (size != null && size > FILE_LIMIT) {
+		return PickedFile(name = name, type = resolved, bytes = ByteArray(0))
+	}
+
+	val bytes = contentResolver.openInputStream(uri)?.use { stream -> stream.readLimited() } ?: return null
 
 	return PickedFile(name = name, type = resolved, bytes = bytes)
+}
+
+private fun Context.fileSize(uri: Uri): Long? {
+	val cursor = try {
+		contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)
+	} catch (_: SecurityException) {
+		null
+	} ?: return null
+
+	cursor.use { rows ->
+		if (!rows.moveToFirst()) {
+			return null
+		}
+		val index = rows.getColumnIndex(OpenableColumns.SIZE)
+		if (index < 0 || rows.isNull(index)) {
+			return null
+		}
+		return rows.getLong(index).takeIf { bytes -> bytes > 0L }
+	}
+}
+
+private fun InputStream.readLimited(): ByteArray {
+	val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+	val output = ByteArrayOutputStream()
+	var total = 0
+	while (true) {
+		val read = read(buffer)
+		if (read <= 0) {
+			return if (total == 0) ByteArray(0) else output.toByteArray()
+		}
+		total += read
+		if (total > FILE_LIMIT) {
+			return ByteArray(0)
+		}
+		output.write(buffer, 0, read)
+	}
 }
 
 private fun Context.displayName(uri: Uri): String {

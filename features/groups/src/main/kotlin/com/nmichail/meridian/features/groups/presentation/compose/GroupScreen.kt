@@ -11,15 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
@@ -36,7 +33,6 @@ import com.nmichail.meridian.component.ui.field.MUiTextField
 import com.nmichail.meridian.component.ui.field.model.MUiFieldIcon
 import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
 import com.nmichail.meridian.component.ui.text.MUiCaptionDefaultText
-import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.validation.displayName.DisplayNameValidationItem
 import com.nmichail.meridian.features.groups.R
@@ -160,8 +156,6 @@ private fun GroupBody(
 				description = description,
 				onIntent = onIntent,
 			)
-
-			GroupOptions()
 		}
 
 		GroupSubmit(
@@ -199,69 +193,6 @@ private fun GroupFields(
 			onValueChange = { onIntent(GroupIntent.ChangeDescription(description = it)) },
 			container = palette.surface,
 			stroke = palette.borderDefault,
-		)
-	}
-}
-
-@Composable
-private fun GroupOptions() {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.clip(RoundedCornerShape(20.dp))
-			.background(palette.surface),
-	) {
-		OptionRow(
-			icon = R.drawable.ic_group_people,
-			label = R.string.group_type,
-			value = R.string.group_type_private,
-		)
-
-		OptionRow(
-			icon = R.drawable.ic_group_link,
-			label = R.string.group_invite,
-			value = R.string.group_invite_on,
-		)
-	}
-}
-
-@Composable
-private fun OptionRow(
-	icon: Int,
-	label: Int,
-	value: Int,
-) {
-	Row(
-		modifier = Modifier
-			.fillMaxWidth()
-			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(14.dp),
-	) {
-		Image(
-			painter = painterResource(icon),
-			contentDescription = null,
-			modifier = Modifier.size(22.dp),
-		)
-
-		Text(
-			text = stringResource(label),
-			style = MeridianType.bodyDefault,
-			color = palette.textPrimary,
-			modifier = Modifier.weight(1f),
-		)
-
-		Text(
-			text = stringResource(value),
-			style = MeridianType.bodySmall,
-			color = palette.textSecondary,
-		)
-
-		Image(
-			painter = painterResource(UiR.drawable.ic_chevron_right),
-			contentDescription = null,
-			colorFilter = ColorFilter.tint(palette.textSecondary),
-			modifier = Modifier.size(18.dp),
 		)
 	}
 }

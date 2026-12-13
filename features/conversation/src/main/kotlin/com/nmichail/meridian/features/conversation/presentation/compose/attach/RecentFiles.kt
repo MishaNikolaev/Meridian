@@ -18,7 +18,7 @@ internal fun Context.recentFiles(images: Boolean): List<RecentFile> {
 	val folder = MediaStore.Files.getContentUri("external")
 	val kind = MediaStore.Files.FileColumns.MEDIA_TYPE
 	val kinds = if (images) {
-		listOf(MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE, MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO)
+		listOf(MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE)
 	} else {
 		listOf(
 			MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE,

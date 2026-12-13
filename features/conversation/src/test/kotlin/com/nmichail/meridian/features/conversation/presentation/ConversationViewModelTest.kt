@@ -154,6 +154,15 @@ class ConversationViewModelTest {
 	)
 
 	@Test
+	fun `open web link EXPECT full address passed to router`() {
+		val url = "https://example.com/meridian.ftc.ru/c/call?token=012345678901234567890123456789"
+
+		viewModel.applyIntent(ConversationIntent.OpenLink(url))
+
+		verify(router).openWebLink(url)
+	}
+
+	@Test
 	fun `sync titles EXPECT renamed group`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatsUseCase.invoke()) doReturn listOf(
@@ -489,5 +498,44 @@ class ConversationViewModelTest {
 		viewModel.applyIntent(ConversationIntent.Send)
 
 		verify(markReadUseCase, times(2)).invoke("m1")
+	}
+
+	@Test
+	fun `open video EXPECT gallery`() = runTest {
+		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+
+		viewModel.applyIntent(
+			ConversationIntent.OpenFile(fileId = "video-1", fileName = "clip.mp4", fileType = "video/mp4"),
+		)
+
+		assertEquals("video-1", (viewModel.state.value as ConversationState.Content).photo)
+	}
+
+	@Test
+	fun `open video sent as file EXPECT no gallery`() = runTest {
+		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+
+		viewModel.applyIntent(
+			ConversationIntent.OpenFile(fileId = "video-1", fileName = "clip.mp4", fileType = "video/mp4+file:12"),
+		)
+
+		assertEquals("", (viewModel.state.value as ConversationState.Content).photo)
+	}
+
+	@Test
+	fun `open photo sent as file EXPECT no gallery`() = runTest {
+		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+
+		viewModel.applyIntent(
+			ConversationIntent.OpenFile(fileId = "photo-1", fileName = "shot.jpg", fileType = "image/jpeg+file:12"),
+		)
+
+		assertEquals("", (viewModel.state.value as ConversationState.Content).photo)
 	}
 }

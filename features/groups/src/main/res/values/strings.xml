@@ -5,10 +5,6 @@
 	<string name="group_change_photo">Изменить фото</string>
 	<string name="group_field_name">Название</string>
 	<string name="group_field_description">Описание</string>
-	<string name="group_type">Тип группы</string>
-	<string name="group_type_private">Приватная</string>
-	<string name="group_invite">Ссылка-приглашение</string>
-	<string name="group_invite_on">Включена</string>
 	<string name="group_save">Сохранить</string>
 	<string name="group_photo">Добавить фото группы</string>
 	<string name="group_name">Название группы</string>

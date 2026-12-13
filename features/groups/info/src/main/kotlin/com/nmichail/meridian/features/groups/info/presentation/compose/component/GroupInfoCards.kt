@@ -115,36 +115,6 @@ private fun DetailRow(
 }
 
 @Composable
-internal fun LeaveRow(
-	onIntent: (GroupInfoIntent) -> Unit,
-	modifier: Modifier = Modifier,
-) {
-	Row(
-		modifier = modifier
-			.fillMaxWidth()
-			.clip(RoundedCornerShape(20.dp))
-			.background(palette.surface)
-			.clickable { onIntent(GroupInfoIntent.Leave) }
-			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Text(
-			text = stringResource(R.string.group_leave),
-			style = MeridianType.bodyDefault,
-			color = palette.statusError,
-			modifier = Modifier.weight(1f),
-		)
-
-		Image(
-			painter = painterResource(UiR.drawable.ic_chevron_right),
-			contentDescription = null,
-			colorFilter = ColorFilter.tint(palette.statusError),
-			modifier = Modifier.size(18.dp),
-		)
-	}
-}
-
-@Composable
 @Suppress("MagicNumber")
 internal fun MemberCard(
 	mates: List<GroupMate>,
@@ -273,7 +243,9 @@ private fun MemberLine(
 					if (mate.self) {
 						Modifier
 					} else {
-						Modifier.clickable { onIntent(GroupInfoIntent.Member(name = mate.name)) }
+						Modifier.clickable(interactionSource = null, indication = null) {
+							onIntent(GroupInfoIntent.Member(name = name))
+						}
 					},
 				)
 				.padding(horizontal = 16.dp, vertical = 8.dp),
