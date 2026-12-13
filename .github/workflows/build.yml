@@ -100,7 +100,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-setup
-      - run: ./gradlew --console=plain ${{ matrix.task }}
+      - run: ./gradlew --console=plain --stacktrace ${{ matrix.task }}
       - uses: actions/upload-artifact@v7
         with:
           name: meridian-${{ matrix.variant }}
