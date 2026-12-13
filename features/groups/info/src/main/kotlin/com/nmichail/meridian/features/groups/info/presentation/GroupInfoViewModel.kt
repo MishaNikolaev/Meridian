@@ -30,6 +30,7 @@ import com.nmichail.meridian.shared.group.domain.usecase.TransferChatUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 
+@Suppress("LargeClass")
 class GroupInfoViewModel @Inject constructor(
 	private val readChatProfileUseCase: ReadChatProfileUseCase,
 	private val findPersonUseCase: FindPersonUseCase,
