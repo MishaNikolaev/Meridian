@@ -25,9 +25,11 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.text.getSpans
 import com.nmichail.meridian.component.ui.emoji.withSystemEmoji
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 
 @Composable
@@ -37,7 +39,7 @@ fun MUiLinkedText(
 	modifier: Modifier = Modifier,
 	linkText: String? = null,
 	textColor: Color = Color.Unspecified,
-	linkColor: Color = palette.accentPrimary,
+	linkColor: Color = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,
 	maxLines: Int = Int.MAX_VALUE,
 	overflow: TextOverflow = TextOverflow.Clip,
 	onTextLayout: ((TextLayoutResult) -> Unit)? = null,
@@ -52,7 +54,7 @@ fun MUiLinkedText(
 	val currentOnLinkLongClick by rememberUpdatedState(onLinkLongClick)
 
 	val linkStyles = TextLinkStyles(
-		style = SpanStyle(color = linkColor),
+		style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
 	)
 
 	val annotatedString = rememberLinkedString(
