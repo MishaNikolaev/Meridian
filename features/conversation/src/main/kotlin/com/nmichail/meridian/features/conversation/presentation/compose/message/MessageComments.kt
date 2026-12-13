@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.conversation.R
@@ -45,7 +47,7 @@ internal fun MessageComments(
 	lineId: String,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
-	val label = palette.accentPrimary
+	val label = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary
 
 	val line = select(
 		active = mine,
@@ -105,11 +107,12 @@ internal fun MessageReactions(
 		off = palette.textPrimary,
 	)
 
-	val fill = select(
-		active = mine,
-		on = Color(color = 0xFF6E9AD6),
-		off = palette.accentPrimarySoft,
-	)
+	val dark = SelectedTheme.isDarkTheme()
+	val fill = when {
+		mine -> Color.White.copy(alpha = if (dark) 0.22f else 0.55f)
+		dark -> Color.White.copy(alpha = 0.12f)
+		else -> Color.Black.copy(alpha = 0.06f)
+	}
 
 	CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
 		ReactionRow(
@@ -146,11 +149,17 @@ private fun ReactionRow(
 		}
 
 		if (onReactions != null) {
+			val dot = select(
+				active = mine,
+				on = palette.chatOutgoingText,
+				off = palette.textSecondary,
+			)
+
 			Box(
 				modifier = Modifier
 					.height(26.dp)
 					.clip(CircleShape)
-					.background(palette.field)
+					.background(fill)
 					.clickable(onClick = onReactions)
 					.padding(horizontal = 8.dp),
 				contentAlignment = Alignment.Center,
@@ -158,6 +167,7 @@ private fun ReactionRow(
 				Image(
 					painter = painterResource(R.drawable.ic_more_horizontal),
 					contentDescription = stringResource(R.string.conversation_message_info),
+					colorFilter = ColorFilter.tint(dot),
 					modifier = Modifier.size(width = 14.dp, height = 4.dp),
 				)
 			}
@@ -201,11 +211,7 @@ private fun ReactionChip(
 		Text(
 			text = count.toString(),
 			style = MeridianType.captionDefault,
-			color = select(
-				active = mine,
-				on = palette.textOnAccent,
-				off = color,
-			),
+			color = color,
 		)
 	}
 }

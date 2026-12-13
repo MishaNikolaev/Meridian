@@ -31,9 +31,9 @@ internal fun note(
 	run {
 		send(current.chatId, current.rootId.orEmpty(), note)
 
-		val shown = read() as? ConversationState.Content ?: return@run
+		val content = read() as? ConversationState.Content ?: return@run
 
-		publish(shown.copy(sending = false))
+		publish(content.copy(sending = false))
 		reload(current.chatId)
 	}
 }

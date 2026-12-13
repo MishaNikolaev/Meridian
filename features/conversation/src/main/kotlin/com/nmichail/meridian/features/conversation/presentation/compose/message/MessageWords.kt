@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -16,8 +18,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
-import com.nmichail.meridian.features.conversation.presentation.compose.voice.VoiceNote
-import com.nmichail.meridian.features.conversation.presentation.file.asFile
+import com.nmichail.meridian.shared.voice.presentation.compose.VoiceNote
 import com.nmichail.meridian.features.conversation.presentation.file.mediaType
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
@@ -37,9 +38,10 @@ internal fun MessageWords(
 	val poll = if (line.deleted) null else line.poll
 	val tally = LocalTallies.current[line.id]
 	val caption = photo && withText
+	val voice = line.fileName.startsWith("voice") && line.fileType.mediaType().startsWith("audio/")
 
 	Column(
-		modifier = Modifier.padding(end = if (photo) 0.dp else reserve),
+		modifier = Modifier.padding(end = if (photo || voice) 0.dp else reserve),
 	) {
 		if (poll != null) {
 			PollCard(
@@ -58,10 +60,16 @@ internal fun MessageWords(
 			)
 		} else if (photo) {
 			MessagePicture(fileId = line.fileId, onOpen = onOpen)
-		} else if (line.fileName.startsWith("voice") && line.fileType.mediaType().startsWith("audio/")) {
-			VoiceNote(name = line.fileName, fileId = line.fileId, onPlay = onOpen)
+		} else if (voice) {
+			VoiceNote(
+				name = line.fileName,
+				fileId = line.fileId,
+				loudness = line.loudness,
+				onPlay = onOpen,
+				onRead = { onIntent(ConversationIntent.ReadVoice(fileId = line.fileId)) },
+			)
 		} else if (line.fileName.isNotEmpty()) {
-			FileCard(line = line, onOpen = onOpen)
+			FileCard(line = line, title = bubbleMark(mine), onOpen = onOpen)
 		}
 
 		if (poll == null && withText) {
@@ -104,6 +112,7 @@ private fun Spoken(
 		SpokenText(
 			text = spoken,
 			color = color,
+			mine = mine,
 			onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
 		)
 	}
@@ -116,15 +125,6 @@ private fun Modifier.captionLift(): Modifier = layout { measurable, constraints 
 	layout(width = placeable.width, height = height) {
 		placeable.place(x = 0, y = -overlap)
 	}
-}
-
-internal fun ChatLine.photoOnly(): Boolean = photo() && (text.isEmpty() || text == fileName)
-
-internal fun ChatLine.photoWithText(): Boolean = photo() && text.isNotEmpty() && text != fileName
-
-private fun ChatLine.photo(): Boolean {
-	val image = fileType.mediaType().startsWith("image/") && !fileType.asFile()
-	return image && fileId.isNotEmpty() && !deleted
 }
 
 @Composable
@@ -150,5 +150,11 @@ internal fun outgoingBubble(): Modifier = Modifier
 			bottomEnd = 4.dp,
 		),
 	)
-	.background(palette.chatOutgoing)
+	.background(
+		brush = Brush.linearGradient(
+			colors = listOf(palette.chatOutgoingStart, palette.chatOutgoingEnd),
+			start = Offset(x = 0f, y = Float.POSITIVE_INFINITY),
+			end = Offset(x = Float.POSITIVE_INFINITY, y = 0f),
+		),
+	)
 	.padding(horizontal = 12.dp, vertical = 8.dp)

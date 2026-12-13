@@ -148,7 +148,7 @@ private fun PollVoteFace(name: String, userId: String) {
 
 	PhotoFace(
 		name = name,
-		userId = userId,
+		photoId = "",
 		size = 40.dp,
 		style = MeridianType.bodySmall,
 	)

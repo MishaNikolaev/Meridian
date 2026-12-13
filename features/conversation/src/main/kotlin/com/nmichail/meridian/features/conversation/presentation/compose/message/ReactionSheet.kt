@@ -31,6 +31,7 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.sheet.MUiSheet
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
@@ -44,6 +45,8 @@ internal fun ReactionSheet(
 	viewers: List<ChatReaction>,
 	onDismiss: () -> Unit,
 ) {
+	val ground = if (SelectedTheme.isDarkTheme()) palette.page else palette.surface
+
 	MUiSheet(
 		open = open,
 		onDismiss = onDismiss,
@@ -53,7 +56,7 @@ internal fun ReactionSheet(
 				.fillMaxWidth()
 				.heightIn(max = 520.dp)
 				.clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-				.background(palette.surface)
+				.background(ground)
 				.windowInsetsPadding(WindowInsets.navigationBars)
 				.padding(top = 10.dp, bottom = 16.dp),
 		) {
@@ -161,7 +164,7 @@ private fun ReactionMark(name: String, userId: String) {
 
 	PhotoFace(
 		name = name,
-		userId = userId,
+		photoId = "",
 		size = 40.dp,
 		style = MeridianType.bodySmall,
 	)
