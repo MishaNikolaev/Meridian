@@ -32,7 +32,7 @@ class SecretCipher @Inject constructor(
 	private val random = SecureRandom()
 	private val key: ByteArray by lazy { loadKey() }
 
-	fun isSealed(stored: String): Boolean = stored.startsWith(PREFIX)
+	fun isSealed(value: String): Boolean = value.startsWith(PREFIX)
 
 	fun seal(value: String): String {
 		val iv = ByteArray(IV_SIZE)
@@ -44,11 +44,11 @@ class SecretCipher @Inject constructor(
 		return PREFIX + Base64.encodeToString(payload, Base64.NO_WRAP)
 	}
 
-	fun open(stored: String): String? {
-		if (!isSealed(stored)) {
+	fun open(sealed: String): String? {
+		if (!isSealed(sealed)) {
 			return null
 		}
-		val bytes = decode(stored.removePrefix(PREFIX)) ?: return null
+		val bytes = decode(sealed.removePrefix(PREFIX)) ?: return null
 		if (bytes.size <= IV_SIZE) {
 			return null
 		}
@@ -74,10 +74,10 @@ class SecretCipher @Inject constructor(
 	private fun loadKey(): ByteArray {
 		readKey(keyFile)?.let { return it }
 		val legacy = File(keyFile.parentFile, LEGACY_KEY_FILE)
-		readKey(legacy)?.let { stored ->
-			writeKey(keyFile, stored)
+		readKey(legacy)?.let { keyBytes ->
+			writeKey(keyFile, keyBytes)
 			legacy.delete()
-			return stored
+			return keyBytes
 		}
 		val generated = ByteArray(KEY_SIZE)
 		random.nextBytes(generated)
@@ -89,8 +89,8 @@ class SecretCipher @Inject constructor(
 		if (!file.isFile || file.length() != KEY_SIZE.toLong()) {
 			return null
 		}
-		val stored = file.readBytes()
-		return stored.takeIf { it.size == KEY_SIZE }
+		val keyBytes = file.readBytes()
+		return keyBytes.takeIf { it.size == KEY_SIZE }
 	}
 
 	private fun writeKey(file: File, bytes: ByteArray) {
