@@ -84,6 +84,7 @@ private fun AccountFace(name: String, photo: String) {
 		PhotoFace(
 			name = name,
 			size = 120.dp,
+			photoId = "",
 			photoUri = photo,
 			style = MeridianType.displayAuth,
 		)

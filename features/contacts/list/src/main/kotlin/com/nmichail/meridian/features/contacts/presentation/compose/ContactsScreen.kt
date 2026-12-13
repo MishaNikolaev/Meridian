@@ -37,6 +37,7 @@ import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.contacts.R
 import com.nmichail.meridian.features.contacts.presentation.ContactsEvent
@@ -74,10 +75,12 @@ fun ContactsScreen(
 		snackBarHostState = snackBarHostState,
 	)
 
+	val ground = if (SelectedTheme.isDarkTheme()) palette.page else palette.surface
+
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(palette.surface),
+			.background(ground),
 	) {
 		Column(modifier = Modifier.fillMaxSize()) {
 			if (!permitted || uiState !is ContactsState.Content) {
