@@ -9,11 +9,11 @@ private const val PREFERENCES = "meridian"
 private const val THEME = "app_theme"
 
 fun loadTheme(context: Context) {
-	val stored = context.applicationContext
+	val themeName = context.applicationContext
 		.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 		.getString(THEME, ThemeChoice.System.name)
 
-	val choice = ThemeChoice.entries.firstOrNull { mode -> mode.name == stored } ?: ThemeChoice.System
+	val choice = ThemeChoice.entries.firstOrNull { mode -> mode.name == themeName } ?: ThemeChoice.System
 
 	SelectedTheme.setAppTheme(choice.toBoolean())
 }
