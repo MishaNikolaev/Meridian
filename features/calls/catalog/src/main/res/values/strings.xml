@@ -4,6 +4,8 @@
 	<string name="calls_tab_meetings">Конференции</string>
 	<string name="calls_tab_calls">Звонки</string>
 	<string name="calls_tab_missed">Пропущенные</string>
+	<string name="calls_history_empty">Звонков пока нет</string>
+	<string name="calls_missed_empty">Пропущенных звонков пока нет</string>
 	<string name="calls_start">Начать</string>
 	<string name="calls_plan">Запланировать</string>
 	<string name="calls_planned">Запланированные</string>

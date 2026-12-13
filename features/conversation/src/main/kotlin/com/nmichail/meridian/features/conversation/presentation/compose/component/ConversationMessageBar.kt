@@ -1,9 +1,9 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.component
 
-import android.util.TypedValue
-import android.widget.TextView
-import androidx.core.content.res.ResourcesCompat
-import androidx.compose.foundation.layout.Spacer
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,46 +11,46 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.emoji2.emojipicker.EmojiPickerView
-import android.view.ViewGroup
-import androidx.emoji2.emojipicker.R as EmojiR
-import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.emoji.emojiCluster
-import com.nmichail.meridian.component.ui.emoji.withSystemEmoji
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
@@ -59,8 +59,11 @@ import com.nmichail.meridian.features.conversation.presentation.compose.attach.P
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalComposePoll
 import com.nmichail.meridian.shared.voice.presentation.compose.RecordBar
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceButton
-import java.util.Locale
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
+@Suppress("LongMethod", "CyclomaticComplexMethod", "MagicNumber")
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun MessageBar(
 	draft: String,
@@ -74,13 +77,49 @@ internal fun MessageBar(
 	val focus = remember { FocusRequester() }
 	val focusManager = LocalFocusManager.current
 	val keyboard = LocalSoftwareKeyboardController.current
+	val density = LocalDensity.current
 	var open by remember { mutableStateOf(false) }
+	var holding by remember { mutableStateOf(false) }
 	var picking by remember { mutableStateOf(false) }
+	var lastImePx by remember { mutableIntStateOf(0) }
+	val ime = WindowInsets.ime
+	val imeTarget = WindowInsets.imeAnimationTarget
+	val imePx = ime.getBottom(density)
+	val emojiHeightPx = lastImePx.takeIf { height -> height > 0 } ?: with(density) { 280.dp.roundToPx() }
+	val emojiVisible = open || holding
+	val reservedHeightPx by animateIntAsState(
+		targetValue = if (emojiVisible) emojiHeightPx else 0,
+		animationSpec = if (emojiVisible) snap() else spring(),
+	)
+	val visibleHeightPx = (reservedHeightPx - imePx).coerceAtLeast(0)
 
+	BackHandler(enabled = open) { open = false }
 	FocusReply(replyKey = replyKey, focus = focus)
+
+	LaunchedEffect(imeTarget, density) {
+		snapshotFlow { imeTarget.getBottom(density) }.collect { height ->
+			if (height > 0) {
+				lastImePx = height
+			}
+		}
+	}
+
+	LaunchedEffect(holding, ime, imeTarget, density) {
+		if (holding) {
+			withTimeoutOrNull(1_000L) {
+				snapshotFlow {
+					val target = imeTarget.getBottom(density)
+					target > 0 && ime.getBottom(density) >= target
+				}.first { ready -> ready }
+			}
+			holding = false
+		}
+	}
 
 	LaunchedEffect(picking) {
 		if (picking) {
+			open = false
+			holding = false
 			focusManager.clearFocus(force = true)
 			keyboard?.hide()
 		}
@@ -99,19 +138,42 @@ internal fun MessageBar(
 			placeholder = placeholder,
 			focus = focus,
 			picking = picking,
-			inset = !open,
+			inset = visibleHeightPx == 0,
 			onIntent = onIntent,
-			onToggleEmoji = { open = !open },
-			onFieldFocus = { open = false },
+			onToggleEmoji = {
+				if (open) {
+					holding = true
+					open = false
+					focus.requestFocus()
+					keyboard?.show()
+				} else {
+					holding = false
+					open = true
+					focusManager.clearFocus(force = true)
+					keyboard?.hide()
+				}
+			},
+			onFieldFocus = {
+				if (open) {
+					holding = true
+					open = false
+				}
+			},
 			onPicking = { picking = it },
 		)
 
-		if (open) {
-			EmojiPanel(
-				onEmoji = { emoji ->
-					onIntent(ConversationIntent.ChangeDraft(draft = draft + emoji))
-				},
-			)
+		if (emojiVisible || reservedHeightPx > 0) {
+			Box(
+				modifier = Modifier
+					.height(with(density) { visibleHeightPx.toDp() })
+					.clipToBounds(),
+			) {
+				EmojiPanel(
+					heightPx = emojiHeightPx,
+					onEmoji = { emoji -> onIntent(ConversationIntent.ChangeDraft(draft = draft + emoji)) },
+					modifier = Modifier.wrapContentHeight(Alignment.Top, unbounded = true),
+				)
+			}
 		}
 	}
 }
@@ -219,12 +281,6 @@ private fun MessageField(
 				MeridianType.chatEmoji
 			}.copy(color = palette.textPrimary),
 			cursorBrush = SolidColor(palette.accentPrimary),
-			visualTransformation = VisualTransformation { text ->
-				TransformedText(
-					text = withSystemEmoji(text.text),
-					offsetMapping = OffsetMapping.Identity,
-				)
-			},
 			modifier = Modifier
 				.weight(1f)
 				.focusRequester(focus)
@@ -267,17 +323,12 @@ private fun FocusReply(replyKey: String, focus: FocusRequester) {
 
 @Composable
 private fun EmojiButton(onToggleEmoji: () -> Unit) {
-	val keyboard = LocalSoftwareKeyboardController.current
-
 	Image(
 		painter = painterResource(R.drawable.ic_smile),
 		contentDescription = stringResource(R.string.conversation_emoji),
 		modifier = Modifier
 			.size(22.dp)
-			.clickable {
-				onToggleEmoji()
-				keyboard?.hide()
-			},
+			.clickable(onClick = onToggleEmoji),
 	)
 }
 
@@ -338,70 +389,4 @@ private fun FileChip(name: String, onClear: () -> Unit) {
 			modifier = Modifier.clickable(onClick = onClear),
 		)
 	}
-}
-
-@Suppress("MagicNumber")
-@Composable
-private fun EmojiPanel(onEmoji: (String) -> Unit) {
-	val border = palette.borderDefault
-
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.background(palette.bar)
-			.navigationBarsPadding()
-			.drawBehind {
-				drawLine(
-					color = border,
-					start = Offset.Zero,
-					end = Offset(size.width, 0f),
-					strokeWidth = 1.dp.toPx(),
-				)
-			},
-	) {
-		AndroidView(
-			modifier = Modifier
-				.fillMaxWidth()
-				.height(280.dp),
-			factory = { context ->
-				EmojiPickerView(context).apply {
-					emojiGridColumns = 12
-					plainCategoryTitles()
-				}
-			},
-			update = { picker ->
-				picker.setOnEmojiPickedListener { item ->
-					onEmoji(item.emoji)
-				}
-			},
-		)
-	}
-}
-
-private fun EmojiPickerView.plainCategoryTitles() {
-	viewTreeObserver.addOnGlobalLayoutListener {
-		val body = findViewById<ViewGroup>(EmojiR.id.emoji_picker_body) ?: return@addOnGlobalLayoutListener
-
-		repeat(body.childCount) { index ->
-			body.getChildAt(index)
-				.findViewById<TextView>(EmojiR.id.category_name)
-				?.plainTitle()
-		}
-	}
-}
-
-@Suppress("MagicNumber")
-private fun TextView.plainTitle() {
-	letterSpacing = 0f
-	typeface = ResourcesCompat.getFont(context, UiR.font.inter_medium)
-	setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-
-	val title = text?.toString().orEmpty()
-	if (title.isEmpty() || title.any(Char::isLowerCase)) {
-		return
-	}
-
-	text = title
-		.lowercase(Locale.forLanguageTag("ru"))
-		.replaceFirstChar { char -> char.titlecase(Locale.forLanguageTag("ru")) }
 }

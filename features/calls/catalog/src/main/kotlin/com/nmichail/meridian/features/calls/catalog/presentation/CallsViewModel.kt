@@ -171,6 +171,9 @@ class CallsViewModel @Inject constructor(
 			return
 		}
 		setState(current.copy(page = next))
+		if (next == CallPage.Missed) {
+			handleLoadInitialData()
+		}
 	}
 
 	private fun handleScreen(screen: CallsDestination) {

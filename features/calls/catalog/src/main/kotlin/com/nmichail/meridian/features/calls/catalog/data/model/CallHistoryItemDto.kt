@@ -11,4 +11,5 @@ data class CallHistoryItemDto(
 	val state: String,
 	val startedAt: String,
 	val endedAt: String?,
+	val participation: String?,
 )

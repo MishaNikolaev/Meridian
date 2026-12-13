@@ -10,5 +10,5 @@ interface CallsApi {
 	suspend fun loadCallIce(): CallIceDto
 
 	@GET("api/gateway/calls")
-	suspend fun loadCalls(@Query("limit") limit: Int = 50): CallHistoryPageDto
+	suspend fun loadCalls(@Query("cursor") pageToken: String?): CallHistoryPageDto
 }

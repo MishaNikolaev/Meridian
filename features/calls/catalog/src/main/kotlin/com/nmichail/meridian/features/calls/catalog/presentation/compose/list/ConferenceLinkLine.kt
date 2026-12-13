@@ -42,6 +42,7 @@ internal fun ConferenceLinkLine(link: String, title: String) {
 		Image(
 			painter = painterResource(R.drawable.ic_call_link),
 			contentDescription = null,
+			colorFilter = conferenceFormIconFilter(),
 			modifier = Modifier.size(22.dp),
 		)
 		FormLineText(caption = stringResource(R.string.calls_link), value = shared)

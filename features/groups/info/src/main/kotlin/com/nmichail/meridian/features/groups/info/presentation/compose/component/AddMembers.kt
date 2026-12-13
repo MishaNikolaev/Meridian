@@ -77,6 +77,7 @@ internal fun AddMembers(
 			),
 			onValueChange = { onIntent(GroupInfoIntent.ChangeQuery(query = it)) },
 			container = palette.field,
+			stroke = palette.borderDefault,
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = 16.dp),
