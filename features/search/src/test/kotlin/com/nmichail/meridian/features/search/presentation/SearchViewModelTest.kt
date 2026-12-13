@@ -62,6 +62,7 @@ class SearchViewModelTest {
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	)
 	private val person = SearchPerson(
 		id = "anna",

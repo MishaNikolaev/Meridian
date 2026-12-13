@@ -89,6 +89,7 @@ class ContactsViewModelTest {
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	)
 
 	@Test

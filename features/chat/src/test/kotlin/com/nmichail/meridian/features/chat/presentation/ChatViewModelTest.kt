@@ -72,6 +72,7 @@ class ChatViewModelTest {
 			discussionText = null,
 			discussionComment = null,
 			discussionSentAt = null,
+			photoId = "",
 		),
 	)
 	private val externalChat = Chat(
@@ -91,6 +92,7 @@ class ChatViewModelTest {
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	)
 	private val ioException = IOException()
 	private val illegalStateException = IllegalStateException()
@@ -114,6 +116,7 @@ class ChatViewModelTest {
 			discussionText = "тема",
 			discussionComment = null,
 			discussionSentAt = null,
+			photoId = "",
 		)
 		whenever(loadChatsUseCase.invoke()) doReturn listOf(group)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
@@ -144,6 +147,7 @@ class ChatViewModelTest {
 			discussionText = "тема",
 			discussionComment = null,
 			discussionSentAt = null,
+			photoId = "",
 		)
 		whenever(loadChatsUseCase.invoke()) doReturn listOf(group)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)

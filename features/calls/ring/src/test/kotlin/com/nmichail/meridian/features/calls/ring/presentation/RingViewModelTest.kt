@@ -50,6 +50,7 @@ class RingViewModelTest {
 		discussionText = null,
 		discussionComment = null,
 		discussionSentAt = null,
+		photoId = "",
 	)
 	private val readChatUseCase: ReadChatUseCase = mock()
 	private val updateCallUseCase: UpdateCallUseCase = mock()
