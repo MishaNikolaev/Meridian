@@ -19,10 +19,10 @@ import com.nmichail.meridian.component.ui.tab.MUiPagerTabs
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallPage
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -67,11 +67,13 @@ private fun CallsContent(
 				pagerState.animateScrollToPage(index)
 			}
 		}
+
 		LaunchedEffect(pagerState) {
 			snapshotFlow { pagerState.settledPage }.drop(1).collect { index ->
 				onIntent(CallsIntent.OpenPage(CallPage.entries[index]))
 			}
 		}
+
 		Text(
 			text = stringResource(R.string.calls_title),
 			style = MeridianType.titleCard,
@@ -110,9 +112,13 @@ private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (Call
 				onPassed = { onIntent(CallsIntent.ArchivePassed) },
 			)
 
-			CallPage.History     -> HistoryPage(rows = state.calls)
+			CallPage.History     -> HistoryPage(
+				rows = state.calls,
+				emptyMessage = R.string.calls_history_empty,
+			)
 			CallPage.Missed      -> HistoryPage(
-				rows = state.calls.filter { call -> call.phase == CallPhase.MISSED },
+				rows = state.calls.filter { call -> !call.outgoing && call.phase == CallPhase.MISSED },
+				emptyMessage = R.string.calls_missed_empty,
 			)
 		}
 	}

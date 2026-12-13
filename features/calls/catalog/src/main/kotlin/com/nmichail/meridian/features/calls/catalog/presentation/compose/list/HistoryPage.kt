@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoFace
@@ -33,7 +34,18 @@ import java.time.ZoneId
 private const val MINUTE = 60
 
 @Composable
-internal fun HistoryPage(rows: List<CallRecord>) {
+internal fun HistoryPage(rows: List<CallRecord>, emptyMessage: Int) {
+	if (rows.isEmpty()) {
+		Text(
+			text = stringResource(emptyMessage),
+			style = MeridianType.bodyDefault,
+			color = palette.textSecondary,
+			textAlign = TextAlign.Center,
+			modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp),
+		)
+		return
+	}
+
 	Column {
 		rows.forEach { row -> HistoryRow(row = row) }
 	}

@@ -1,9 +1,12 @@
 package com.nmichail.meridian.features.calls.catalog.data.repository
 
 import com.nmichail.meridian.core.network.config.NetworkConfig
+import com.nmichail.meridian.core.network.error.GatewayCode
+import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.features.calls.catalog.data.api.CallsApi
 import com.nmichail.meridian.features.calls.catalog.data.mapper.toRecord
+import com.nmichail.meridian.features.calls.catalog.data.model.CallHistoryItemDto
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRelay
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.repository.CallsRepository
@@ -30,13 +33,36 @@ class CallsRepositoryImpl @Inject constructor(
 
 	override suspend fun loadCalls(): List<CallRecord> {
 		val userId = sessionRepository.getUserId().orEmpty()
-		val chats = mutableMapOf<String, Chat>()
+		val chats = mutableMapOf<String, Chat?>()
 
-		return calls.loadCalls().items.map { item ->
-			val chat = chats.getOrPut(item.chatId) {
-				readChatUseCase(item.chatId)
+		return loadHistory().map { item ->
+			if (!chats.containsKey(item.chatId)) {
+				chats[item.chatId] = loadHistoryChat(item.chatId)
 			}
-			item.toRecord(chat, userId)
+			item.toRecord(chats[item.chatId], userId)
+		}
+	}
+
+	private suspend fun loadHistory(): Collection<CallHistoryItemDto> {
+		val itemsById = linkedMapOf<String, CallHistoryItemDto>()
+		val seenPageTokens = mutableSetOf<String>()
+		var pageToken: String? = null
+
+		do {
+			val page = calls.loadCalls(pageToken)
+			page.items.forEach { item -> itemsById.putIfAbsent(item.callId, item) }
+			pageToken = page.nextPage?.takeIf { token -> token.isNotBlank() && seenPageTokens.add(token) }
+		} while (pageToken != null)
+
+		return itemsById.values
+	}
+
+	private suspend fun loadHistoryChat(chatId: String): Chat? = try {
+		readChatUseCase(chatId)
+	} catch (error: GatewayException) {
+		when (error.code) {
+			GatewayCode.CHAT_NOT_FOUND, GatewayCode.FORBIDDEN -> null
+			else -> throw error
 		}
 	}
 
