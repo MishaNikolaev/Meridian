@@ -255,7 +255,7 @@ class ConferenceViewModel @Inject constructor(
 	}
 
 	private suspend fun loadFaces(code: String, media: ConferenceMedia): Map<String, PersonPhoto?> {
-		val known = when (val current = state.value) {
+		val profiles = when (val current = state.value) {
 			is ConferenceState.Loading -> if (current.code == code) {
 				current.participantProfiles
 			} else {
@@ -272,7 +272,7 @@ class ConferenceViewModel @Inject constructor(
 		}
 		val missing = media.participants
 			.map { participant -> participant.userId }
-			.filterNot(known::containsKey)
+			.filterNot(profiles::containsKey)
 		if (missing.isEmpty()) {
 			return emptyMap()
 		}

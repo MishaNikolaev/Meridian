@@ -151,7 +151,7 @@ private fun CallFace(name: String, userId: String, pulse: Boolean) {
 		}
 		PhotoFace(
 			name = name,
-			userId = userId,
+			photoId = "",
 			size = 140.dp,
 			style = MeridianType.titleCard,
 		)
