@@ -22,11 +22,6 @@
 	<string name="conversation_message_info">Информация о сообщении</string>
 	<string name="conversation_emoji">Эмодзи</string>
 	<string name="conversation_attach">Прикрепить файл</string>
-	<string name="conversation_send">Отправить</string>
-	<string name="conversation_voice">Голосовое сообщение</string>
-	<string name="conversation_voice_pause">Пауза</string>
-	<string name="conversation_voice_play">Слушать</string>
-	<string name="conversation_voice_cancel">Отмена</string>
 	<string name="conversation_attach_gallery">Галерея</string>
 	<string name="conversation_attach_file">Файл</string>
 	<string name="conversation_attach_poll">Опрос</string>
@@ -78,7 +73,7 @@
 	<string name="emoji_category_objects">Объекты</string>
 	<string name="emoji_category_symbols">Символы</string>
 	<string name="emoji_category_flags">Флаги</string>
-	<string name="conversation_comments">Комментарии · %d</string>
+	<string name="conversation_comments">Комментарии %d</string>
 	<string name="conversation_comment">Комментарий</string>
 	<string name="conversation_reactions">Реакции %d</string>
 	<string name="conversation_reaction_today">Сегодня, %s</string>

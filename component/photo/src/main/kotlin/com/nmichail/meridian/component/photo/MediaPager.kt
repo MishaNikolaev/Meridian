@@ -26,7 +26,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import com.nmichail.meridian.component.photopicker.fullPhotoRequest
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
@@ -65,7 +64,6 @@ fun MediaPager(
 					AsyncImage(
 						model = fullPhotoRequest(context, item.id),
 						contentDescription = item.name,
-						imageLoader = photoLoader(),
 						contentScale = ContentScale.Fit,
 						modifier = Modifier.fillMaxSize(),
 					)

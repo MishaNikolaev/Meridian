@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.groups.presentation
 
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
@@ -12,20 +13,19 @@ import com.nmichail.meridian.core.validation.displayName.isValid
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
 import com.nmichail.meridian.core.validation.username.ValidateUsernameUseCase
 import com.nmichail.meridian.core.validation.username.isValid
-import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.CreateChatUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.FindPersonUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.UpdateChatUseCase
 import javax.inject.Inject
 
-internal const val GROUP_EDIT = "group-edit"
-
 class GroupViewModel @Inject constructor(
 	private val findPersonUseCase: FindPersonUseCase,
 	private val createChatUseCase: CreateChatUseCase,
 	private val updateChatUseCase: UpdateChatUseCase,
 	private val uploadPhotoUseCase: UploadPhotoUseCase,
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase,
+	private val saveChatPhotoUseCase: SaveChatPhotoUseCase,
 	private val validateUsernameUseCase: ValidateUsernameUseCase,
 	private val validateDisplayNameUseCase: ValidateDisplayNameUseCase,
 	private val errorDelegate: ErrorDelegate,
@@ -36,17 +36,17 @@ class GroupViewModel @Inject constructor(
 
 	override fun applyIntent(intent: GroupIntent) {
 		when (intent) {
-			is GroupIntent.Load             -> handleLoad()
-			is GroupIntent.Open             -> handleOpen(intent.chatId, intent.title, intent.description)
-			is GroupIntent.ChangeTitle      -> handleChangeTitle(intent.title)
+			is GroupIntent.Load              -> handleLoad()
+			is GroupIntent.Open              -> handleOpen(intent.chatId, intent.title, intent.description)
+			is GroupIntent.ChangeTitle       -> handleChangeTitle(intent.title)
 			is GroupIntent.ChangeDescription -> handleChangeDescription(intent.description)
-			is GroupIntent.ChangeLogin      -> handleChangeLogin(intent.login)
-			is GroupIntent.OpenMembers      -> handleOpenMembers()
-			is GroupIntent.AddMember        -> handleAddMember()
-			is GroupIntent.RemoveMember     -> handleRemoveMember(intent.userId)
-			is GroupIntent.Submit           -> handleSubmit()
-			is GroupIntent.InstallPhoto     -> handleInstall(intent.bytes, intent.type)
-			is GroupIntent.NavigateBack     -> router.navigateBack()
+			is GroupIntent.ChangeLogin       -> handleChangeLogin(intent.login)
+			is GroupIntent.OpenMembers       -> handleOpenMembers()
+			is GroupIntent.AddMember         -> handleAddMember()
+			is GroupIntent.RemoveMember      -> handleRemoveMember(intent.userId)
+			is GroupIntent.Submit            -> handleSubmit()
+			is GroupIntent.InstallPhoto      -> handleInstall(intent.bytes, intent.type)
+			is GroupIntent.NavigateBack      -> router.navigateBack()
 		}
 	}
 
@@ -74,8 +74,7 @@ class GroupViewModel @Inject constructor(
 		if (state.value != GroupState.Initial) {
 			return
 		}
-
-		val stored = PhotoLocalDataSource.storedChatPhoto(chatId)
+		val saved = readChatPhotoUseCase(chatId)
 
 		setState(
 			GroupState.Content(
@@ -84,7 +83,7 @@ class GroupViewModel @Inject constructor(
 				login = UsernameValidationItem(),
 				adding = false,
 				members = emptyList(),
-				photo = stored,
+				photo = saved,
 				editing = true,
 				chatId = chatId,
 				uploading = false,
@@ -93,346 +92,182 @@ class GroupViewModel @Inject constructor(
 	}
 
 	private fun handleInstall(bytes: ByteArray, type: String) {
-		val current = state.value
-
-		if (current.uploading() || current is GroupState.Initial) {
+		val content = when (val current = state.value) {
+			GroupState.Initial -> return
+			is GroupState.Content -> current
+			is GroupState.Loading -> current.content
+			is GroupState.Error -> current.content
+		}
+		if (content.uploading) {
 			return
 		}
 
-		setState(current.withUploading(true))
+		handleUpdatePhoto(photoId = null, uploading = true)
 
 		launchTry {
 			val photoId = uploadPhotoUseCase(bytes, type)
-
-			PhotoLocalDataSource.keepChatPhoto(chatId = current.chatId(), photoId = photoId)
-
-			remember(photoId)
-
-			setState(state.value.withUploading(false))
+			saveChatPhotoUseCase(content.chatId, photoId)
+			handleUpdatePhoto(photoId, uploading = false)
 		} catch ::handleUploadFailure
 	}
 
-	private fun remember(photoId: String) {
-		when (val current = state.value) {
+	private fun handleUpdatePhoto(photoId: String?, uploading: Boolean) {
+		val current = state.value
+		val content = when (current) {
+			GroupState.Initial -> return
+			is GroupState.Content -> current
+			is GroupState.Loading -> current.content
+			is GroupState.Error -> current.content
+		}
+		val updated = content.copy(photo = photoId ?: content.photo, uploading = uploading)
+
+		when (current) {
 			GroupState.Initial -> Unit
-			is GroupState.Loading -> setState(current.copy(photo = photoId))
-			is GroupState.Content -> setState(current.copy(photo = photoId))
-			is GroupState.Error -> setState(current.copy(photo = photoId))
+			is GroupState.Content -> setState(updated)
+			is GroupState.Loading -> setState(current.copy(content = updated))
+			is GroupState.Error -> setState(current.copy(content = updated))
 		}
 	}
 
 	private fun handleUploadFailure(error: Exception) {
-		setState(state.value.withUploading(false))
-
+		handleUpdatePhoto(photoId = null, uploading = false)
 		errorDelegate.processNonBlockingError(error)
 	}
 
 	private fun handleChangeTitle(title: String) {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> setState(
-				current.copy(title = validateDisplayNameUseCase(title)),
-			)
-
-			is GroupState.Error -> setState(
-				GroupState.Content(
-					title = validateDisplayNameUseCase(title),
-					description = current.description,
-					login = current.login,
-					adding = current.adding,
-					members = current.members,
-					photo = current.photo,
-					editing = current.editing,
-					chatId = current.chatId,
-					uploading = current.uploading,
-				),
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
+
+		setState(content.copy(title = validateDisplayNameUseCase(title)))
 	}
 
 	private fun handleChangeDescription(description: String) {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> setState(current.copy(description = description))
-			is GroupState.Error -> setState(
-				GroupState.Content(
-					title = current.title,
-					description = description,
-					login = current.login,
-					adding = current.adding,
-					members = current.members,
-					photo = current.photo,
-					editing = current.editing,
-					chatId = current.chatId,
-					uploading = current.uploading,
-				),
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
+
+		setState(content.copy(description = description))
 	}
 
 	private fun handleChangeLogin(login: String) {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> setState(
-				current.copy(login = validateUsernameUseCase(login)),
-			)
-
-			is GroupState.Error -> setState(
-				GroupState.Content(
-					title = current.title,
-					description = current.description,
-					login = validateUsernameUseCase(login),
-					adding = current.adding,
-					members = current.members,
-					photo = current.photo,
-					editing = current.editing,
-					chatId = current.chatId,
-					uploading = current.uploading,
-				),
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
+
+		setState(content.copy(login = validateUsernameUseCase(login)))
 	}
 
 	private fun handleOpenMembers() {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> setState(current.copy(adding = true))
-			is GroupState.Error -> setState(
-				GroupState.Content(
-					title = current.title,
-					description = current.description,
-					login = current.login,
-					adding = true,
-					members = current.members,
-					photo = current.photo,
-					editing = current.editing,
-					chatId = current.chatId,
-					uploading = current.uploading,
-				),
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
+
+		setState(content.copy(adding = true))
 	}
 
 	private fun handleRemoveMember(userId: String) {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> setState(
-				current.copy(members = current.members.filter { person -> person.userId != userId }),
-			)
-
-			is GroupState.Error -> setState(
-				GroupState.Content(
-					title = current.title,
-					description = current.description,
-					login = current.login,
-					adding = current.adding,
-					members = current.members.filter { person -> person.userId != userId },
-					photo = current.photo,
-					editing = current.editing,
-					chatId = current.chatId,
-					uploading = current.uploading,
-				),
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
+
+		val members = content.members.filter { person -> person.userId != userId }
+		setState(content.copy(members = members))
 	}
 
 	private fun handleAddMember() {
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> handleFindPerson(
-				title = current.title,
-				description = current.description,
-				login = current.login,
-				adding = current.adding,
-				members = current.members,
-				photo = current.photo,
-				editing = current.editing,
-				chatId = current.chatId,
-				uploading = current.uploading,
-			)
-
-			is GroupState.Error -> handleFindPerson(
-				title = current.title,
-				description = current.description,
-				login = current.login,
-				adding = current.adding,
-				members = current.members,
-				photo = current.photo,
-				editing = current.editing,
-				chatId = current.chatId,
-				uploading = current.uploading,
-			)
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
-	}
-
-	private fun handleFindPerson(
-		title: DisplayNameValidationItem,
-		description: String,
-		login: UsernameValidationItem,
-		adding: Boolean,
-		members: List<ChatPerson>,
-		photo: String,
-		editing: Boolean,
-		chatId: String,
-		uploading: Boolean,
-	) {
-		val checked = validateUsernameUseCase(login.data.trim())
+		val checked = validateUsernameUseCase(content.login.data.trim())
 
 		if (!checked.isValid()) {
-			setState(
-				GroupState.Content(
-					title = title,
-					description = description,
-					login = checked,
-					adding = adding,
-					members = members,
-					photo = photo,
-					editing = editing,
-					chatId = chatId,
-					uploading = uploading,
-				),
-			)
+			setState(content.copy(login = checked))
 
 			return
 		}
 
-		if (members.any { person -> person.username.equals(checked.data, ignoreCase = true) }) {
-			setState(
-				GroupState.Content(
-					title = title,
-					description = description,
-					login = UsernameValidationItem(),
-					adding = false,
-					members = members,
-					photo = photo,
-					editing = editing,
-					chatId = chatId,
-					uploading = uploading,
-				),
-			)
+		if (content.members.any { person -> person.username.equals(checked.data, ignoreCase = true) }) {
+			setState(content.copy(login = UsernameValidationItem(), adding = false))
 
 			return
 		}
 
-		setState(
-			GroupState.Loading(
-				title = title,
-				description = description,
-				login = checked,
-				adding = adding,
-				members = members,
-				photo = photo,
-				editing = editing,
-				chatId = chatId,
-				uploading = uploading,
-			),
-		)
-
+		setState(GroupState.Loading(content.copy(login = checked)))
 		loadPerson(checked.data)
 	}
 
 	private fun loadPerson(username: String) {
 		launchTry {
 			val person = findPersonUseCase(username)
-
-			val opened = state.value as? GroupState.Loading ?: return@launchTry
+			val current = state.value as? GroupState.Loading ?: return@launchTry
+			val content = current.content
 
 			setState(
-				GroupState.Content(
-					title = opened.title,
-					description = opened.description,
+				content.copy(
 					login = UsernameValidationItem(),
 					adding = false,
-					members = opened.members + person,
-					photo = opened.photo,
-					editing = opened.editing,
-					chatId = opened.chatId,
-					uploading = opened.uploading,
+					members = content.members + person,
 				),
 			)
-		} catch ::handleAddFailure
+		} catch ::handleRequestFailure
 	}
 
 	private fun handleSubmit() {
-		if (state.value.editing()) {
-			handleSave()
-
-			return
+		val content = when (val current = state.value) {
+			is GroupState.Content -> current
+			is GroupState.Error -> current.content
+			GroupState.Initial, is GroupState.Loading -> return
 		}
 
-		when (val current = state.value) {
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> return
-			is GroupState.Content -> handleCreateChat(current)
-			is GroupState.Error -> handleCreateChat(current.form())
+		if (content.editing) {
+			handleSave(content)
+		} else {
+			handleCreateChat(content)
 		}
 	}
 
-	private fun handleSave() {
-		val opened = openedForm() ?: return
-		val title = opened.title
-		val description = opened.description
-		val photo = opened.photo
-
-		val checked = validateDisplayNameUseCase(title.data.trim())
+	private fun handleSave(content: GroupState.Content) {
+		val checked = validateDisplayNameUseCase(content.title.data.trim())
+		val updatedContent = content.copy(
+			title = checked,
+			login = UsernameValidationItem(),
+			adding = false,
+			members = emptyList(),
+		)
 
 		if (!checked.isValid()) {
-			setState(
-				GroupState.Content(
-					title = checked,
-					description = description,
-					login = UsernameValidationItem(),
-					adding = false,
-					members = emptyList(),
-					photo = photo,
-					editing = opened.editing,
-					chatId = opened.chatId,
-					uploading = opened.uploading,
-				),
-			)
+			setState(updatedContent)
 
 			return
 		}
 
-		val id = opened.chatId
-
-		setState(
-			GroupState.Loading(
-				title = checked,
-				description = description,
-				login = UsernameValidationItem(),
-				adding = false,
-				members = emptyList(),
-				photo = photo,
-				editing = opened.editing,
-				chatId = opened.chatId,
-				uploading = opened.uploading,
-			),
-		)
+		val id = content.chatId
+		val photo = content.photo
+		setState(GroupState.Loading(updatedContent))
 
 		launchTry {
 			val saved = updateChatUseCase(
 				id,
 				checked.data,
-				description.trim(),
+				content.description.trim(),
 				photo,
 			)
 
 			if (photo.isNotEmpty()) {
-				PhotoLocalDataSource.keepChatPhoto(chatId = id, photoId = photo)
+				saveChatPhotoUseCase(id, photo)
 			}
 
 			setEvent(
@@ -443,80 +278,36 @@ class GroupViewModel @Inject constructor(
 			)
 
 			router.navigateBack()
-		} catch ::handleSaveFailure
+		} catch ::handleRequestFailure
 	}
 
-	private fun openedForm(): GroupState.Content? {
-		return when (val current = state.value) {
-			is GroupState.Content -> current
-			is GroupState.Error -> GroupState.Content(
-				title = current.title,
-				description = current.description,
-				login = current.login,
-				adding = current.adding,
-				members = current.members,
-				photo = current.photo,
-				editing = current.editing,
-				chatId = current.chatId,
-				uploading = current.uploading,
-			)
-
-			GroupState.Initial,
-			is GroupState.Loading,
-			-> null
-		}
-	}
-
-	private fun handleSaveFailure(error: Exception) {
-		handleRequestFailure(error)
-	}
-
-	private fun handleCreateChat(form: GroupState.Content) {
-		val title = form.title
-		val description = form.description
-		val login = form.login
-		val adding = form.adding
-		val members = form.members
-		val photo = form.photo
-		val checked = validateDisplayNameUseCase(title.data.trim())
+	private fun handleCreateChat(content: GroupState.Content) {
+		val checked = validateDisplayNameUseCase(content.title.data.trim())
+		val updatedContent = content.copy(title = checked)
 
 		if (!checked.isValid()) {
-			setState(
-				form.copy(title = checked),
-			)
+			setState(updatedContent)
 
 			return
 		}
 
-		setState(
-			GroupState.Loading(
-				title = checked,
-				description = description,
-				login = login,
-				adding = adding,
-				members = members,
-				photo = photo,
-				editing = form.editing,
-				chatId = form.chatId,
-				uploading = form.uploading,
-			),
-		)
+		setState(GroupState.Loading(updatedContent))
 
 		launchTry {
 			val chat = createChatUseCase(
 				ChatType.GROUP,
 				checked.data,
-				members.map { person -> person.username },
+				content.members.map { person -> person.username },
 			)
 
-			if (photo.isNotEmpty()) {
+			if (content.photo.isNotEmpty()) {
 				updateChatUseCase(
 					chat.id,
 					checked.data,
-					description.trim(),
-					photo,
+					content.description.trim(),
+					content.photo,
 				)
-				PhotoLocalDataSource.keepChatPhoto(chatId = chat.id, photoId = photo)
+				saveChatPhotoUseCase(chat.id, content.photo)
 			}
 
 			router.navigateBack()
@@ -527,93 +318,18 @@ class GroupViewModel @Inject constructor(
 				corporate = false,
 				personId = "",
 			)
-		} catch ::handleCreateFailure
-	}
-
-	private fun handleAddFailure(error: Exception) {
-		handleRequestFailure(error)
-	}
-
-	private fun handleCreateFailure(error: Exception) {
-		handleRequestFailure(error)
+		} catch ::handleRequestFailure
 	}
 
 	private fun handleRequestFailure(error: Exception) {
-		val failed = state.value as? GroupState.Loading ?: return
-
+		val current = state.value as? GroupState.Loading ?: return
 		val result = errorDelegate.processNonBlockingError(error)
-
-		if (result is NonBlockingErrorProcessResult.Handled) {
-			setState(
-				GroupState.Content(
-					title = failed.title,
-					description = failed.description,
-					login = failed.login,
-					adding = failed.adding,
-					members = failed.members,
-					photo = failed.photo,
-					editing = failed.editing,
-					chatId = failed.chatId,
-					uploading = failed.uploading,
-				),
-			)
-
-			return
+		val next = if (result is NonBlockingErrorProcessResult.Handled) {
+			current.content
+		} else {
+			GroupState.Error(content = current.content, message = error.userMessage())
 		}
 
-		setState(
-			GroupState.Error(
-				title = failed.title,
-				description = failed.description,
-				login = failed.login,
-				adding = failed.adding,
-				members = failed.members,
-				photo = failed.photo,
-				editing = failed.editing,
-				chatId = failed.chatId,
-				uploading = failed.uploading,
-				message = error.userMessage(),
-			),
-		)
+		setState(next)
 	}
 }
-
-private fun GroupState.editing(): Boolean = when (this) {
-	is GroupState.Content -> editing
-	is GroupState.Loading -> editing
-	is GroupState.Error -> editing
-	GroupState.Initial -> false
-}
-
-private fun GroupState.chatId(): String = when (this) {
-	is GroupState.Content -> chatId
-	is GroupState.Loading -> chatId
-	is GroupState.Error -> chatId
-	GroupState.Initial -> ""
-}
-
-private fun GroupState.uploading(): Boolean = when (this) {
-	is GroupState.Content -> uploading
-	is GroupState.Loading -> uploading
-	is GroupState.Error -> uploading
-	GroupState.Initial -> false
-}
-
-private fun GroupState.withUploading(value: Boolean): GroupState = when (this) {
-	is GroupState.Content -> copy(uploading = value)
-	is GroupState.Loading -> copy(uploading = value)
-	is GroupState.Error -> copy(uploading = value)
-	GroupState.Initial -> this
-}
-
-private fun GroupState.Error.form(): GroupState.Content = GroupState.Content(
-	title = title,
-	description = description,
-	login = login,
-	adding = adding,
-	members = members,
-	photo = photo,
-	editing = editing,
-	chatId = chatId,
-	uploading = uploading,
-)

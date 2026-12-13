@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,14 +30,22 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.presentation.compose.component.DayLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
+import com.nmichail.meridian.shared.voice.R as VoiceR
 
 @Composable
-internal fun MessageQuote(line: ChatLine, corporate: Boolean, onOpen: (String, String) -> Unit) {
+internal fun MessageQuote(
+	line: ChatLine,
+	corporate: Boolean,
+	mine: Boolean,
+	onOpen: (String, String) -> Unit,
+) {
 	val author = line.replyAuthor
 	val quoted = line.replyText
 	if (author.isNullOrBlank() || quoted.isNullOrBlank()) {
 		return
 	}
+
+	val mark = bubbleMark(mine)
 
 	Row(
 		modifier = Modifier
@@ -50,7 +59,7 @@ internal fun MessageQuote(line: ChatLine, corporate: Boolean, onOpen: (String, S
 				.width(2.dp)
 				.fillMaxHeight()
 				.clip(RoundedCornerShape(2.dp))
-				.background(palette.accentPrimary),
+				.background(mark),
 		)
 
 		Column(
@@ -65,7 +74,7 @@ internal fun MessageQuote(line: ChatLine, corporate: Boolean, onOpen: (String, S
 					Image(
 						painter = painterResource(UiR.drawable.ic_building),
 						contentDescription = null,
-						colorFilter = ColorFilter.tint(palette.accentPrimary),
+						colorFilter = ColorFilter.tint(mark),
 						modifier = Modifier.size(14.dp),
 					)
 				}
@@ -73,14 +82,14 @@ internal fun MessageQuote(line: ChatLine, corporate: Boolean, onOpen: (String, S
 				Text(
 					text = author,
 					style = MeridianType.bodyRegular.copy(fontWeight = FontWeight.SemiBold),
-					color = palette.accentPrimary,
+					color = mark,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
 				)
 			}
 
 			Text(
-				text = quoted,
+				text = if (quoted.voiceName()) stringResource(VoiceR.string.voice_message) else quoted,
 				style = MeridianType.bodyRegular,
 				color = palette.textPrimary,
 				maxLines = 2,
@@ -90,9 +99,11 @@ internal fun MessageQuote(line: ChatLine, corporate: Boolean, onOpen: (String, S
 	}
 }
 
+internal fun String.voiceName(): Boolean = startsWith("voice-") && endsWith(".m4a")
+
 internal fun List<ChatLine>.quotedId(author: String, text: String, you: String, greeting: String): String? =
 	asReversed().firstOrNull { line ->
-		val name = line.author?.takeIf { known -> known.isNotBlank() } ?: you
+		val name = line.author?.takeIf { authorName -> authorName.isNotBlank() } ?: you
 		val body = if (line.id == "hello") greeting else line.poll?.question ?: line.text
 
 		!line.deleted && name == author && body == text
@@ -124,14 +135,14 @@ internal fun Map<String, List<DayLine>>.quoteIndex(id: String): Int {
 
 internal fun quotedScroll(
 	lines: List<ChatLine>,
-	shown: List<ChatLine>,
+	visible: List<ChatLine>,
 	offset: Int,
 	you: String,
 	greeting: String,
 	scroll: (Int) -> Unit,
 ): (String, String) -> Unit = { author, text ->
 	val id = lines.quotedId(author = author, text = text, you = you, greeting = greeting)
-	val index = shown.indexOfFirst { line -> line.id == id }
+	val index = visible.indexOfFirst { line -> line.id == id }
 
 	if (id != null && index >= 0) {
 		scroll(index + offset)

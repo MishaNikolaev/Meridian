@@ -25,7 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.photopicker.photoUrl
 import com.nmichail.meridian.component.ui.initials.initials
@@ -74,7 +73,6 @@ fun PhotoMark(
 				AsyncImage(
 					model = photoRequest(context, photoId, pixels),
 					contentDescription = stringResource(R.string.photo_profile),
-					imageLoader = photoLoader(),
 					contentScale = ContentScale.Crop,
 					modifier = Modifier
 						.matchParentSize()

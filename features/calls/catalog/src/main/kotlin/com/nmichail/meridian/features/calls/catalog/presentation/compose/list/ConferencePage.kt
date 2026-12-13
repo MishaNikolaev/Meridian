@@ -111,12 +111,12 @@ private fun PlannedRows(
 	if (planned.isEmpty()) {
 		return
 	}
-	val shown = planned.upcoming(plannedNow(planned, onPassed))
-	if (shown.isEmpty()) {
+	val upcoming = planned.upcoming(plannedNow(planned, onPassed))
+	if (upcoming.isEmpty()) {
 		return
 	}
 	SectionTitle(stringResource(R.string.calls_planned))
-	shown.forEach { item ->
+	upcoming.forEach { item ->
 		val name = item.title.ifBlank { stringResource(R.string.calls_live_title) }
 		MeetingRow(
 			meeting = Meeting(

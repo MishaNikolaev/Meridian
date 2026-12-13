@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -41,6 +42,7 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.field.MUiSearchField
 import com.nmichail.meridian.component.ui.text.MUiTitleScreenText
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.contacts.R
 import com.nmichail.meridian.features.contacts.domain.entity.Contact
@@ -91,6 +93,7 @@ private fun ContactsList(
 				onValueChange = { value -> onIntent(ContactsIntent.ChangeQuery(query = value)) },
 				open = true,
 				placeholder = stringResource(R.string.contacts_search),
+				hint = if (SelectedTheme.isDarkTheme()) Color.White else palette.textPrimary,
 			)
 		}
 		if (corporate.isEmpty() && external.isEmpty()) {
@@ -167,7 +170,7 @@ private fun ContactRow(
 	) {
 		PhotoFace(
 			name = contact.name,
-			userId = contact.userId,
+			photoId = "",
 			photoUri = contact.photo,
 			size = 48.dp,
 		)

@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.conversation.presentation.compose.voice
+package com.nmichail.meridian.shared.voice.presentation.compose
 
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -38,7 +38,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.conversation.R
+import com.nmichail.meridian.shared.voice.R
+import com.nmichail.meridian.shared.voice.presentation.VoiceCapture
 import kotlinx.coroutines.delay
 
 private const val BARS = 12
@@ -50,7 +51,7 @@ private const val BAR_SPAN = 20f
 
 @Composable
 @Suppress("MagicNumber")
-internal fun RecordBar(level: Float, modifier: Modifier = Modifier) {
+fun RecordBar(level: Float, modifier: Modifier) {
 	var seconds by remember { mutableIntStateOf(0) }
 
 	LaunchedEffect(Unit) {
@@ -94,7 +95,7 @@ internal fun RecordBar(level: Float, modifier: Modifier = Modifier) {
 			)
 
 			Text(
-				text = stringResource(R.string.conversation_voice_cancel),
+				text = stringResource(R.string.voice_cancel),
 				style = MeridianType.captionDefault,
 				color = palette.textSecondary,
 			)
@@ -145,7 +146,7 @@ private fun rememberWave(level: Float, bars: Int): List<Float> {
 
 @Composable
 @Suppress("MagicNumber")
-internal fun VoiceButton(
+fun VoiceButton(
 	voice: Boolean,
 	recording: Boolean,
 	onRecording: (Boolean) -> Unit,
@@ -209,7 +210,7 @@ internal fun VoiceButton(
 	) {
 		Image(
 			painter = painterResource(icon),
-			contentDescription = stringResource(if (voice) R.string.conversation_voice else R.string.conversation_send),
+			contentDescription = stringResource(if (voice) R.string.voice_message else R.string.voice_send),
 			modifier = Modifier.size(width = iconWidth, height = iconHeight),
 		)
 	}

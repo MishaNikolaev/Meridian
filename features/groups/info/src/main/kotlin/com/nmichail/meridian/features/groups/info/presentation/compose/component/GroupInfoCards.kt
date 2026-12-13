@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -160,9 +159,9 @@ internal fun MemberCard(
 		mates.take(n = 3)
 	}
 
-	val known = mates.any { mate -> mate.owner }
+	val hasOwner = mates.any { mate -> mate.owner }
 	val me = mates.find { mate -> mate.self }
-	val canTransfer = me != null && (me.owner || !known)
+	val canTransfer = me != null && (me.owner || !hasOwner)
 	val canManage = mates.canManageMembers()
 
 	Column(
@@ -182,7 +181,7 @@ internal fun MemberCard(
 			MemberLine(
 				mate = mate,
 				open = menu == mate.name && mate.name.isNotEmpty(),
-				known = known,
+				hasOwner = hasOwner,
 				canTransfer = canTransfer && mate.userId.isNotEmpty(),
 				canManage = canManage,
 				corporate = corporate,
@@ -258,7 +257,7 @@ private fun ShowAll(
 private fun MemberLine(
 	mate: GroupMate,
 	open: Boolean,
-	known: Boolean,
+	hasOwner: Boolean,
 	canTransfer: Boolean,
 	canManage: Boolean,
 	corporate: Boolean,
@@ -283,7 +282,7 @@ private fun MemberLine(
 		) {
 			PhotoFace(
 				name = name,
-				userId = mate.userId,
+				photoId = mate.photoId,
 				size = 40.dp,
 				style = MeridianType.captionDefault,
 			)
@@ -297,10 +296,10 @@ private fun MemberLine(
 				modifier = Modifier.weight(1f),
 			)
 
-			if (mate.owner || !known && mate.self) {
-				RoleBadge(label = R.string.group_owner)
+			if (mate.owner || !hasOwner && mate.self) {
+				RoleLabel(label = R.string.group_owner)
 			} else if (mate.admin) {
-				RoleBadge(label = R.string.group_admin)
+				RoleLabel(label = R.string.group_admin)
 			}
 		}
 
@@ -320,18 +319,12 @@ private fun MemberLine(
 }
 
 @Composable
-private fun RowScope.RoleBadge(
-	label: Int,
-) {
+private fun RoleLabel(label: Int) {
 	Text(
 		text = stringResource(label),
-		style = MeridianType.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-		color = palette.accentPrimary,
-		modifier = Modifier
-			.align(Alignment.CenterVertically)
-			.clip(RoundedCornerShape(10.dp))
-			.background(palette.accentPrimarySoft)
-			.padding(horizontal = 10.dp, vertical = 6.dp),
+		style = MeridianType.bodySmall,
+		color = palette.textSecondary,
+		maxLines = 1,
 	)
 }
 

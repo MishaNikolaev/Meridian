@@ -43,4 +43,5 @@ include(
 	":shared:busy",
 	":shared:organization",
 	":shared:dateconverter",
+	":shared:voice",
 )

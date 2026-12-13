@@ -51,6 +51,7 @@ fun MUiTextField(
 	modifier: Modifier = Modifier,
 	container: Color = palette.field,
 	stroke: Color? = null,
+	hint: Color = palette.textTertiary,
 ) {
 	val shape = RoundedCornerShape(14.dp)
 	var focused by remember { mutableStateOf(false) }
@@ -96,6 +97,7 @@ fun MUiTextField(
 				onValueChange = onValueChange,
 				onFocusChange = { focused = it },
 				onDone = onDone,
+				hint = hint,
 				modifier = Modifier.weight(1f),
 			)
 
@@ -123,6 +125,7 @@ fun MUiSearchField(
 	onValueChange: (String) -> Unit,
 	open: Boolean,
 	placeholder: String,
+	hint: Color,
 	modifier: Modifier = Modifier,
 ) {
 	if (!open) {
@@ -135,6 +138,7 @@ fun MUiSearchField(
 			value = value,
 			placeholder = placeholder,
 		),
+		hint = hint,
 		onValueChange = onValueChange,
 		modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp),
 	)
@@ -147,6 +151,7 @@ private fun MUiTextFieldInput(
 	onValueChange: (String) -> Unit,
 	onFocusChange: (Boolean) -> Unit,
 	onDone: (() -> Unit)?,
+	hint: Color,
 	modifier: Modifier = Modifier,
 ) {
 	BasicTextField(
@@ -163,7 +168,7 @@ private fun MUiTextFieldInput(
 			MUiTextFieldPlaceholder(
 				placeholder = model.placeholder,
 				showPlaceholder = model.value.isEmpty(),
-				color = palette.textTertiary,
+				color = hint,
 				field = inner,
 			)
 		},

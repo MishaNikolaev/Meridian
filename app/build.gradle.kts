@@ -67,6 +67,7 @@ dependencies {
 	implementation(libs.bundles.compose)
 
 	implementation(projects.component.ui)
+	implementation(projects.component.photo)
 	implementation(projects.component.photopicker)
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)

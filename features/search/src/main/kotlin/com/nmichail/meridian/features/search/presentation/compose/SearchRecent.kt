@@ -175,7 +175,7 @@ private fun PersonMark(
 	) {
 		PhotoFace(
 			name = person.name,
-			userId = person.userId,
+			photoId = "",
 			photoUri = person.photo,
 			size = 48.dp,
 		)

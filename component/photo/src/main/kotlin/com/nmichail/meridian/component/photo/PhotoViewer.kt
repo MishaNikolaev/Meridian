@@ -23,7 +23,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
@@ -42,7 +41,6 @@ fun PhotoViewer(bytes: ByteArray, onClose: () -> Unit) {
 			AsyncImage(
 				model = ImageRequest.Builder(context).data(bytes).build(),
 				contentDescription = null,
-				imageLoader = photoLoader(),
 				contentScale = ContentScale.Fit,
 				modifier = Modifier.fillMaxSize(),
 			)

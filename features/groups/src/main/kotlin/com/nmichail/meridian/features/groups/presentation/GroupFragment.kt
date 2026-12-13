@@ -27,7 +27,7 @@ fun getGroupEditScreen(
 	title: String,
 	description: String,
 ): FullScreen = object : FullScreen(
-	key = "group-edit",
+	key = GroupFragment.GROUP_EDIT,
 	fragmentClass = GroupFragment::class.java,
 ) {
 	override fun createFragment(factory: FragmentFactory): Fragment = GroupFragment().apply {
@@ -44,6 +44,10 @@ fun getGroupEditScreen(
 }
 
 class GroupFragment : FullScreenFragment() {
+	companion object {
+		internal const val GROUP_EDIT = "group-edit"
+	}
+
 	private val viewModel: GroupViewModel by viewModels {
 		GroupComponentHolder.get().viewModelFactory()
 	}

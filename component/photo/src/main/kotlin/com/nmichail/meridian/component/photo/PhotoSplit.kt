@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.photopicker.photoUrl
 import com.nmichail.meridian.component.ui.initials.initials
@@ -89,7 +88,6 @@ private fun FaceCell(name: String, photoId: String, modifier: Modifier) {
 			AsyncImage(
 				model = photoRequest(LocalContext.current, photoId, pixels),
 				contentDescription = null,
-				imageLoader = photoLoader(),
 				contentScale = ContentScale.Crop,
 				modifier = Modifier.fillMaxSize(),
 			)

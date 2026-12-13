@@ -44,6 +44,8 @@ import com.nmichail.meridian.features.conversation.presentation.ConversationStat
 import com.nmichail.meridian.features.conversation.presentation.compose.message.SpokenText
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageReactions
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
+import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
+import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageRow
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quotedScroll
@@ -84,6 +86,8 @@ internal fun ColumnScope.DiscussionColumn(
 	}
 
 	CommentList(
+		voiceText = state.voiceText,
+		voiceReading = state.voiceReading,
 		root = root,
 		title = state.title,
 		comments = comments,
@@ -174,6 +178,8 @@ private fun DiscussionBar(
 
 @Composable
 private fun CommentList(
+	voiceText: Map<String, String>,
+	voiceReading: Set<String>,
 	root: ChatLine?,
 	title: String,
 	comments: List<ChatLine>,
@@ -196,7 +202,7 @@ private fun CommentList(
 	val tail = messages.lastIndex + if (root != null) 2 else 0
 	FollowComments(listState = listState, newest = newest, target = tail)
 
-	CompositionLocalProvider(LocalTallies provides tallies) {
+	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 		LazyColumn(
 			state = listState,
 			modifier = modifier.fillMaxWidth(),
@@ -230,7 +236,7 @@ private fun CommentList(
 					},
 					onQuote = quotedScroll(
 						lines = comments + listOfNotNull(root),
-						shown = messages,
+						visible = messages,
 						offset = if (root != null) 2 else 0,
 						you = you,
 						greeting = greeting,
@@ -298,7 +304,7 @@ private fun DiscussionPost(
 	) {
 		PostAuthor(
 			name = name,
-			userId = line.authorId,
+			photoId = line.authorPhoto,
 			sentAt = line.sentAt,
 		)
 
@@ -327,6 +333,7 @@ private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 		SpokenText(
 			text = spoken,
 			color = palette.textPrimary,
+			mine = false,
 			onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
 		)
 		return
@@ -349,7 +356,7 @@ private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 }
 
 @Composable
-private fun PostAuthor(name: String, userId: String, sentAt: String?) {
+private fun PostAuthor(name: String, photoId: String, sentAt: String?) {
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -372,7 +379,7 @@ private fun PostAuthor(name: String, userId: String, sentAt: String?) {
 		} else {
 			PhotoFace(
 				name = name,
-				userId = userId,
+				photoId = photoId,
 				size = 36.dp,
 				style = MeridianType.captionDefault.copy(fontWeight = FontWeight.SemiBold),
 			)
@@ -409,6 +416,7 @@ private fun PostMeta(count: Int) {
 		Image(
 			painter = painterResource(R.drawable.ic_message_forum),
 			contentDescription = null,
+			colorFilter = ColorFilter.tint(palette.textSecondary),
 			modifier = Modifier.size(16.dp),
 		)
 

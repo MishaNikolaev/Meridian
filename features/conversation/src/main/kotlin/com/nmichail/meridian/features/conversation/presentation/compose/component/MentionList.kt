@@ -60,7 +60,7 @@ internal fun MentionList(
 			MentionRow(
 				title = title,
 				note = "@${person.username}",
-				userId = person.userId,
+				photoId = person.photoId,
 				marked = index == 0,
 				onClick = { onPick(person.username) },
 			)
@@ -80,7 +80,7 @@ internal fun MentionList(
 private fun MentionRow(
 	title: String,
 	note: String,
-	userId: String,
+	photoId: String,
 	marked: Boolean,
 	onClick: () -> Unit,
 ) {
@@ -101,7 +101,7 @@ private fun MentionRow(
 	) {
 		PhotoFace(
 			name = title,
-			userId = userId,
+			photoId = photoId,
 			size = 40.dp,
 			style = MeridianType.bodyName,
 		)

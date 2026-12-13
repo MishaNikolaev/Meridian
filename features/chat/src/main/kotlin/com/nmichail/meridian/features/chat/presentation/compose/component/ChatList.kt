@@ -110,14 +110,14 @@ private fun ChatMark(chat: Chat) {
 	val personId = chat.personId.orEmpty()
 
 	if (chat.type == ChatType.DIRECT && personId.isNotEmpty()) {
-		PhotoFace(name = chat.title, userId = personId, size = 48.dp)
+		PhotoFace(name = chat.title, photoId = chat.photoId, size = 48.dp)
 
 		return
 	}
 
 	PhotoFace(
 		name = chat.title,
-		chatId = chat.id,
+		photoId = chat.photoId,
 		size = 48.dp,
 		corner = 14.dp,
 		style = MeridianType.bodyName,

@@ -189,7 +189,7 @@ private fun AttachPanel(
 					tab = tab,
 					onTab = { tab = it },
 					onPoll = onPoll,
-					shown = sheet.fraction < 1f,
+					visible = sheet.fraction < 1f,
 					modifier = Modifier.align(Alignment.BottomCenter),
 				)
 			}
@@ -266,10 +266,10 @@ private fun SheetTabs(
 	tab: AttachTab,
 	onTab: (AttachTab) -> Unit,
 	onPoll: () -> Unit,
-	shown: Boolean,
+	visible: Boolean,
 	modifier: Modifier = Modifier,
 ) {
-	if (!shown) {
+	if (!visible) {
 		return
 	}
 

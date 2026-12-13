@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="voice_message">Голосовое сообщение</string>
+	<string name="voice_pause">Пауза</string>
+	<string name="voice_play">Слушать</string>
+	<string name="voice_read">Распознать голосовое</string>
+	<string name="voice_reading">Расшифровка</string>
+	<string name="voice_hide">Скрыть расшифровку</string>
+	<string name="voice_miss">Не удалось разобрать</string>
+	<string name="voice_cancel">Отмена</string>
+	<string name="voice_send">Отправить</string>
+</resources>

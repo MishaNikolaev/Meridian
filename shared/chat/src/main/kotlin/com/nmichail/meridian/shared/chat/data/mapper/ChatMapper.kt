@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.data.mapper
 
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.shared.chat.data.cipher.opened
 import com.nmichail.meridian.shared.chat.data.datasource.ChatRecord
 import com.nmichail.meridian.shared.chat.data.dto.ChatDto
@@ -11,7 +12,6 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
-import com.nmichail.meridian.shared.chat.domain.entity.markDeleted
 import com.nmichail.meridian.shared.chat.domain.entity.noticeText
 import com.nmichail.meridian.shared.chat.domain.entity.toPoll
 import com.nmichail.meridian.shared.chat.domain.entity.toVote
@@ -42,6 +42,7 @@ internal fun ChatDto.toEntity(mentioned: Boolean): Chat {
 		discussionText = discussion?.replyText,
 		discussionComment = discussion?.text,
 		discussionSentAt = discussion?.sentAt,
+		photoId = photoId.orEmpty(),
 	)
 }
 
@@ -77,6 +78,24 @@ internal fun Chat.toRecord(): ChatRecord = ChatRecord(
 	discussionSentAt = discussionSentAt,
 )
 
+internal fun Chat.withPhoto(photoLocalDataSource: PhotoLocalDataSource): Chat {
+	if (photoId.isNotEmpty()) {
+		return this
+	}
+
+	val saved = if (type == ChatType.DIRECT && !personId.isNullOrEmpty()) {
+		photoLocalDataSource.readPersonPhoto(personId)
+	} else {
+		photoLocalDataSource.readChatPhoto(id)
+	}
+
+	return if (saved.isEmpty()) {
+		this
+	} else {
+		copy(photoId = saved)
+	}
+}
+
 internal fun ChatRecord.toChat(): Chat? {
 	val kind = try {
 		ChatType.valueOf(type)
@@ -101,6 +120,7 @@ internal fun ChatRecord.toChat(): Chat? {
 		discussionText = discussionText,
 		discussionComment = discussionComment,
 		discussionSentAt = discussionSentAt,
+		photoId = "",
 	)
 }
 
@@ -123,6 +143,8 @@ internal fun MessageDto.toEntity(self: String?, author: String?): ChatLine {
 		fileType = opened?.fileType.orEmpty(),
 		poll = text.toPoll(),
 		vote = text.toVote(),
+		loudness = emptyList(),
+		authorPhoto = "",
 		deleted = false,
 		edited = false,
 		service = serviceText != null,
@@ -134,6 +156,14 @@ internal fun MessageDto.toEntity(self: String?, author: String?): ChatLine {
 		line
 	}
 }
+
+internal fun ChatLine.markDeleted(): ChatLine = copy(
+	text = "Сообщение удалено",
+	deleted = true,
+	edited = false,
+	replyAuthor = null,
+	replyText = null,
+)
 
 internal fun ReactionDto.toEntity(name: String, mine: Boolean): ChatReaction =
 	ChatReaction(

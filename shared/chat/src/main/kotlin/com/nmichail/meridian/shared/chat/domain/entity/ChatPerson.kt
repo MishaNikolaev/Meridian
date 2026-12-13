@@ -5,4 +5,5 @@ data class ChatPerson(
 	val username: String,
 	val displayName: String,
 	val role: String,
+	val photoId: String,
 )

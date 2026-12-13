@@ -67,8 +67,8 @@ class MessageDataSourceImpl @Inject constructor(
 			return
 		}
 
-		val stored = loadDeleted() + messageIds
+		val deleted = loadDeleted() + messageIds
 
-		preferences.edit { putStringSet(DELETED_MESSAGES, stored) }
+		preferences.edit { putStringSet(DELETED_MESSAGES, deleted) }
 	}
 }

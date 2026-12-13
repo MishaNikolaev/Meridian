@@ -1,6 +1,6 @@
 package com.nmichail.meridian.features.person.presentation
 
-import com.nmichail.meridian.component.photopicker.domain.usecase.KeepPersonPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.core.validation.capitalize.CapitalizeUseCase
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
@@ -17,7 +17,7 @@ import javax.inject.Inject
 class PersonViewModel @Inject constructor(
 	private val loadPersonUseCase: LoadPersonUseCase,
 	private val readPersonUseCase: ReadPersonUseCase,
-	private val keepPersonPhotoUseCase: KeepPersonPhotoUseCase,
+	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
 	private val createChatUseCase: CreateChatUseCase,
 	private val readChatsUseCase: ReadChatsUseCase,
 	private val errorDelegate: ErrorDelegate,
@@ -126,7 +126,7 @@ class PersonViewModel @Inject constructor(
 			if (person == null) {
 				setState(PersonState.Loading)
 			} else {
-				keepPersonPhotoUseCase(intent.userId, person.photo)
+				savePersonPhotoUseCase(intent.userId, person.photo)
 
 				setState(
 					PersonState.Content(
@@ -148,7 +148,7 @@ class PersonViewModel @Inject constructor(
 			}
 
 			val card = loadPersonUseCase(intent.userId)
-			keepPersonPhotoUseCase(intent.userId, card.photo)
+			savePersonPhotoUseCase(intent.userId, card.photo)
 
 			setState(
 				PersonState.Content(

@@ -1,12 +1,14 @@
-package com.nmichail.meridian.features.conversation.presentation.compose.voice
+package com.nmichail.meridian.shared.voice.presentation.compose
 
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.nmichail.meridian.shared.voice.presentation.VoiceCapture
 
 @Suppress("MagicNumber")
 internal suspend fun AwaitPointerEventScope.recordHold(
@@ -30,9 +32,9 @@ internal suspend fun AwaitPointerEventScope.recordHold(
 		return
 	}
 	onRecording(true)
-	val began = android.os.SystemClock.elapsedRealtime()
+	val began = SystemClock.elapsedRealtime()
 	val cancel = dragCancel()
-	val held = android.os.SystemClock.elapsedRealtime() - began
+	val held = SystemClock.elapsedRealtime() - began
 	val length = capture.seconds().coerceAtLeast(1)
 	val bytes = if (cancel) {
 		capture.cancel()

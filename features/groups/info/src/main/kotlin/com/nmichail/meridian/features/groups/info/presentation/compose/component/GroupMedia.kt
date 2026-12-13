@@ -31,7 +31,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -170,7 +169,6 @@ private fun MediaGrid(
 				AsyncImage(
 					model = photoRequest(context, file.id, pixels),
 					contentDescription = file.name,
-					imageLoader = photoLoader(),
 					contentScale = ContentScale.Crop,
 					modifier = Modifier
 						.aspectRatio(1f)

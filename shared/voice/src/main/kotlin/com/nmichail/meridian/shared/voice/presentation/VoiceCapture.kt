@@ -1,9 +1,11 @@
-package com.nmichail.meridian.features.conversation.presentation.compose.voice
+package com.nmichail.meridian.shared.voice.presentation
 
 import android.content.Context
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.SystemClock
 import java.io.File
+import java.io.IOException
 
 internal class VoiceCapture(context: Context) {
 	private val context = context.applicationContext
@@ -39,13 +41,13 @@ internal class VoiceCapture(context: Context) {
 			next.start()
 			recorder = next
 			file = target
-			startedAt = android.os.SystemClock.elapsedRealtime()
+			startedAt = SystemClock.elapsedRealtime()
 			true
 		} catch (_: RuntimeException) {
 			next.release()
 			target.delete()
 			false
-		} catch (_: java.io.IOException) {
+		} catch (_: IOException) {
 			next.release()
 			target.delete()
 			false
@@ -62,21 +64,21 @@ internal class VoiceCapture(context: Context) {
 		if (startedAt == 0L) {
 			return 0
 		}
-		return ((android.os.SystemClock.elapsedRealtime() - startedAt) / SECOND).toInt()
+		return ((SystemClock.elapsedRealtime() - startedAt) / SECOND).toInt()
 	}
 
 	fun finish(): ByteArray? {
-		val stored = file
+		val voiceFile = file
 		release()
-		val bytes = stored?.takeIf { item -> item.exists() }?.readBytes()
-		stored?.delete()
+		val bytes = voiceFile?.takeIf { item -> item.exists() }?.readBytes()
+		voiceFile?.delete()
 		return bytes?.takeIf { item -> item.isNotEmpty() }
 	}
 
 	fun cancel() {
-		val stored = file
+		val voiceFile = file
 		release()
-		stored?.delete()
+		voiceFile?.delete()
 	}
 
 	private fun release() {

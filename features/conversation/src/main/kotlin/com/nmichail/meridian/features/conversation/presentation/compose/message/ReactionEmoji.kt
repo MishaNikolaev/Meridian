@@ -31,12 +31,12 @@ internal fun List<ChatReaction>.mineReaction(
 	val next = if (mine.any { viewer -> reactionEmoji(viewer.reaction) == emoji }) {
 		mine.filter { viewer -> reactionEmoji(viewer.reaction) != emoji }
 	} else {
-		val known = mine.firstOrNull { viewer -> viewer.name.isNotBlank() }?.name.orEmpty()
+		val viewerName = mine.firstOrNull { viewer -> viewer.name.isNotBlank() }?.name.orEmpty()
 		val knownId = mine.firstOrNull { viewer -> viewer.userId.isNotEmpty() }?.userId.orEmpty()
 
 		mine + ChatReaction(
 			userId = knownId,
-			name = selfName.ifBlank { known },
+			name = selfName.ifBlank { viewerName },
 			reaction = emoji,
 			sentAt = sentAt,
 			mine = true,

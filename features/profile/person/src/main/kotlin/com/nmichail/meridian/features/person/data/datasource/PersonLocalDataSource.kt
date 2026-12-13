@@ -34,14 +34,14 @@ class PersonLocalDataSourceImpl @Inject constructor(
 
 	override suspend fun savePerson(userId: String, person: PersonDto) {
 		val saved = preferences.getString(PERSON_KEY, null)
-		val stored = if (saved == null) {
+		val people = if (saved == null) {
 			emptyMap()
 		} else {
 			json.readPeople(saved)
 		}
 
 		preferences.edit {
-			putString(PERSON_KEY, json.writePeople(stored + (userId to person)))
+			putString(PERSON_KEY, json.writePeople(people + (userId to person)))
 		}
 	}
 }

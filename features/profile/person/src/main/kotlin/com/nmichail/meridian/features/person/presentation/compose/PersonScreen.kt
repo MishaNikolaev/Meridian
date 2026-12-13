@@ -235,7 +235,6 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 private fun PersonMark(name: String, userId: String, photo: String) {
 	PhotoFace(
 		name = name,
-		userId = userId,
 		photoId = photo,
 		size = 96.dp,
 		style = MeridianType.titleSection.copy(

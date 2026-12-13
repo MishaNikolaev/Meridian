@@ -2,7 +2,6 @@ package com.nmichail.meridian.features.conversation.presentation
 
 import com.nmichail.meridian.features.conversation.presentation.compose.component.days
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
-import com.nmichail.meridian.shared.chat.domain.entity.markDeleted
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import java.time.Instant
 
@@ -26,6 +25,8 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 			fileType = "",
 			poll = null,
 			vote = null,
+			loudness = emptyList(),
+			authorPhoto = "",
 		),
 	),
 	members = 0,
@@ -59,6 +60,8 @@ internal fun ConversationState.Content.withBotMessage(
 		fileType = "",
 		poll = null,
 		vote = null,
+		loudness = emptyList(),
+		authorPhoto = "",
 	)
 
 	return copy(
@@ -93,3 +96,11 @@ internal fun ConversationState.Content.without(ids: Set<String>): ConversationSt
 		reactionViewers = reactionViewers.filterKeys { it !in ids },
 	)
 }
+
+private fun ChatLine.markDeleted(): ChatLine = copy(
+	text = "Сообщение удалено",
+	deleted = true,
+	edited = false,
+	replyAuthor = null,
+	replyText = null,
+)

@@ -27,6 +27,7 @@ sealed interface GroupInfoState {
 		val files: List<GroupFile>,
 		val tab: GroupTab,
 		val photo: String,
+		val openedMediaId: String? = null,
 	) : GroupInfoState
 
 	data class Error(

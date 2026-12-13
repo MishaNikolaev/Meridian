@@ -10,4 +10,5 @@ data class ChatDiscussion(
 	val corporate: Boolean,
 	val type: ChatType,
 	val personId: String?,
+	val photoId: String,
 )

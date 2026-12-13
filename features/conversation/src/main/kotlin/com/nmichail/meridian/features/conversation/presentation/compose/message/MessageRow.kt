@@ -22,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +33,8 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.conversation.R
+import com.nmichail.meridian.features.conversation.presentation.file.photoOnly
+import com.nmichail.meridian.features.conversation.presentation.file.photoWithText
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
@@ -203,7 +204,7 @@ private fun Incoming(
 				MessageAuthor(author = author, corporate = corporate)
 			}
 
-			MessageQuote(line, corporate, onQuote)
+			MessageQuote(line = line, corporate = corporate, mine = false, onOpen = onQuote)
 
 			MessageText(
 				line = line,
@@ -212,6 +213,7 @@ private fun Incoming(
 				checked = false,
 				mine = false,
 				continued = continued,
+				clock = line.clockOnText(viewers, reactions, comments),
 				onIntent = onIntent,
 			)
 
@@ -221,6 +223,8 @@ private fun Incoming(
 				reactions = reactions,
 				comments = comments,
 				mine = false,
+				meta = palette.textSecondary,
+				checked = false,
 				onReactions = onReactions,
 				onIntent = onIntent,
 			)
@@ -273,7 +277,7 @@ private fun Outgoing(
 				.then(if (photoOnly || photoWithText) Modifier else outgoingBubble()),
 		) {
 		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-			MessageQuote(line, corporate, onQuote)
+			MessageQuote(line = line, corporate = corporate, mine = true, onOpen = onQuote)
 
 			MessageText(
 				line = line,
@@ -282,6 +286,7 @@ private fun Outgoing(
 				checked = true,
 				mine = true,
 				continued = false,
+				clock = line.clockOnText(viewers, reactions, comments),
 				onIntent = onIntent,
 			)
 
@@ -291,6 +296,8 @@ private fun Outgoing(
 				reactions = reactions,
 				comments = comments,
 				mine = true,
+				meta = palette.chatOutgoingText,
+				checked = true,
 				onReactions = onReactions,
 				onIntent = onIntent,
 			)
@@ -306,24 +313,59 @@ private fun ReactionsAndComments(
 	reactions: Set<String>,
 	comments: Int,
 	mine: Boolean,
+	meta: Color,
+	checked: Boolean,
 	onReactions: (() -> Unit)?,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
-	if (!line.deleted && (viewers.isNotEmpty() || reactions.isNotEmpty())) {
-		MessageReactions(
-			viewers = viewers,
-			reactions = reactions,
-			mine = mine,
-			onReactions = onReactions,
-		)
-	}
-
 	if (comments > 0) {
 		MessageComments(
 			count = comments,
 			mine = mine,
 			lineId = line.id,
 			onIntent = onIntent,
+		)
+	}
+
+	if (!line.deleted && (viewers.isNotEmpty() || reactions.isNotEmpty())) {
+		Row(
+			modifier = Modifier.fillMaxWidth(),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(8.dp),
+		) {
+			Box(modifier = Modifier.weight(1f)) {
+				MessageReactions(
+					viewers = viewers,
+					reactions = reactions,
+					mine = mine,
+					onReactions = onReactions,
+				)
+			}
+
+			Meta(
+				time = messageClock(line.sentAt),
+				color = meta,
+				checked = checked,
+				edited = line.edited && !line.deleted,
+			)
+		}
+	}
+
+	val onReactions = viewers.isNotEmpty() || reactions.isNotEmpty()
+
+	if (comments == 0 || onReactions || line.deleted) {
+		return
+	}
+
+	Row(
+		modifier = Modifier.fillMaxWidth(),
+		horizontalArrangement = Arrangement.End,
+	) {
+		Meta(
+			time = messageClock(line.sentAt),
+			color = meta,
+			checked = checked,
+			edited = line.edited && !line.deleted,
 		)
 	}
 }
@@ -336,9 +378,10 @@ private fun MessageText(
 	checked: Boolean,
 	mine: Boolean,
 	continued: Boolean,
+	clock: Boolean,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
-	val reserve = if (line.edited && !line.deleted) 112.dp else 58.dp
+	val reserve = textReserve(clock = clock, edited = line.edited && !line.deleted)
 	val spoken = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
 	val photo = line.photoOnly() || line.photoWithText()
 	val withText = spoken.isNotEmpty() && spoken != line.fileName
@@ -366,26 +409,16 @@ private fun MessageText(
 			onIntent = onIntent,
 		)
 
-		Meta(
-			time = messageClock(line.sentAt),
-			color = if (photo && !withText) Color.White else meta,
-			checked = checked,
-			edited = line.edited && !line.deleted,
-			modifier = Modifier
-				.align(Alignment.BottomEnd)
-				.zIndex(1f)
-				.then(
-					when {
-						photo && !withText -> Modifier
-							.padding(end = 8.dp, bottom = 8.dp)
-							.clip(RoundedCornerShape(10.dp))
-							.background(palette.captionScrim)
-							.padding(horizontal = 6.dp, vertical = 2.dp)
-						photo -> Modifier.padding(end = 12.dp, bottom = 8.dp)
-						else -> Modifier
-					},
-				),
-		)
+		if (clock) {
+			MessageClock(
+				line = line,
+				meta = meta,
+				checked = checked,
+				photo = photo,
+				withText = withText,
+				modifier = Modifier.align(Alignment.BottomEnd),
+			)
+		}
 	}
 }
 
@@ -412,7 +445,7 @@ private fun MessageAuthor(author: String, corporate: Boolean) {
 }
 
 @Composable
-private fun Meta(
+internal fun Meta(
 	time: String,
 	color: Color,
 	checked: Boolean,
@@ -451,9 +484,9 @@ private fun Meta(
 
 @Composable
 private fun AuthorMark(line: ChatLine) {
-	PhotoFace(
+		PhotoFace(
 		name = line.author.orEmpty(),
-		userId = line.authorId,
+		photoId = line.authorPhoto,
 		size = 32.dp,
 		style = MeridianType.captionSmall,
 	)

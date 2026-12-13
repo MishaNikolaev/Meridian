@@ -37,6 +37,7 @@ import com.nmichail.meridian.component.ui.tab.MUiHeader
 import com.nmichail.meridian.component.ui.tab.MUiTab
 import com.nmichail.meridian.component.ui.tab.model.MUiTabModel
 import com.nmichail.meridian.component.ui.tab.model.MUiTitleSwitchModel
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.chat.presentation.ChatIntent
 import com.nmichail.meridian.features.chat.presentation.ChatSection
@@ -59,10 +60,12 @@ internal fun ChatContent(
 		ChatSection.entries.size
 	}
 
+	val ground = if (SelectedTheme.isDarkTheme()) palette.page else palette.surface
+
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(palette.surface),
+			.background(ground),
 	) {
 
 		Column(modifier = Modifier.fillMaxSize()) {

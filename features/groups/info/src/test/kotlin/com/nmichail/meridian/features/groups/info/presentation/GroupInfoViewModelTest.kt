@@ -1,6 +1,9 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.DownloadPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.core.network.error.ForbiddenException
@@ -42,6 +45,9 @@ class GroupInfoViewModelTest {
 	private val leaveChatUseCase: LeaveChatUseCase = mock()
 	private val validateUsernameUseCase: ValidateUsernameUseCase = mock()
 	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
+	private val saveChatPhotoUseCase: SaveChatPhotoUseCase = mock()
+	private val savePersonPhotoUseCase: SavePersonPhotoUseCase = mock()
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
 	private val searchPeopleUseCase: SearchPeopleUseCase = mock()
 	private val createChatInviteUseCase: CreateChatInviteUseCase = mock()
@@ -58,6 +64,9 @@ class GroupInfoViewModelTest {
 		leaveChatUseCase,
 		validateUsernameUseCase,
 		loadPhotoUseCase,
+		readChatPhotoUseCase,
+		saveChatPhotoUseCase,
+		savePersonPhotoUseCase,
 		readOrganizationMembersUseCase,
 		searchPeopleUseCase,
 		createChatInviteUseCase,
@@ -88,6 +97,7 @@ class GroupInfoViewModelTest {
 						admin = false,
 						userId = "",
 						owner = false,
+						photoId = "",
 					),
 					GroupMate(
 						name = "Волков Сергей",
@@ -95,6 +105,7 @@ class GroupInfoViewModelTest {
 						admin = false,
 						userId = "",
 						owner = false,
+						photoId = "",
 					),
 				),
 				menu = null,
@@ -127,6 +138,7 @@ class GroupInfoViewModelTest {
 			selfId = "",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
@@ -140,6 +152,34 @@ class GroupInfoViewModelTest {
 			"Волков Сергей Андреевич",
 			(viewModel.state.value as GroupInfoState.Content).mates.first().name,
 		)
+	}
+
+	@Test
+	fun `back EXPECT gallery closed before navigating and group photo kept`() = runTest {
+		whenever(readChatProfileUseCase.invoke("1")) doReturn ChatProfile(
+			title = "Платформа",
+			description = "",
+			owner = "",
+			members = emptyList(),
+			selfId = "",
+			photoId = "group-photo",
+		)
+		viewModel.applyIntent(GroupInfoIntent.Load(chatId = "1", title = "Платформа", members = emptyList()))
+		viewModel.applyIntent(GroupInfoIntent.OpenSaved(id = "media-photo", name = "image.jpg", type = "image/jpeg"))
+
+		val opened = viewModel.state.value as GroupInfoState.Content
+		assertEquals("group-photo", opened.photo)
+		assertEquals("media-photo", opened.openedMediaId)
+
+		viewModel.applyIntent(GroupInfoIntent.Back)
+
+		assertEquals(opened.copy(openedMediaId = null), viewModel.state.value)
+		verify(router, never()).navigateBack()
+
+		viewModel.applyIntent(GroupInfoIntent.Back)
+
+		verify(router).navigateBack()
+		assertEquals("group-photo", (viewModel.state.value as GroupInfoState.Content).photo)
 	}
 
 	@Test
@@ -167,12 +207,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -193,12 +234,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -241,12 +283,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -267,12 +310,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -293,12 +337,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -320,12 +365,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -347,12 +393,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Я",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -374,12 +421,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Волков Сергей",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -400,12 +448,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Волков Сергей",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -426,12 +475,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Волков Сергей",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -441,9 +491,9 @@ class GroupInfoViewModelTest {
 		)
 
 		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
-		val shown = viewModel.state.value as GroupInfoState.Content
+		val currentState = viewModel.state.value as GroupInfoState.Content
 
-		assertEquals(true, shown.mates.any { mate -> mate.userId == "2" })
+		assertEquals(true, currentState.mates.any { mate -> mate.userId == "2" })
 	}
 
 	@Test
@@ -453,12 +503,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Волков Сергей",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -479,12 +530,13 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "Волков Сергей",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER"),
-				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER", photoId = ""),
+				ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(
 				chatId = "1",
@@ -551,11 +603,12 @@ class GroupInfoViewModelTest {
 			description = "",
 			owner = "",
 			members = listOf(
-				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER"),
+				ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
 			),
 			selfId = "me",
 			photoId = "",
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(leaveChatUseCase.invoke("1")) doThrowSafe ForbiddenException(httpStatus = 403)
 		viewModel.applyIntent(
 			GroupInfoIntent.Load(

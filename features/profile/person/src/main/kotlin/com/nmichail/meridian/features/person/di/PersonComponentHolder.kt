@@ -10,7 +10,11 @@ object PersonComponentHolder : ComponentHolder<PersonFeatureApi, PersonFeatureDe
 		PersonFeatureDependencies,
 		PersonComponent,
 		> { dependencies ->
-		DaggerPersonComponent.factory().create(dependencies.core(), dependencies.session(), dependencies.router())
+		DaggerPersonComponent.factory().create(
+			dependencies.core(),
+			dependencies.session(),
+			dependencies.router(),
+		)
 	}
 
 	override var dependencyProvider: (() -> PersonFeatureDependencies)? by componentHolderDelegate::dependencyProvider

@@ -123,61 +123,29 @@ class FeatureComponents @Inject constructor(
 	}
 
 	private fun openChat() {
+		val session = checkNotNull(ChatSessionHolder.current())
+		val realtime = ChatRealtimeHolder.get(core)
 		ChatComponentHolder.dependencyProvider = {
-			chatFeatureDependencies(
-				core,
-				ChatRealtimeHolder.get(core),
-				checkNotNull(ChatSessionHolder.current()),
-				chatRouter,
-			)
+			chatFeatureDependencies(core, realtime, session, chatRouter)
 		}
 		ConversationComponentHolder.dependencyProvider = {
-			conversationFeatureDependencies(
-				core,
-				ChatRealtimeHolder.get(core),
-				checkNotNull(ChatSessionHolder.current()),
-				conversationRouter,
-			)
+			conversationFeatureDependencies(core, realtime, session, conversationRouter)
 		}
 		GroupComponentHolder.dependencyProvider = {
-			val session = checkNotNull(ChatSessionHolder.current())
-			groupFeatureDependencies(
-				core,
-				session,
-				session,
-				groupRouter,
-			)
+			groupFeatureDependencies(core, session, session, groupRouter)
 		}
 		GroupInfoComponentHolder.dependencyProvider = {
-			val session = checkNotNull(ChatSessionHolder.current())
-			groupInfoFeatureDependencies(
-				core,
-				session,
-				session,
-				groupInfoRouter,
-			)
+			groupInfoFeatureDependencies(core, session, session, groupInfoRouter)
 		}
 		PersonComponentHolder.dependencyProvider = {
-			personFeatureDependencies(
-				core,
-				checkNotNull(ChatSessionHolder.current()),
-				personRouter,
-			)
+			personFeatureDependencies(core, session, personRouter)
 		}
 		ContactsComponentHolder.dependencyProvider = {
-			contactsFeatureDependencies(
-				core,
-				checkNotNull(ChatSessionHolder.current()),
-				contactsRouter,
-			)
+			contactsFeatureDependencies(core, session, contactsRouter)
 		}
-		val session = checkNotNull(ChatSessionHolder.current())
 		SearchComponentHolder.dependencyProvider = { searchFeatureDependencies(core, session, searchRouter) }
 		UnregisteredAccountComponentHolder.dependencyProvider = {
-			unregisteredAccountFeatureDependencies(
-				core,
-				unregisteredAccountRouter,
-			)
+			unregisteredAccountFeatureDependencies(core, unregisteredAccountRouter)
 		}
 	}
 

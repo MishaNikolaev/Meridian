@@ -10,13 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
@@ -25,7 +25,7 @@ import com.nmichail.meridian.features.conversation.presentation.file.storedBytes
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
 @Composable
-internal fun FileCard(line: ChatLine, onOpen: () -> Unit) {
+internal fun FileCard(line: ChatLine, title: Color, onOpen: () -> Unit) {
 	val kind = line.fileType.mediaType()
 	val context = LocalContext.current
 
@@ -38,7 +38,6 @@ internal fun FileCard(line: ChatLine, onOpen: () -> Unit) {
 			AsyncImage(
 				model = photoRequest(context, line.fileId, pixels = 240),
 				contentDescription = line.fileName,
-				imageLoader = photoLoader(),
 				contentScale = ContentScale.Crop,
 				modifier = Modifier
 					.size(72.dp)
@@ -49,7 +48,7 @@ internal fun FileCard(line: ChatLine, onOpen: () -> Unit) {
 			Text(
 				text = line.fileName,
 				style = MeridianType.bodyDefault,
-				color = palette.accentPrimary,
+				color = title,
 				maxLines = 2,
 				overflow = TextOverflow.Ellipsis,
 			)

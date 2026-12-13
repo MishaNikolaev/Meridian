@@ -3,13 +3,14 @@ package com.nmichail.meridian.features.conversation.presentation.compose.compone
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
 internal fun List<ChatLine>.keepingEdits(edited: List<ChatLine>): List<ChatLine> {
-	val saved = edited.filter { line -> line.edited }.associateBy { line -> line.id }
+	val saved = edited.associateBy { line -> line.id }
 	return map { line ->
-		val edit = saved[line.id]
-		if (edit == null || line.deleted) {
-			line
+		val previous = saved[line.id]
+		val loudness = previous?.loudness?.takeIf { bars -> bars.isNotEmpty() } ?: line.loudness
+		if (previous == null || !previous.edited || line.deleted) {
+			line.copy(loudness = loudness)
 		} else {
-			line.copy(text = edit.text, edited = true)
+			line.copy(text = previous.text, edited = true, loudness = loudness)
 		}
 	}
 }

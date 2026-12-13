@@ -205,7 +205,7 @@ private fun BusyLine(person: BusyPerson, photo: String) {
 		PhotoFace(
 			name = person.name,
 			size = 22.dp,
-			userId = person.userId,
+			photoId = "",
 			photoUri = photo,
 			style = MeridianType.captionSmall,
 			modifier = Modifier.padding(start = 10.dp),

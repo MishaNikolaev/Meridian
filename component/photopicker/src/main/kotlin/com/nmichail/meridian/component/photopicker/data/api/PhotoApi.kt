@@ -19,5 +19,5 @@ internal interface PhotoApi {
 	suspend fun saveAvatar(@Body body: AvatarBody): AvatarSaved
 
 	@GET("api/gateway/profile/{userId}")
-	suspend fun publicPhoto(@Path("userId") userId: String): PublicPhoto
+	suspend fun loadPublicPhoto(@Path("userId") userId: String): PublicPhoto
 }

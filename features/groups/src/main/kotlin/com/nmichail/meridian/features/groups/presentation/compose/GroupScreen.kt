@@ -69,35 +69,23 @@ internal fun GroupScreen(
 		}
 	}
 
-	when (val state = uiState) {
-		GroupState.Initial -> Unit
-		is GroupState.Loading -> GroupBody(
-			title = state.title,
-			description = state.description,
-			photo = state.photo,
-			enabled = false,
-			message = null,
-			onIntent = onIntent,
-		)
-
-		is GroupState.Content -> GroupBody(
-			title = state.title,
-			description = state.description,
-			photo = state.photo,
-			enabled = true,
-			message = null,
-			onIntent = onIntent,
-		)
-
-		is GroupState.Error -> GroupBody(
-			title = state.title,
-			description = state.description,
-			photo = "",
-			enabled = true,
-			message = state.message,
-			onIntent = onIntent,
-		)
+	val current = uiState
+	val content = when (current) {
+		GroupState.Initial -> return
+		is GroupState.Content -> current
+		is GroupState.Loading -> current.content
+		is GroupState.Error -> current.content
 	}
+	val error = current as? GroupState.Error
+
+	GroupBody(
+		title = content.title,
+		description = content.description,
+		photo = if (error == null) content.photo else "",
+		enabled = current !is GroupState.Loading,
+		message = error?.message,
+		onIntent = onIntent,
+	)
 }
 
 @Composable

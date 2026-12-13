@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.group.data.repository
 
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.shared.chat.data.api.ChatApi
 import com.nmichail.meridian.shared.chat.data.datasource.ChatDataSource
@@ -26,11 +27,13 @@ class GroupRepositoryImplTest {
 	private val groupApi: GroupApi = mock()
 	private val sessionRepository: SessionRepository = mock()
 	private val chatDataSource: ChatDataSource = mock()
+	private val photoLocalDataSource: PhotoLocalDataSource = mock()
 	private val repository = GroupRepositoryImpl(
 		chatApi,
 		groupApi,
 		sessionRepository,
 		chatDataSource,
+		photoLocalDataSource,
 	)
 	private val member: ChatMemberDto = mock {
 		on { userId } doReturn "self"
@@ -50,9 +53,10 @@ class GroupRepositoryImplTest {
 	}
 
 	@Test
-	fun `read chat EXPECT profile title`() = runTest {
+	fun `read chat EXPECT profile title and cached member photo`() = runTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
 		whenever(chatApi.getChat("chat-1")) doReturn details
+		whenever(photoLocalDataSource.readPersonPhoto("self")) doReturn "photo-1"
 
 		val actual = repository.readChat("chat-1")
 
@@ -61,7 +65,7 @@ class GroupRepositoryImplTest {
 				title = "Группа",
 				description = "",
 				owner = "Анна",
-				members = listOf(member.toEntity()),
+				members = listOf(member.toEntity().copy(photoId = "photo-1")),
 				selfId = "self",
 				photoId = "",
 			),

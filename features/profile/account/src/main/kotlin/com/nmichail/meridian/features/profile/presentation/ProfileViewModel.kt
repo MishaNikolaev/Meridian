@@ -1,7 +1,7 @@
 package com.nmichail.meridian.features.profile.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.InstallPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.KeepPersonPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
@@ -14,7 +14,7 @@ import javax.inject.Inject
 class ProfileViewModel @Inject constructor(
 	private val loadProfileUseCase: LoadProfileUseCase,
 	private val installPhotoUseCase: InstallPhotoUseCase,
-	private val keepPersonPhotoUseCase: KeepPersonPhotoUseCase,
+	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
 	private val saveStatusUseCase: SaveStatusUseCase,
 	private val logoutUseCase: LogoutUseCase,
 	private val errorDelegate: ErrorDelegate,
@@ -53,7 +53,7 @@ class ProfileViewModel @Inject constructor(
 		launchTry {
 			val profile = loadProfileUseCase()
 
-			keepPersonPhotoUseCase(profile.userId, profile.photo)
+			savePersonPhotoUseCase(profile.userId, profile.photo)
 
 			setState(
 				ProfileState.Content(
@@ -88,7 +88,7 @@ class ProfileViewModel @Inject constructor(
 			val photo = installPhotoUseCase(intent.bytes, intent.type)
 			val content = state.value as? ProfileState.Content ?: return@launchTry
 
-			keepPersonPhotoUseCase(content.userId, photo)
+			savePersonPhotoUseCase(content.userId, photo)
 
 			setState(content.copy(photo = photo, installing = false, photoSaved = true))
 		} catch ::handleInstallFailure

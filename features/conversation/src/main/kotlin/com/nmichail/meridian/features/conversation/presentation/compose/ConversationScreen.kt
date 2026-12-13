@@ -50,6 +50,8 @@ import com.nmichail.meridian.features.conversation.presentation.compose.message.
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalComposePoll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalPollVotes
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
+import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
+import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.OpenPoll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollVoteSheet
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollVoter
@@ -159,7 +161,7 @@ private fun ConversationBody(
 				bot = chatId.startsWith(prefix = "bot:"),
 				pinned = null,
 				personId = personId,
-				chatId = chatId,
+				photoId = "",
 				onIntent = onIntent,
 			)
 
@@ -250,25 +252,25 @@ private fun EventObserver(
 			return@LiveDataEffect
 		}
 
-		val title = when (value) {
-			ConversationEvent.NoConnection -> NetworkR.string.error_event_connection_title
-			ConversationEvent.Error -> NetworkR.string.error_event_title
-			ConversationEvent.FileRejected -> NetworkR.string.error_event_title
-			ConversationEvent.CannotCallSelf -> NetworkR.string.error_event_title
-			is ConversationEvent.OpenedFile -> NetworkR.string.error_event_title
+		if (value is ConversationEvent.NoConnection) {
+			showErrorSnackBar(
+				snackBarHostState = snackBarHostState,
+				message = context.getString(NetworkR.string.error_no_connection),
+			)
+			return@LiveDataEffect
 		}
 
 		showErrorSnackBar(
 			snackBarHostState = snackBarHostState,
-			title = context.getString(title),
+			title = context.getString(NetworkR.string.error_event_title),
 			message = context.getString(value.messageId()),
 		)
 	}
 
-	val shown = picture
+	val photo = picture
 
-	if (shown != null) {
-		PhotoViewer(bytes = shown, onClose = { picture = null })
+	if (photo != null) {
+		PhotoViewer(bytes = photo, onClose = { picture = null })
 	}
 }
 
@@ -321,7 +323,7 @@ private fun ColumnScope.ConversationColumn(
 			bot = state.bot,
 			pinned = pinnedText(pinned),
 			personId = state.personId,
-			chatId = state.chatId,
+			photoId = state.barPhoto,
 			onIntent = onIntent,
 		)
 	} else {
@@ -332,6 +334,8 @@ private fun ColumnScope.ConversationColumn(
 	}
 
 	MessageList(
+		voiceText = state.voiceText,
+		voiceReading = state.voiceReading,
 		days = state.days,
 		comments = lines.mapNotNull { line -> line.threadRoot }.groupingBy { root -> root }.eachCount(),
 		selectedIds = selectedIds,
@@ -388,6 +392,8 @@ internal fun MessageInput(
 
 @Composable
 private fun MessageList(
+	voiceText: Map<String, String>,
+	voiceReading: Set<String>,
 	days: Map<String, List<DayLine>>,
 	comments: Map<String, Int>,
 	selectedIds: Set<String>,
@@ -414,7 +420,7 @@ private fun MessageList(
 		}
 	}
 
-	CompositionLocalProvider(LocalTallies provides tallies) {
+	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 	LazyColumn(
 		state = listState,
 		modifier = modifier.fillMaxWidth(),

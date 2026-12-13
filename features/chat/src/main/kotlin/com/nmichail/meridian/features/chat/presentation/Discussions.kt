@@ -35,6 +35,7 @@ internal fun List<Chat>.discussions(): List<ChatDiscussion> {
 			corporate = chat.corporate,
 			type = chat.type,
 			personId = chat.personId,
+			photoId = chat.photoId,
 		)
 	}
 

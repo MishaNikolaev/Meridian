@@ -11,13 +11,13 @@ import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
 interface ChatRepository {
 	suspend fun loadChats(): List<Chat>
 
-	suspend fun selfUsername(chatId: String): String
+	suspend fun readSelfUsername(chatId: String): String
 
 	suspend fun saveChats(chats: List<Chat>)
 
 	suspend fun readChat(chatId: String): Chat
 
-	suspend fun create(type: ChatType, title: String, usernames: List<String>): CreatedChat
+	suspend fun createChat(type: ChatType, title: String, usernames: List<String>): CreatedChat
 
 	suspend fun findPerson(username: String): ChatPerson
 
@@ -39,5 +39,5 @@ interface ChatRepository {
 
 	suspend fun markRead(messageId: String)
 
-	suspend fun delete(messageId: String)
+	suspend fun deleteMessage(messageId: String)
 }

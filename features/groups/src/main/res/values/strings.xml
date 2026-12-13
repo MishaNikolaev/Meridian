@@ -15,8 +15,8 @@
 	<string name="group_description">Описание · необязательно</string>
 	<string name="group_description_hint">О чём эта группа</string>
 	<string name="group_members_title">Участники</string>
-	<string name="group_owner">Владелец</string>
-	<string name="group_admin">Админ</string>
+	<string name="group_owner">владелец</string>
+	<string name="group_admin">админ</string>
 	<string name="group_mute">Без звука</string>
 	<string name="group_search">Поиск</string>
 	<string name="group_call">Звонок</string>

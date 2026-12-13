@@ -1,6 +1,6 @@
 package com.nmichail.meridian.shared.group.data.repository
 
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.shared.chat.data.api.ChatApi
 import com.nmichail.meridian.shared.chat.data.datasource.ChatDataSource
@@ -22,25 +22,30 @@ class GroupRepositoryImpl @Inject constructor(
 	private val groupApi: GroupApi,
 	private val sessionRepository: SessionRepository,
 	private val chatDataSource: ChatDataSource,
+	private val photoLocalDataSource: PhotoLocalDataSource,
 ) : GroupRepository {
 	override suspend fun readChat(chatId: String): ChatProfile {
 		val details = chatApi.getChat(chatId)
 		val selfId = sessionRepository.getUserId()
 		val profile = details.chat.toProfile(
 			owner = details.members.displayName(selfId),
-			members = details.members.map { member -> member.toEntity() },
+			members = details.members.map { member ->
+				member.toEntity(photoId = photoLocalDataSource.readPersonPhoto(member.userId))
+			},
 			selfId = selfId.orEmpty(),
 		)
 
 		if (profile.photoId.isNotEmpty()) {
-			PhotoLocalDataSource.keepChatPhoto(chatId = chatId, photoId = profile.photoId)
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = profile.photoId)
 		}
 
 		return profile
 	}
 
 	override suspend fun searchPeople(query: String): List<ChatPerson> =
-		chatApi.getUsers(query).map { person -> person.toEntity() }
+		chatApi.getUsers(query).map { person ->
+			person.toEntity(photoId = photoLocalDataSource.readPersonPhoto(person.userId))
+		}
 
 	override suspend fun updateChat(
 		chatId: String,
@@ -62,16 +67,16 @@ class GroupRepositoryImpl @Inject constructor(
 		)
 
 		if (profile.photoId.isNotEmpty()) {
-			PhotoLocalDataSource.keepChatPhoto(chatId = chatId, photoId = profile.photoId)
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = profile.photoId)
 		} else if (photoId.isNotEmpty()) {
-			PhotoLocalDataSource.keepChatPhoto(chatId = chatId, photoId = photoId)
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = photoId)
 		}
 
-		val stored = chatDataSource.loadChats()
+		val chats = chatDataSource.loadChats()
 
-		if (stored != null) {
+		if (chats != null) {
 			chatDataSource.saveChats(
-				stored.map { chat ->
+				chats.map { chat ->
 					if (chat.id == chatId) {
 						chat.copy(title = profile.title)
 					} else {
@@ -112,9 +117,9 @@ class GroupRepositoryImpl @Inject constructor(
 	override suspend fun leaveChat(chatId: String) {
 		groupApi.leave(chatId = chatId)
 
-		val stored = chatDataSource.loadChats() ?: return
+		val chats = chatDataSource.loadChats() ?: return
 
-		chatDataSource.saveChats(stored.filter { chat -> chat.id != chatId })
+		chatDataSource.saveChats(chats.filter { chat -> chat.id != chatId })
 	}
 
 	override suspend fun createInvite(chatId: String): String = groupApi.invite(chatId).code
@@ -124,7 +129,7 @@ class GroupRepositoryImpl @Inject constructor(
 		val photo = chat.photoId.orEmpty()
 
 		if (photo.isNotEmpty()) {
-			PhotoLocalDataSource.keepChatPhoto(chatId = chat.chatId, photoId = photo)
+			photoLocalDataSource.saveChatPhoto(chatId = chat.chatId, photoId = photo)
 		}
 
 		return JoinedChat(

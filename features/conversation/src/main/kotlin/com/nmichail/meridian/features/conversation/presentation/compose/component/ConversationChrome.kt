@@ -32,6 +32,8 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
+import com.nmichail.meridian.features.conversation.presentation.compose.message.voiceName
+import com.nmichail.meridian.shared.voice.R as VoiceR
 
 @Composable
 internal fun ConversationBar(
@@ -40,7 +42,7 @@ internal fun ConversationBar(
 	bot: Boolean,
 	pinned: String?,
 	personId: String,
-	chatId: String,
+	photoId: String,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
 	val border = palette.borderDefault
@@ -81,7 +83,7 @@ internal fun ConversationBar(
 				note = note,
 				bot = bot,
 				personId = personId,
-				chatId = chatId,
+				photoId = photoId,
 				onIntent = onIntent,
 				modifier = Modifier.weight(1f),
 			)
@@ -107,7 +109,7 @@ private fun PeerHeading(
 	note: String,
 	bot: Boolean,
 	personId: String,
-	chatId: String,
+	photoId: String,
 	onIntent: (ConversationIntent) -> Unit,
 	modifier: Modifier,
 ) {
@@ -117,7 +119,7 @@ private fun PeerHeading(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
-		PeerMark(title = title, bot = bot, personId = personId, chatId = chatId)
+		PeerMark(title = title, bot = bot, photoId = photoId)
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
 				text = title,
@@ -255,22 +257,22 @@ internal fun ReplyBar(author: String, text: String, onIntent: (ConversationInten
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
 				text = stringResource(R.string.conversation_reply_author, shortName(author)),
-				style = MeridianType.captionSmall,
+				style = MeridianType.captionDefault,
 				color = palette.accentPrimary,
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,
 			)
 
 			Text(
-				text = text,
-				style = MeridianType.captionDefault,
+				text = if (text.voiceName()) stringResource(VoiceR.string.voice_message) else text,
+				style = MeridianType.bodySmall,
 				color = palette.textSecondary,
 				maxLines = 1,
 				overflow = TextOverflow.Ellipsis,
 			)
 		}
 
-		BarIcon(UiR.drawable.ic_close, size = 16) {
+		BarIcon(UiR.drawable.ic_close, size = 12) {
 			onIntent(ConversationIntent.CancelReply)
 		}
 	}
@@ -287,23 +289,11 @@ private fun shortName(author: String): String {
 }
 
 @Composable
-private fun PeerMark(title: String, bot: Boolean, personId: String, chatId: String) {
-	if (!bot && personId.isNotEmpty()) {
-		PhotoFace(
-			name = title,
-			userId = personId,
-			size = 40.dp,
-			corner = 14.dp,
-			style = MeridianType.captionDefault,
-		)
-
-		return
-	}
-
+private fun PeerMark(title: String, bot: Boolean, photoId: String) {
 	if (!bot) {
 		PhotoFace(
 			name = title,
-			chatId = chatId,
+			photoId = photoId,
 			size = 40.dp,
 			corner = 14.dp,
 			style = MeridianType.captionDefault,

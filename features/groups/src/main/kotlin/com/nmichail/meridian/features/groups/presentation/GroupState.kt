@@ -7,17 +7,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 sealed interface GroupState {
 	data object Initial : GroupState
 
-	data class Loading(
-		val title: DisplayNameValidationItem,
-		val description: String,
-		val login: UsernameValidationItem,
-		val adding: Boolean,
-		val members: List<ChatPerson>,
-		val photo: String,
-		val editing: Boolean,
-		val chatId: String,
-		val uploading: Boolean,
-	) : GroupState
+	data class Loading(val content: Content) : GroupState
 
 	data class Content(
 		val title: DisplayNameValidationItem,
@@ -32,15 +22,7 @@ sealed interface GroupState {
 	) : GroupState
 
 	data class Error(
-		val title: DisplayNameValidationItem,
-		val description: String,
-		val login: UsernameValidationItem,
-		val adding: Boolean,
-		val members: List<ChatPerson>,
-		val photo: String,
-		val editing: Boolean,
-		val chatId: String,
-		val uploading: Boolean,
+		val content: Content,
 		val message: Int,
 	) : GroupState
 }

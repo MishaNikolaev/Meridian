@@ -52,6 +52,7 @@ internal fun ConferencePeople(
 			onValueChange = { value -> onIntent(CallsIntent.ChangeGuestQuery(query = value)) },
 			open = true,
 			placeholder = stringResource(R.string.calls_people_search),
+			hint = palette.textTertiary,
 		)
 		if (candidates.isEmpty()) {
 			Text(
@@ -90,7 +91,7 @@ private fun PersonLine(
 	) {
 		PhotoFace(
 			name = person.name,
-			userId = person.userId,
+			photoId = "",
 			photoUri = person.photo,
 			size = 46.dp,
 			style = MeridianType.captionDefault,
@@ -145,7 +146,7 @@ private fun ParticipantLine(guest: PlannedGuest) {
 	) {
 		PhotoFace(
 			name = guest.name,
-			userId = guest.userId,
+			photoId = "",
 			size = 40.dp,
 			style = MeridianType.captionDefault,
 		)

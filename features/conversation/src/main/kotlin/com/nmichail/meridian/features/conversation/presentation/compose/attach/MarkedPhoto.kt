@@ -37,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
-import com.nmichail.meridian.component.photopicker.photoLoader
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
@@ -64,7 +63,6 @@ internal fun MarkedPhoto(
 			AsyncImage(
 				model = uri,
 				contentDescription = name,
-				imageLoader = photoLoader(),
 				contentScale = ContentScale.Crop,
 				modifier = Modifier.fillMaxSize(),
 			)
@@ -91,12 +89,12 @@ private fun VideoFrame(uri: Uri, name: String) {
 	val frame by produceState<ImageBitmap?>(initialValue = null, uri) {
 		value = withContext(Dispatchers.IO) { context.frame(uri) }
 	}
-	val shown = frame
+	val frameBitmap = frame
 
 	Box(modifier = Modifier.fillMaxSize()) {
-		if (shown != null) {
+		if (frameBitmap != null) {
 			Image(
-				bitmap = shown,
+				bitmap = frameBitmap,
 				contentDescription = name,
 				contentScale = ContentScale.Crop,
 				modifier = Modifier.fillMaxSize(),
@@ -175,7 +173,6 @@ internal fun PhotoPreviews(previews: List<ByteArray>, onClear: () -> Unit) {
 			AsyncImage(
 				model = ImageRequest.Builder(context).data(bytes).build(),
 				contentDescription = null,
-				imageLoader = photoLoader(),
 				contentScale = ContentScale.Crop,
 				modifier = Modifier
 					.size(64.dp)

@@ -102,7 +102,7 @@ class ConferenceSession(
 		photo: String,
 		send: suspend (ConferenceMedia) -> Unit,
 	) {
-		var shown = opening
+		var media = opening
 		coroutineScope {
 			val pulses = Channel<Unit>(Channel.CONFLATED)
 			val ticker = launch {
@@ -120,8 +120,8 @@ class ConferenceSession(
 			}
 			pulses.consumeEach {
 				val next = room.readMedia(connectedAt, title, photo)
-				if (next != shown) {
-					shown = next
+				if (next != media) {
+					media = next
 					send(next)
 				}
 			}

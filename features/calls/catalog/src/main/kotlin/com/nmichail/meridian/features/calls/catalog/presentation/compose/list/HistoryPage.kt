@@ -56,8 +56,7 @@ private fun HistoryRow(row: CallRecord) {
 	) {
 		PhotoFace(
 			name = name,
-			userId = row.personId,
-			chatId = if (row.personId.isEmpty()) row.chatId else "",
+			photoId = "",
 			size = 48.dp,
 			style = MeridianType.captionSmall,
 		)

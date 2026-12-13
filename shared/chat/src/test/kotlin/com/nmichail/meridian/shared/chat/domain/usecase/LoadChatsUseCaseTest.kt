@@ -35,6 +35,7 @@ class LoadChatsUseCaseTest {
 			discussionText = null,
 			discussionComment = null,
 			discussionSentAt = null,
+			photoId = "",
 		),
 	)
 

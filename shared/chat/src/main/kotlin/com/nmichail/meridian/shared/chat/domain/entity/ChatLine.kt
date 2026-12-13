@@ -18,12 +18,6 @@ data class ChatLine(
 	val fileType: String,
 	val poll: Poll?,
 	val vote: Vote?,
-)
-
-fun ChatLine.markDeleted(): ChatLine = copy(
-	text = "Сообщение удалено",
-	deleted = true,
-	edited = false,
-	replyAuthor = null,
-	replyText = null,
+	val loudness: List<Float>,
+	val authorPhoto: String,
 )

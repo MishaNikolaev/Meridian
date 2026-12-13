@@ -18,6 +18,10 @@ internal interface PersonComponent : PersonFeatureApi {
 	@Component.Factory
 	interface Factory {
 
-		fun create(core: CoreApi, session: ChatSessionApi, @BindsInstance router: PersonRouter): PersonComponent
+		fun create(
+			core: CoreApi,
+			session: ChatSessionApi,
+			@BindsInstance router: PersonRouter,
+		): PersonComponent
 	}
 }

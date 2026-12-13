@@ -20,8 +20,8 @@ internal fun PublicProfileDto.toProfile(server: String): PersonProfile = PersonP
 	photo = photoId.orEmpty(),
 )
 
-internal fun Json.readPeople(stored: String): Map<String, PersonDto> = try {
-	decodeFromString(stored)
+internal fun Json.readPeople(jsonText: String): Map<String, PersonDto> = try {
+	decodeFromString(jsonText)
 } catch (_: SerializationException) {
 	emptyMap()
 }

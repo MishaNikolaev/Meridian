@@ -28,7 +28,7 @@ fun PlannedConference.asFinished(): FinishedConference = FinishedConference(
 )
 
 fun List<FinishedConference>.plusPassed(passed: List<PlannedConference>): List<FinishedConference> {
-	val known = map { conference -> conference.code }.filter { code -> code.isNotEmpty() }.toSet()
-	val fresh = passed.filter { conference -> conference.code !in known }.map { conference -> conference.asFinished() }
+	val codes = map { conference -> conference.code }.filter { code -> code.isNotEmpty() }.toSet()
+	val fresh = passed.filter { conference -> conference.code !in codes }.map { conference -> conference.asFinished() }
 	return fresh + this
 }

@@ -48,7 +48,7 @@ internal fun PlanConference(
 	val lengths = stringArrayResource(R.array.calls_lengths).toList()
 	val date = planLabel(day)
 	val time = slot?.let { index -> stringResource(planSlotLabels[index]) }
-	val shown = if (time == null) date else stringResource(R.string.calls_planned_when, date, time)
+	val whenText = if (time == null) date else stringResource(R.string.calls_planned_when, date, time)
 	val details = if (time == null) {
 		stringResource(R.string.calls_planned_when, date, lengths[length])
 	} else {
@@ -75,7 +75,7 @@ internal fun PlanConference(
 				FormLine(
 					icon = R.drawable.ic_call_calendar,
 					caption = stringResource(R.string.calls_date),
-					value = shown,
+					value = whenText,
 					modifier = Modifier.clickable { onIntent(CallsIntent.OpenFind) },
 				)
 				LengthLine(options = lengths, selected = length, onSelect = { length = it })
