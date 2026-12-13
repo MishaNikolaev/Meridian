@@ -12,24 +12,39 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.IBinder
 import android.os.PowerManager
 import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
-private const val CHANNEL = "playback"
 private const val NOTE = 42
-private const val PAUSE_CODE = 1
-private const val RESUME_CODE = 2
+private const val PROGRESS_UPDATE_INTERVAL_MS = 250L
 
 class MediaPlaybackService : Service() {
+	companion object {
+		internal const val PLAY = "media-play"
+		internal const val PAUSE = "media-pause"
+		internal const val RESUME = "media-resume"
+		internal const val MEDIA_ID = "media-id"
+		internal const val MEDIA_PATH = "media-path"
+		internal const val MEDIA_VIDEO = "media-video"
+	}
+
 	private var player: MediaPlayer? = null
 	private var focus: AudioFocusRequest? = null
 	private var clip = ""
 	private var video = false
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+	private var clockJob: Job? = null
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,7 +64,8 @@ class MediaPlaybackService : Service() {
 
 	override fun onDestroy() {
 		release()
-		MediaPlayback.setPhase(id = "", playing = false)
+		scope.cancel()
+		MediaPlayback.setPhase(id = "", playing = false, position = 0)
 		super.onDestroy()
 	}
 
@@ -60,12 +76,12 @@ class MediaPlaybackService : Service() {
 			} else {
 				next.release()
 			}
-			MediaPlayback.setPhase(id = "", playing = false)
+			MediaPlayback.setPhase(id = "", playing = false, position = 0)
 			stopForeground(STOP_FOREGROUND_REMOVE)
 			stopSelf()
 		}
 		if (id.isEmpty() || path.isEmpty()) {
-			MediaPlayback.setPhase(id = "", playing = false)
+			MediaPlayback.setPhase(id = "", playing = false, position = 0)
 			foreground(playing = false)
 			stopForeground(STOP_FOREGROUND_REMOVE)
 			stopSelf()
@@ -74,7 +90,7 @@ class MediaPlaybackService : Service() {
 
 		if (MediaPlayback.callActive) {
 			foreground(playing = false)
-			MediaPlayback.setPhase(id = clip, playing = false)
+			MediaPlayback.setPhase(id = clip, playing = false, position = MediaPlayback.phase.value.position)
 			if (player == null) {
 				stopSelf()
 			}
@@ -92,7 +108,8 @@ class MediaPlaybackService : Service() {
 			next.setDataSource(file.fd)
 			next.setWakeMode(applicationContext, PowerManager.PARTIAL_WAKE_LOCK)
 			next.setOnCompletionListener {
-				MediaPlayback.setPhase(id = "", playing = false)
+				MediaPlayback.markListened(clip)
+				MediaPlayback.setPhase(id = "", playing = false, position = 0)
 				release()
 				stopForeground(STOP_FOREGROUND_REMOVE)
 				stopSelf()
@@ -112,6 +129,7 @@ class MediaPlaybackService : Service() {
 	}
 
 	private fun pause() {
+		clockJob?.cancel()
 		foreground(playing = false)
 		val current = player ?: return
 		val going = try {
@@ -122,7 +140,12 @@ class MediaPlaybackService : Service() {
 		if (going) {
 			current.pause()
 		}
-		MediaPlayback.setPhase(id = clip, playing = false)
+		val position = try {
+			current.currentPosition
+		} catch (_: IllegalStateException) {
+			MediaPlayback.phase.value.position
+		}
+		MediaPlayback.setPhase(id = clip, playing = false, position = position)
 	}
 
 	private fun resume() {
@@ -133,7 +156,20 @@ class MediaPlaybackService : Service() {
 		}
 		current.start()
 		foreground(playing = true)
-		MediaPlayback.setPhase(id = clip, playing = true)
+		MediaPlayback.setPhase(id = clip, playing = true, position = MediaPlayback.phase.value.position)
+		clockJob?.cancel()
+		clockJob = scope.launch {
+			while (isActive) {
+				val media = player ?: return@launch
+				val position = try {
+					media.currentPosition
+				} catch (_: IllegalStateException) {
+					return@launch
+				}
+				MediaPlayback.setPhase(id = clip, playing = true, position = position)
+				delay(timeMillis = PROGRESS_UPDATE_INTERVAL_MS)
+			}
+		}
 	}
 
 	private fun listen(): Boolean {
@@ -141,11 +177,11 @@ class MediaPlaybackService : Service() {
 		val request = focus ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
 			.setAudioAttributes(track())
 			.setWillPauseWhenDucked(true)
-			.setOnAudioFocusChangeListener({ change ->
+			.setOnAudioFocusChangeListener { change ->
 				if (change < 0) {
 					pause()
 				}
-			}, Handler(Looper.getMainLooper()))
+			}
 			.build()
 		focus = request
 		return manager.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
@@ -154,6 +190,7 @@ class MediaPlaybackService : Service() {
 	private fun track(): AudioAttributes = if (video) movie() else speech()
 
 	private fun release() {
+		clockJob?.cancel()
 		player?.release()
 		player = null
 		val manager = getSystemService(AudioManager::class.java)
@@ -163,18 +200,17 @@ class MediaPlaybackService : Service() {
 
 	private fun foreground(playing: Boolean) {
 		val manager = getSystemService(NotificationManager::class.java)
-		val channel = NotificationChannel(CHANNEL, getString(R.string.playback_title), NotificationManager.IMPORTANCE_LOW)
+		val channel = NotificationChannel("playback", getString(R.string.playback_title), NotificationManager.IMPORTANCE_LOW)
 		manager.createNotificationChannel(channel)
 		val action = if (playing) PAUSE else RESUME
 		val label = getString(if (playing) R.string.playback_pause else R.string.playback_play)
-		val code = if (playing) PAUSE_CODE else RESUME_CODE
 		val pending = PendingIntent.getService(
 			this,
-			code,
+			if (playing) 1 else 2,
 			Intent(this, MediaPlaybackService::class.java).setAction(action),
 			PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
 		)
-		val note = Notification.Builder(this, CHANNEL)
+		val note = Notification.Builder(this, "playback")
 			.setSmallIcon(R.drawable.ic_playback_status)
 			.setContentTitle(getString(R.string.playback_title))
 			.setOngoing(true)

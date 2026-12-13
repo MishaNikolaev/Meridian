@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 object MediaPlayback {
-	private val state = MutableStateFlow(MediaPhase(id = "", playing = false))
+	private val state = MutableStateFlow(MediaPhase(id = "", playing = false, position = 0, listenedId = emptySet()))
 	val phase: StateFlow<MediaPhase> = state
 
 	internal var callActive = false
@@ -25,15 +25,15 @@ object MediaPlayback {
 			return
 		}
 		val video = mime.video()
-		state.value = MediaPhase(id = id, playing = true)
+		state.value = state.value.copy(id = id, playing = true, position = 0)
 		val file = File(context.cacheDir, "media-$id.${if (video) "mp4" else "m4a"}")
 		file.writeBytes(bytes)
-		send(context, PLAY, id, file.absolutePath, video)
+		send(context, MediaPlaybackService.PLAY, id, file.absolutePath, video)
 	}
 
 	fun pause(context: Context) {
 		state.value = state.value.copy(playing = false)
-		send(context, PAUSE, "", "", video = false)
+		send(context, MediaPlaybackService.PAUSE, "", "", video = false)
 	}
 
 	fun resume(context: Context) {
@@ -41,34 +41,34 @@ object MediaPlayback {
 			return
 		}
 		state.value = state.value.copy(playing = true)
-		send(context, RESUME, "", "", video = false)
+		send(context, MediaPlaybackService.RESUME, "", "", video = false)
 	}
 
-	internal fun setPhase(id: String, playing: Boolean) {
-		state.value = MediaPhase(id = id, playing = playing)
+	internal fun setPhase(id: String, playing: Boolean, position: Int) {
+		state.value = state.value.copy(id = id, playing = playing, position = position)
+	}
+
+	internal fun markListened(id: String) {
+		if (id.isEmpty()) {
+			return
+		}
+		state.value = state.value.copy(listenedId = state.value.listenedId + id)
 	}
 
 	private fun send(context: Context, action: String, id: String, path: String, video: Boolean) {
 		val intent = Intent(context, MediaPlaybackService::class.java)
 		intent.action = action
-		intent.putExtra(MEDIA_ID, id)
-		intent.putExtra(MEDIA_PATH, path)
-		intent.putExtra(MEDIA_VIDEO, video)
+		intent.putExtra(MediaPlaybackService.MEDIA_ID, id)
+		intent.putExtra(MediaPlaybackService.MEDIA_PATH, path)
+		intent.putExtra(MediaPlaybackService.MEDIA_VIDEO, video)
 		try {
 			context.startForegroundService(intent)
 		} catch (_: IllegalStateException) {
-			state.value = MediaPhase(id = "", playing = false)
+			state.value = state.value.copy(id = "", playing = false, position = 0)
 		} catch (_: SecurityException) {
-			state.value = MediaPhase(id = "", playing = false)
+			state.value = state.value.copy(id = "", playing = false, position = 0)
 		}
 	}
 }
 
 internal fun String.video(): Boolean = substringBefore(";").lowercase().startsWith("video/")
-
-internal const val PLAY = "media-play"
-internal const val PAUSE = "media-pause"
-internal const val RESUME = "media-resume"
-internal const val MEDIA_ID = "media-id"
-internal const val MEDIA_PATH = "media-path"
-internal const val MEDIA_VIDEO = "media-video"
