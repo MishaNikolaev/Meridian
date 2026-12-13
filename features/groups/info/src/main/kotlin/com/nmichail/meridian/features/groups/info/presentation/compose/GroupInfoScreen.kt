@@ -162,7 +162,7 @@ private fun GroupInfoLoaded(
 			)
 		} else {
 			GroupInfoBody(
-				chatId = chatId,
+				photo = current.photo,
 				title = current.title,
 				description = current.description,
 				mates = current.mates,
@@ -181,10 +181,11 @@ private fun GroupInfoLoaded(
 			denied = current.denied,
 		)
 
-		if (current.photo.isNotEmpty()) {
+		val openedMediaId = current.openedMediaId
+		if (openedMediaId != null) {
 			GroupGallery(
 				files = current.files,
-				photoId = current.photo,
+				photoId = openedMediaId,
 				onClose = { onIntent(GroupInfoIntent.Back) },
 				onPlay = { file ->
 					onIntent(GroupInfoIntent.PlaySaved(id = file.id, name = file.name, type = file.type))
@@ -245,7 +246,7 @@ private fun GroupInfoBar(
 
 @Composable
 private fun GroupInfoBody(
-	chatId: String,
+	photo: String,
 	title: String,
 	description: String,
 	mates: List<GroupMate>,
@@ -275,7 +276,7 @@ private fun GroupInfoBody(
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			GroupHead(
-				chatId = chatId,
+				photo = photo,
 				title = title,
 			)
 
@@ -306,7 +307,7 @@ private fun GroupInfoBody(
 
 @Composable
 private fun GroupHead(
-	chatId: String,
+	photo: String,
 	title: String,
 ) {
 	Column(
@@ -316,7 +317,7 @@ private fun GroupHead(
 	) {
 		PhotoFace(
 			name = title,
-			chatId = chatId,
+			photoId = photo,
 			size = 88.dp,
 			corner = 14.dp,
 			style = MeridianType.titleCard,

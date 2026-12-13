@@ -114,7 +114,7 @@ private fun MemberLine(
 	) {
 		PhotoFace(
 			name = person.displayName,
-			userId = person.userId,
+			photoId = "",
 			size = 46.dp,
 			style = MeridianType.captionDefault,
 		)

@@ -33,9 +33,13 @@ fun getGroupInfoScreen(
 	}
 }
 
-private const val GROUP_EDIT = "group-edit"
-
 class GroupInfoFragment : FullScreenFragment() {
+
+	private companion object {
+
+		const val GROUP_EDIT = "group-edit"
+	}
+
 	private val viewModel: GroupInfoViewModel by viewModels {
 		GroupInfoComponentHolder.get().viewModelFactory()
 	}

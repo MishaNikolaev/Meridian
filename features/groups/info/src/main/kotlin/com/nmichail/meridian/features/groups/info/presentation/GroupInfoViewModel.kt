@@ -1,7 +1,9 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.DownloadPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.network.error.userMessage
@@ -36,6 +38,9 @@ class GroupInfoViewModel @Inject constructor(
 	private val leaveChatUseCase: LeaveChatUseCase,
 	private val validateUsernameUseCase: ValidateUsernameUseCase,
 	private val loadPhotoUseCase: LoadPhotoUseCase,
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase,
+	private val saveChatPhotoUseCase: SaveChatPhotoUseCase,
+	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
 	private val searchPeopleUseCase: SearchPeopleUseCase,
 	private val createChatInviteUseCase: CreateChatInviteUseCase,
@@ -97,7 +102,7 @@ class GroupInfoViewModel @Inject constructor(
 		val ticket = generation
 
 		if (load.chatId.isEmpty()) {
-			setState(shown(title = load.title, description = "", mates = seeded(load.members), canEdit = true))
+			setState(groupContent(title = load.title, description = "", mates = seeded(load.members), canEdit = true))
 			return
 		}
 
@@ -119,9 +124,9 @@ class GroupInfoViewModel @Inject constructor(
 				return@launchTry
 			}
 
-			val known = (state.value as? GroupInfoState.Content)?.mates ?: seeded(members)
+			val matesBefore = (state.value as? GroupInfoState.Content)?.mates ?: seeded(members)
 			val next = if (profile.members.isEmpty() || profile.selfId.isEmpty()) {
-				known.map { mate ->
+				matesBefore.map { mate ->
 					val name = if (mate.self && profile.owner.isNotEmpty()) profile.owner else mate.name
 
 					mate.copy(name = name)
@@ -131,27 +136,28 @@ class GroupInfoViewModel @Inject constructor(
 					GroupMate(
 						name = person.displayName.ifBlank { person.username },
 						self = person.userId == profile.selfId,
-						admin = person.role == "ADMIN" || person.role.isEmpty() && known.any { mate ->
+						admin = person.role == "ADMIN" || person.role.isEmpty() && matesBefore.any { mate ->
 							mate.userId == person.userId && mate.admin
 						},
 						userId = person.userId,
 						owner = person.role == "OWNER",
+						photoId = person.photoId,
 					)
 				}
 			}
 			val me = next.find { mate -> mate.self }
 
 			if (profile.photoId.isNotEmpty()) {
-				PhotoLocalDataSource.keepChatPhoto(chatId = id, photoId = profile.photoId)
+				saveChatPhotoUseCase(id, profile.photoId)
 			}
 
 			setState(
-				shown(
+				groupContent(
 					title = profile.title.ifBlank { title },
 					description = profile.description,
 					mates = next,
 					canEdit = me != null && (me.self || me.admin),
-					photo = profile.photoId.ifEmpty { PhotoLocalDataSource.storedChatPhoto(id) },
+					photo = profile.photoId.ifEmpty { readChatPhotoUseCase(id) },
 				),
 			)
 
@@ -169,7 +175,7 @@ class GroupInfoViewModel @Inject constructor(
 
 			val photo = loadPhotoUseCase(mate.userId)?.photoId.orEmpty()
 
-			PhotoLocalDataSource.keepPersonPhoto(userId = mate.userId, photoId = photo)
+			savePersonPhotoUseCase(mate.userId, photo)
 		}
 	}
 
@@ -202,8 +208,8 @@ class GroupInfoViewModel @Inject constructor(
 	private fun handleNavigateBack() {
 		val current = state.value as? GroupInfoState.Content
 
-		if (current != null && current.photo.isNotEmpty()) {
-			setState(current.copy(photo = ""))
+		if (current != null && current.openedMediaId != null) {
+			setState(current.copy(openedMediaId = null))
 
 			return
 		}
@@ -247,16 +253,16 @@ class GroupInfoViewModel @Inject constructor(
 
 		launchTry {
 			val people = searchPeopleUseCase(lookup).map { person -> person.candidate() }
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			if (shown.query.trim() != lookup) {
+			if (currentState.query.trim() != lookup) {
 				return@launchTry
 			}
 
 			roster = people
 			setState(
-				shown.copy(
-					candidates = matchGroupMembersUseCase(people, lookup, shown.mates.taken()),
+				currentState.copy(
+					candidates = matchGroupMembersUseCase(people, lookup, currentState.mates.taken()),
 				),
 			)
 		} catch ::handleFailure
@@ -281,14 +287,14 @@ class GroupInfoViewModel @Inject constructor(
 
 		launchTry {
 			val people = readOrganizationMembersUseCase()
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			roster = people
 
-			if (shown.query.isBlank()) {
+			if (currentState.query.isBlank()) {
 				setState(
-					shown.copy(
-						candidates = matchGroupMembersUseCase(people, shown.query, shown.mates.taken()),
+					currentState.copy(
+						candidates = matchGroupMembersUseCase(people, currentState.query, currentState.mates.taken()),
 					),
 				)
 			}
@@ -330,9 +336,9 @@ class GroupInfoViewModel @Inject constructor(
 		launchTry {
 			addChatMemberUseCase(chatId, userId)
 
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			setState(shown.copy(mates = shown.mates + person.mate()))
+			setState(currentState.copy(mates = currentState.mates + person.mate()))
 			keepPhotos(listOf(person.mate()))
 		} catch ::handleFailure
 	}
@@ -406,11 +412,11 @@ class GroupInfoViewModel @Inject constructor(
 		launchTry {
 			promoteChatUseCase(chatId, mate.userId)
 
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			setState(
-				shown.copy(
-					mates = shown.mates.map { person ->
+				currentState.copy(
+					mates = currentState.mates.map { person ->
 						if (person.userId == mate.userId) person.copy(admin = true) else person
 					},
 					menu = null,
@@ -448,11 +454,11 @@ class GroupInfoViewModel @Inject constructor(
 		launchTry {
 			removeChatMemberUseCase(chatId, mate.userId)
 
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			setState(
-				shown.copy(
-					mates = shown.mates.filter { person -> person.userId != mate.userId },
+				currentState.copy(
+					mates = currentState.mates.filter { person -> person.userId != mate.userId },
 					menu = null,
 				),
 			)
@@ -487,11 +493,11 @@ class GroupInfoViewModel @Inject constructor(
 		launchTry {
 			transferChatUseCase(chatId, mate.userId)
 
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
 			setState(
-				shown.copy(
-					mates = shown.mates.map { person ->
+				currentState.copy(
+					mates = currentState.mates.map { person ->
 						when {
 							person.userId == mate.userId -> person.copy(owner = true, admin = false)
 							person.self                  -> person.copy(owner = false, admin = true)
@@ -502,9 +508,9 @@ class GroupInfoViewModel @Inject constructor(
 				),
 			)
 		} catch {
-			val shown = state.value as? GroupInfoState.Content ?: return@catch
+			val currentState = state.value as? GroupInfoState.Content ?: return@catch
 
-			setState(shown.copy(failed = true))
+			setState(currentState.copy(failed = true))
 		}
 	}
 
@@ -532,7 +538,7 @@ class GroupInfoViewModel @Inject constructor(
 		launchTry {
 			val person = findPersonUseCase(checked.data)
 			addChatMemberUseCase(chatId, person.userId)
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 			val name = person.displayName.ifBlank { person.username }
 
 			val mate = GroupMate(
@@ -541,13 +547,14 @@ class GroupInfoViewModel @Inject constructor(
 				admin = false,
 				userId = person.userId,
 				owner = false,
+				photoId = person.photoId,
 			)
 
 			setState(
-				shown.copy(
+				currentState.copy(
 					adding = false,
 					login = UsernameValidationItem(),
-					mates = shown.mates + mate,
+					mates = currentState.mates + mate,
 				),
 			)
 
@@ -602,9 +609,9 @@ class GroupInfoViewModel @Inject constructor(
 
 		launchTry {
 			val saved = loadMessagesUseCase(id).lines.mapNotNull { line -> line.savedFile() }
-			val shown = state.value as? GroupInfoState.Content ?: return@launchTry
+			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
 
-			setState(shown.copy(files = saved))
+			setState(currentState.copy(files = saved))
 		} catch ::handleFailure
 	}
 
@@ -632,7 +639,7 @@ class GroupInfoViewModel @Inject constructor(
 		val current = state.value as? GroupInfoState.Content ?: return
 
 		if (type.startsWith("image/") || type.startsWith("video/")) {
-			setState(current.copy(photo = id))
+			setState(current.copy(openedMediaId = id))
 
 			return
 		}
@@ -674,7 +681,7 @@ private const val LOOKUP = 3
 private fun List<GroupMate>.taken(): Set<String> =
 	map { mate -> mate.userId }.filter { id -> id.isNotEmpty() }.toSet()
 
-private fun shown(
+private fun groupContent(
 	title: String,
 	description: String,
 	mates: List<GroupMate>,
@@ -708,6 +715,7 @@ private fun seeded(members: List<String>): List<GroupMate> {
 		admin = false,
 		userId = "",
 		owner = false,
+		photoId = "",
 	)
 	val mates = members.map { name ->
 		GroupMate(
@@ -716,6 +724,7 @@ private fun seeded(members: List<String>): List<GroupMate> {
 			admin = false,
 			userId = "",
 			owner = false,
+			photoId = "",
 		)
 	}
 
@@ -742,4 +751,5 @@ private fun OrganizationMember.mate(): GroupMate = GroupMate(
 	admin = false,
 	userId = userId,
 	owner = false,
+	photoId = "",
 )

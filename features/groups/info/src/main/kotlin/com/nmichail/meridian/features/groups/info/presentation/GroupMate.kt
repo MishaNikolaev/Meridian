@@ -6,6 +6,7 @@ data class GroupMate(
 	val admin: Boolean,
 	val userId: String,
 	val owner: Boolean,
+	val photoId: String,
 )
 
 internal fun List<GroupMate>.canManageMembers(): Boolean {
