@@ -17,12 +17,12 @@ class ReactionRepositoryImpl @Inject constructor(
 	)
 
 	override fun saveReaction(messageId: String, reactions: Set<String>, saveUsed: Boolean) {
-		val stored = reactionDataSource.loadReactions()[messageId].orEmpty()
+		val saved = reactionDataSource.loadReactions()[messageId].orEmpty()
 
 		reactionDataSource.saveReactions(messageId, reactions)
 
 		if (saveUsed) {
-			(reactions - stored).forEach(reactionDataSource::saveUsed)
+			(reactions - saved).forEach(reactionDataSource::saveUsed)
 		}
 	}
 

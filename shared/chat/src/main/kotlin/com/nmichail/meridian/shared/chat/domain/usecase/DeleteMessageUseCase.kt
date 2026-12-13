@@ -5,4 +5,4 @@ import javax.inject.Inject
 
 class DeleteMessageUseCase @Inject constructor(
 	private val repository: ChatRepository,
-) : suspend (String) -> Unit by repository::delete
+) : suspend (String) -> Unit by repository::deleteMessage

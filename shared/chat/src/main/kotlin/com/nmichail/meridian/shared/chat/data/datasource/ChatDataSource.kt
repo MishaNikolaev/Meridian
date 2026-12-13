@@ -2,9 +2,11 @@ package com.nmichail.meridian.shared.chat.data.datasource
 
 import android.content.Context
 import androidx.core.content.edit
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.network.session.SessionRepository
 import com.nmichail.meridian.shared.chat.data.mapper.toChat
+import com.nmichail.meridian.shared.chat.data.mapper.withPhoto
 import com.nmichail.meridian.shared.chat.data.mapper.toRecord
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import javax.inject.Inject
@@ -20,6 +22,7 @@ interface ChatDataSource {
 class ChatDataSourceImpl @Inject constructor(
 	@ApplicationContext context: Context,
 	private val sessionRepository: SessionRepository,
+	private val photoLocalDataSource: PhotoLocalDataSource,
 ) : ChatDataSource {
 	private companion object {
 		const val CHAT_STORE = "meridian_chats"
@@ -37,7 +40,9 @@ class ChatDataSourceImpl @Inject constructor(
 			return null
 		}
 
-		return page.items.map { item -> item.toChat() ?: return null }
+		return page.items.map { item ->
+			item.toChat()?.withPhoto(photoLocalDataSource) ?: return null
+		}
 	}
 
 	override suspend fun saveChats(chats: List<Chat>) {

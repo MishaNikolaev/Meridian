@@ -25,7 +25,7 @@ class CreateChatUseCaseTest {
 
 	@Test
 	fun `invoke EXPECT created chat`() = runTest {
-		whenever(repository.create(ChatType.GROUP, "Обсуждение", listOf("member"))) doReturn created
+		whenever(repository.createChat(ChatType.GROUP, "Обсуждение", listOf("member"))) doReturn created
 
 		val actual = useCase(ChatType.GROUP, "Обсуждение", listOf("member"))
 

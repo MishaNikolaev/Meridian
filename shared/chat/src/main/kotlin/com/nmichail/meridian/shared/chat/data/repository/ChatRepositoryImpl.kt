@@ -2,7 +2,7 @@
 
 package com.nmichail.meridian.shared.chat.data.repository
 
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.core.network.error.GatewayCode
 import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.session.SessionRepository
@@ -23,8 +23,10 @@ import com.nmichail.meridian.shared.chat.data.dto.PostMessageDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadKindDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadRequestDto
 import com.nmichail.meridian.shared.chat.data.dto.UserCardDto
+import com.nmichail.meridian.shared.chat.data.mapper.markDeleted
 import com.nmichail.meridian.shared.chat.data.mapper.toDto
 import com.nmichail.meridian.shared.chat.data.mapper.toEntity
+import com.nmichail.meridian.shared.chat.data.mapper.withPhoto
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatNote
@@ -33,13 +35,17 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
-import com.nmichail.meridian.shared.chat.domain.entity.markDeleted
 import com.nmichail.meridian.shared.chat.domain.entity.toText
 import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+
+private val userIdPattern = Regex(
+	"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}",
+	RegexOption.IGNORE_CASE,
+)
 
 class ChatRepositoryImpl @Inject constructor(
 	private val api: ChatApi,
@@ -48,25 +54,29 @@ class ChatRepositoryImpl @Inject constructor(
 	private val reactionDataSource: ReactionDataSource,
 	private val messageDataSource: MessageDataSource,
 	private val chatDataSource: ChatDataSource,
+	private val photoLocalDataSource: PhotoLocalDataSource,
 ) : ChatRepository {
+
 	override suspend fun readChat(chatId: String): Chat {
 		val dto = api.getChat(chatId).chat
 		val photoId = dto.photoId.orEmpty()
 		if (photoId.isNotEmpty()) {
-			PhotoLocalDataSource.keepChatPhoto(chatId = chatId, photoId = photoId)
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = photoId)
 		}
 		val title = dto.title?.takeIf { value -> value.isNotBlank() } ?: dto.personName.orEmpty()
 
-		return dto.toEntity(mentioned = false).copy(title = title)
+		return dto.toEntity(mentioned = false).copy(title = title).withPhoto(photoLocalDataSource)
 	}
 
-	override suspend fun loadChats(): List<Chat> = api.getChats().toChats()
+	override suspend fun loadChats(): List<Chat> = mapChats(api.getChats()).map { chat ->
+		chat.withPhoto(photoLocalDataSource)
+	}
 
 	override suspend fun saveChats(chats: List<Chat>) {
 		chatDataSource.saveChats(chats)
 	}
 
-	override suspend fun selfUsername(chatId: String): String {
+	override suspend fun readSelfUsername(chatId: String): String {
 		val self = sessionRepository.getUserId() ?: return ""
 
 		return api.getChat(chatId).members
@@ -75,35 +85,40 @@ class ChatRepositoryImpl @Inject constructor(
 			.orEmpty()
 	}
 
-	override suspend fun create(type: ChatType, title: String, usernames: List<String>): CreatedChat {
+	override suspend fun createChat(type: ChatType, title: String, usernames: List<String>): CreatedChat {
 		val memberIds = usernames.mapNotNull { name ->
 			val login = name.trim()
 
 			when {
 				login.isEmpty() -> null
-				login.knownId() -> login
-				else -> member(login).userId
+				userIdPattern.matches(login) -> login
+				else -> loadMemberByUsername(login).userId
 			}
 		}
 
-		return api.createChat(
+		val details = api.createChat(
 			CreateChatDto(
 				type = type.toDto(),
 				title = title.ifBlank { null },
 				memberIds = memberIds,
 			),
-		).createdChat(self = sessionRepository.getUserId())
+		)
+
+		return mapCreatedChat(details, self = sessionRepository.getUserId())
 	}
 
-	override suspend fun findPerson(username: String): ChatPerson = member(username).toEntity()
+	override suspend fun findPerson(username: String): ChatPerson {
+		val person = loadMemberByUsername(username).toEntity()
+		val saved = photoLocalDataSource.readPersonPhoto(person.userId)
 
-	private fun String.knownId(): Boolean {
-		val parsed = runCatching { UUID.fromString(this) }.getOrNull() ?: return false
-
-		return parsed.toString().equals(this, ignoreCase = true)
+		return if (saved.isEmpty()) {
+			person
+		} else {
+			person.copy(photoId = saved)
+		}
 	}
 
-	private suspend fun member(username: String): UserCardDto {
+	private suspend fun loadMemberByUsername(username: String): UserCardDto {
 		val login = username.trim()
 
 		if (login.isEmpty()) {
@@ -117,7 +132,7 @@ class ChatRepositoryImpl @Inject constructor(
 
 	override suspend fun loadMessages(chatId: String): ChatThread = loadThread(chatId)
 
-	override suspend fun delete(messageId: String) {
+	override suspend fun deleteMessage(messageId: String) {
 		api.deleteMessages(messageId).execute()
 
 		messageDataSource.saveDeleted(messageId)
@@ -162,7 +177,7 @@ class ChatRepositoryImpl @Inject constructor(
 	) {
 		api.sendMessages(
 			chatId,
-			post(
+			createMessageRequest(
 				chatId = chatId,
 				text = text,
 				replyAuthor = replyAuthor,
@@ -176,12 +191,12 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 	}
 
-	private fun ChatPageDto.toChats(): List<Chat> =
-		items.map { item ->
+	private fun mapChats(page: ChatPageDto): List<Chat> =
+		page.items.map { item ->
 			val photo = item.photoId.orEmpty()
 
 			if (photo.isNotEmpty()) {
-				PhotoLocalDataSource.keepChatPhoto(chatId = item.chatId, photoId = photo)
+				photoLocalDataSource.saveChatPhoto(chatId = item.chatId, photoId = photo)
 			}
 
 			item.toEntity(mentioned = false).copy(
@@ -189,14 +204,16 @@ class ChatRepositoryImpl @Inject constructor(
 			)
 		}
 
-	private fun ChatDetailsDto.createdChat(self: String?): CreatedChat =
-		CreatedChat(
+	private fun mapCreatedChat(details: ChatDetailsDto, self: String?): CreatedChat {
+		val chat = details.chat
+		return CreatedChat(
 			id = chat.chatId,
-			title = chat.title ?: personName(self, members, chat.personId),
+			title = chat.title ?: resolvePersonName(self, details.members, chat.personId),
 			corporate = chat.corporate,
 		)
+	}
 
-	private fun personName(self: String?, members: List<ChatMemberDto>, personId: String?): String {
+	private fun resolvePersonName(self: String?, members: List<ChatMemberDto>, personId: String?): String {
 		val person = members.firstOrNull { member -> member.userId == personId }
 			?: members.firstOrNull { member -> member.userId != self }
 
@@ -214,10 +231,11 @@ class ChatRepositoryImpl @Inject constructor(
 			loaded.items.filter { item -> item.deleted }.map { item -> item.messageId },
 		)
 		reactionDataSource.saveReactions(
-			loaded.ownReactions(self).filterKeys { messageId -> messageId !in saved },
+			collectOwnReactions(loaded, self).filterKeys { messageId -> messageId !in saved },
 		)
 
-		loaded.thread(
+		buildChatThread(
+			page = loaded,
 			details = details.await(),
 			self = self,
 			dropped = messageDataSource.loadDeleted(),
@@ -225,8 +243,8 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 	}
 
-	private fun MessagePageDto.ownReactions(self: String?): Map<String, Set<String>> =
-		items.mapNotNull { item ->
+	private fun collectOwnReactions(page: MessagePageDto, self: String?): Map<String, Set<String>> =
+		page.items.mapNotNull { item ->
 			val reactions = item.reactions
 				.filter { reaction -> reaction.userId == self }
 				.map { reaction -> reaction.reaction }
@@ -239,18 +257,19 @@ class ChatRepositoryImpl @Inject constructor(
 			}
 		}.toMap()
 
-	private fun MessagePageDto.thread(
+	private fun buildChatThread(
+		page: MessagePageDto,
 		details: ChatDetailsDto,
 		self: String?,
 		dropped: Set<String>,
 		saved: Map<String, Set<String>>,
 	): ChatThread {
 		val names = details.members.associate { member -> member.userId to member.displayName }
-		val lines = items.map { item ->
+		val lines = page.items.map { item ->
 			val line = item.toEntity(
 				self = self,
 				author = names[item.senderUserId],
-			)
+			).copy(authorPhoto = photoLocalDataSource.readPersonPhoto(item.senderUserId))
 
 			if (item.messageId in dropped) {
 				line.markDeleted()
@@ -262,31 +281,35 @@ class ChatRepositoryImpl @Inject constructor(
 		return ChatThread(
 			lines = lines,
 			members = details.members.size,
-			readUpTo = items.lastOrNull { item -> !item.deleted }?.messageId,
-			reactions = savedReactions(self, saved, lines),
-			reactionViewers = reactionViewers(self, names),
+			readUpTo = page.items.lastOrNull { item -> !item.deleted }?.messageId,
+			reactions = mergeSavedReactions(page, self, saved, lines),
+			reactionViewers = mapReactionViewers(page, self, names),
 			people = details.members
 				.filter { member -> member.userId != self }
-				.map { member -> member.toEntity() },
+				.map { member ->
+					member.toEntity().copy(photoId = photoLocalDataSource.readPersonPhoto(member.userId))
+				},
 			selfName = names[self].orEmpty(),
 		)
 	}
 
-	private fun MessagePageDto.savedReactions(
+	private fun mergeSavedReactions(
+		page: MessagePageDto,
 		self: String?,
 		saved: Map<String, Set<String>>,
 		lines: List<ChatLine>,
 	): Map<String, Set<String>> {
-		val added = ownReactions(self).filterKeys { messageId -> messageId !in saved }
+		val added = collectOwnReactions(page, self).filterKeys { messageId -> messageId !in saved }
 
 		return (saved + added).filterKeys { messageId -> lines.any { line -> line.id == messageId } }
 	}
 
-	private fun MessagePageDto.reactionViewers(
+	private fun mapReactionViewers(
+		page: MessagePageDto,
 		self: String?,
 		names: Map<String, String>,
 	): Map<String, List<ChatReaction>> =
-		items.associate { item ->
+		page.items.associate { item ->
 			item.messageId to item.reactions.map { reaction ->
 				reaction.toEntity(
 					name = names[reaction.userId].orEmpty(),
@@ -295,7 +318,7 @@ class ChatRepositoryImpl @Inject constructor(
 			}
 		}.filterValues { reactions -> reactions.isNotEmpty() }
 
-	private suspend fun post(
+	private suspend fun createMessageRequest(
 		chatId: String,
 		text: String,
 		replyAuthor: String,
@@ -306,7 +329,7 @@ class ChatRepositoryImpl @Inject constructor(
 		fileType: String,
 		photoId: List<String>,
 	): PostMessageDto {
-		val body = ChatCipher.encrypt(
+		val encryptedBody = ChatCipher.encrypt(
 			chatId = chatId,
 			value = encodeOpenedMessage(
 				text = text,
@@ -317,29 +340,29 @@ class ChatRepositoryImpl @Inject constructor(
 				fileType = fileType,
 			),
 		)
-		val mine = sessionRepository.getDeviceId() ?: throw GatewayException(code = GatewayCode.DEVICE_NOT_FOUND)
-		val self = sessionRepository.getUserId()
-		val others = mutableListOf<String>()
+		val senderDeviceId = sessionRepository.getDeviceId() ?: throw GatewayException(code = GatewayCode.DEVICE_NOT_FOUND)
+		val senderUserId = sessionRepository.getUserId()
+		val recipientDeviceIds = mutableListOf<String>()
 
 		for (member in api.getChat(chatId).members) {
-			if (member.userId == self) {
+			if (member.userId == senderUserId) {
 				continue
 			}
 
 			for (device in memberDataSource.getKeys(member.userId).devices) {
-				others += device.deviceId
+				recipientDeviceIds += device.deviceId
 			}
 		}
 
 		return PostMessageDto(
 			clientMessageId = UUID.randomUUID().toString(),
-			deviceMessages = (others + mine).distinct().map { target ->
+			deviceMessages = (recipientDeviceIds + senderDeviceId).distinct().map { deviceId ->
 				DeviceMessageDto(
-					deviceId = target,
-					body = body,
+					deviceId = deviceId,
+					body = encryptedBody,
 				)
 			},
-			threadRoot = threadRoot.takeIf { root -> root.isNotEmpty() },
+			threadRoot = threadRoot.takeIf { rootId -> rootId.isNotEmpty() },
 			photoId = photoId,
 		)
 	}

@@ -17,7 +17,7 @@ class MarkChatMentionsUseCase @Inject constructor(
 		val username = if (sample == null) {
 			""
 		} else {
-			repository.selfUsername(sample.id)
+			repository.readSelfUsername(sample.id)
 		}
 
 		val marked = chats.map { chat ->

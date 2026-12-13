@@ -4,20 +4,22 @@ import com.nmichail.meridian.shared.chat.data.dto.ChatMemberDto
 import com.nmichail.meridian.shared.chat.data.dto.UserCardDto
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 
-fun UserCardDto.toEntity(): ChatPerson =
+fun UserCardDto.toEntity(photoId: String = ""): ChatPerson =
 	ChatPerson(
 		userId = userId,
 		username = username,
 		displayName = displayName,
 		role = "",
+		photoId = photoId,
 	)
 
-fun ChatMemberDto.toEntity(): ChatPerson =
+fun ChatMemberDto.toEntity(photoId: String = ""): ChatPerson =
 	ChatPerson(
 		userId = userId,
 		username = username,
 		displayName = displayName,
 		role = role,
+		photoId = photoId,
 	)
 
 fun List<ChatMemberDto>.displayName(userId: String?): String =

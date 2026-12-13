@@ -17,4 +17,5 @@ data class Chat(
 	val discussionText: String?,
 	val discussionComment: String?,
 	val discussionSentAt: String?,
+	val photoId: String,
 )

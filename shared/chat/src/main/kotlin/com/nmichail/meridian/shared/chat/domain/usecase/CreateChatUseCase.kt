@@ -7,4 +7,4 @@ import javax.inject.Inject
 
 class CreateChatUseCase @Inject constructor(
 	private val repository: ChatRepository,
-) : suspend (ChatType, String, List<String>) -> CreatedChat by repository::create
+) : suspend (ChatType, String, List<String>) -> CreatedChat by repository::createChat
