@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.contacts.presentation
 
 import androidx.lifecycle.Observer
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.features.contacts.domain.entity.Contact
 import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
@@ -32,6 +34,7 @@ import org.mockito.kotlin.whenever
 class ContactsViewModelTest {
 
 	private val loadContactsUseCase: LoadContactsUseCase = mock()
+	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
 	private val matchContactsUseCase: MatchContactsUseCase = mock()
 	private val filterContactsUseCase = FilterContactsUseCase()
@@ -42,6 +45,7 @@ class ContactsViewModelTest {
 	private val eventObserver: Observer<ContactsEvent> = mock()
 	private val viewModel = ContactsViewModel(
 		loadContactsUseCase = loadContactsUseCase,
+		loadPhotoUseCase = loadPhotoUseCase,
 		readOrganizationMembersUseCase = readOrganizationMembersUseCase,
 		matchContactsUseCase = matchContactsUseCase,
 		filterContactsUseCase = filterContactsUseCase,
@@ -72,6 +76,8 @@ class ContactsViewModelTest {
 		photo = "",
 		phone = "phone",
 	)
+	private val userPhoto = PersonPhoto(name = "user", photoId = "avatar")
+	private val contactPhotos = mapOf(user.userId to userPhoto.photoId)
 	private val directChat = Chat(
 		id = "chat",
 		type = ChatType.DIRECT,
@@ -106,6 +112,7 @@ class ContactsViewModelTest {
 				contacts = listOf(user, person),
 				corporate = listOf(user),
 				external = listOf(person),
+				photoId = emptyMap(),
 			),
 			viewModel.state.value,
 		)
@@ -138,9 +145,25 @@ class ContactsViewModelTest {
 				contacts = listOf(user, person),
 				corporate = emptyList(),
 				external = listOf(person),
+				photoId = emptyMap(),
 			),
 			viewModel.state.value,
 		)
+	}
+
+	@Test
+	fun `load corporate photo EXPECT photo retained after filtering`() = runTest {
+		whenever(loadContactsUseCase.invoke()) doReturn listOf(user)
+		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
+		whenever(matchContactsUseCase.invoke(listOf(user), emptyList())) doReturn listOf(user)
+		whenever(loadPhotoUseCase.invoke(user.userId)) doReturn userPhoto
+		viewModel.applyIntent(ContactsIntent.Load)
+
+		viewModel.applyIntent(ContactsIntent.LoadPhoto(userId = user.userId))
+		viewModel.applyIntent(ContactsIntent.ChangeQuery(query = "person"))
+
+		val content = viewModel.state.value as ContactsState.Content
+		assertEquals(contactPhotos, content.photoId)
 	}
 
 	@Test

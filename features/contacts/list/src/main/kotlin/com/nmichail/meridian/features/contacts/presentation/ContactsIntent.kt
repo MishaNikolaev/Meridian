@@ -6,6 +6,8 @@ sealed interface ContactsIntent {
 
 	data object Load : ContactsIntent
 
+	data class LoadPhoto(val userId: String) : ContactsIntent
+
 	data class ChangeQuery(
 		val query: String,
 	) : ContactsIntent
