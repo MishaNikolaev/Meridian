@@ -1,6 +1,5 @@
 package com.nmichail.meridian.component.photopicker.data.repository
 
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
 import com.nmichail.meridian.component.photopicker.data.api.PhotoApi
 import com.nmichail.meridian.component.photopicker.data.photoUpload
 import com.nmichail.meridian.component.photopicker.data.dto.AvatarBody
@@ -18,24 +17,19 @@ internal class PhotoRepositoryImpl(
 ) : PhotoRepository {
 	override suspend fun installPhoto(bytes: ByteArray, contentType: String): String {
 		val photoId = uploadPhoto(bytes, contentType)
-
 		val saved = api.saveAvatar(AvatarBody(photoId = photoId))
 
 		return saved.photoId ?: photoId
 	}
 
 	override suspend fun uploadPhoto(bytes: ByteArray, contentType: String): String =
-		api.upload(photoUpload(bytes, contentType)).blobId
+		api.upload(photoUpload(bytes, contentType)).id
 
-	override suspend fun downloadPhoto(blobId: String): ByteArray = client.get(photoUrl(blobId)).bodyAsBytes()
-
-	override fun keepPersonPhoto(userId: String, photoId: String) {
-		PhotoLocalDataSource.keepPersonPhoto(userId = userId, photoId = photoId)
-	}
+	override suspend fun downloadPhoto(id: String): ByteArray = client.get(photoUrl(id)).bodyAsBytes()
 
 	override suspend fun loadPhoto(userId: String): PersonPhoto? {
 		try {
-			val card = api.publicPhoto(userId)
+			val card = api.loadPublicPhoto(userId)
 
 			return PersonPhoto(
 				name = card.displayName,
