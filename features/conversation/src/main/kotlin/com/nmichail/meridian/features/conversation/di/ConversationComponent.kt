@@ -7,13 +7,14 @@ import com.nmichail.meridian.core.presentation.di.ViewModelModule
 import com.nmichail.meridian.features.conversation.presentation.ConversationRouter
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeComponent
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
+import com.nmichail.meridian.shared.voice.di.VoiceModule
 import dagger.BindsInstance
 import dagger.Component
 
 @PerFeature
 @Component(
 	dependencies = [CoreApi::class, ChatRealtimeComponent::class, ChatSessionApi::class],
-	modules = [ConversationModule::class, ViewModelModule::class, PhotoModule::class],
+	modules = [ConversationModule::class, ViewModelModule::class, PhotoModule::class, VoiceModule::class],
 )
 internal interface ConversationComponent : ConversationFeatureApi {
 

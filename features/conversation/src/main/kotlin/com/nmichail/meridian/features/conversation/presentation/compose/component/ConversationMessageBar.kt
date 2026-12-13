@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,8 +57,8 @@ import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.compose.attach.PhotoPreviews
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalComposePoll
-import com.nmichail.meridian.features.conversation.presentation.compose.voice.RecordBar
-import com.nmichail.meridian.features.conversation.presentation.compose.voice.VoiceButton
+import com.nmichail.meridian.shared.voice.presentation.compose.RecordBar
+import com.nmichail.meridian.shared.voice.presentation.compose.VoiceButton
 import java.util.Locale
 
 @Composable
@@ -98,6 +99,7 @@ internal fun MessageBar(
 			placeholder = placeholder,
 			focus = focus,
 			picking = picking,
+			inset = !open,
 			onIntent = onIntent,
 			onToggleEmoji = { open = !open },
 			onFieldFocus = { open = false },
@@ -121,6 +123,7 @@ private fun BarRow(
 	placeholder: Int,
 	focus: FocusRequester,
 	picking: Boolean,
+	inset: Boolean,
 	onIntent: (ConversationIntent) -> Unit,
 	onToggleEmoji: () -> Unit,
 	onFieldFocus: () -> Unit,
@@ -134,6 +137,7 @@ private fun BarRow(
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(palette.bar)
+			.then(if (inset) Modifier.navigationBarsPadding() else Modifier)
 			.drawBehind {
 				drawLine(
 					color = border,
@@ -345,6 +349,7 @@ private fun EmojiPanel(onEmoji: (String) -> Unit) {
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(palette.bar)
+			.navigationBarsPadding()
 			.drawBehind {
 				drawLine(
 					color = border,

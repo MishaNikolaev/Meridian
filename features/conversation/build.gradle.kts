@@ -26,6 +26,7 @@ dependencies {
 	implementation(projects.core.validation)
 	implementation(projects.shared.chat)
 	implementation(projects.shared.session)
+	implementation(projects.shared.voice)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

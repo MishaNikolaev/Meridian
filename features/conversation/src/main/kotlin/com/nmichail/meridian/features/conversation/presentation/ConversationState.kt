@@ -38,10 +38,13 @@ sealed interface ConversationState {
 		val replyText: String,
 		val rootId: String?,
 		val personId: String,
+		val barPhoto: String,
 		val files: List<DraftFile>,
 		val fileName: String,
 		val previews: List<ByteArray>,
 		val photo: String,
+		val voiceText: Map<String, String>,
+		val voiceReading: Set<String>,
 	) : ConversationState
 
 	data class Error(

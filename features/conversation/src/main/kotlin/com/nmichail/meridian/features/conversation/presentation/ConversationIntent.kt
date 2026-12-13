@@ -66,6 +66,10 @@ sealed interface ConversationIntent {
 		val fileType: String,
 	) : ConversationIntent
 
+	data class ReadVoice(
+		val fileId: String,
+	) : ConversationIntent
+
 	data class PlayFile(
 		val fileId: String,
 		val fileName: String,

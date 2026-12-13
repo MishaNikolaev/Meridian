@@ -1,8 +1,10 @@
 package com.nmichail.meridian.di
 
 import android.content.Context
+import coil3.ImageLoader
 import com.nmichail.meridian.MeridianApplication
 import com.nmichail.meridian.component.photopicker.di.PhotoLoaderModule
+import com.nmichail.meridian.component.photopicker.di.PhotoLocalModule
 import com.nmichail.meridian.core.navigation.di.NavigationModule
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.core.network.di.CoreApi
@@ -29,6 +31,7 @@ interface AppModule {
 	modules = [
 		AppModule::class,
 		PhotoLoaderModule::class,
+		PhotoLocalModule::class,
 		NavigationModule::class,
 		NetworkModule::class,
 		RoutersModule::class,
@@ -36,6 +39,8 @@ interface AppModule {
 	],
 )
 interface AppComponent : CoreApi {
+
+	fun imageLoader(): ImageLoader
 
 	fun globalRouter(): GlobalRouter
 

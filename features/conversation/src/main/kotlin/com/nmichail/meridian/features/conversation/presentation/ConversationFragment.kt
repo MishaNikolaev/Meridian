@@ -43,7 +43,7 @@ class ConversationFragment : FullScreenFragment() {
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
 		ComposeView(requireContext()).apply {
 			setContent {
-				Screen {
+				Screen(navigation = false) {
 					val arguments = requireArguments()
 
 					ConversationScreen(

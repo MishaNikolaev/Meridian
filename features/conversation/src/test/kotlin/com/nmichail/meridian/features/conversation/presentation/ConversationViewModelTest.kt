@@ -1,8 +1,11 @@
 package com.nmichail.meridian.features.conversation.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.DownloadPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
+import com.nmichail.meridian.shared.voice.domain.usecase.ReadVoiceLoudnessUseCase
+import com.nmichail.meridian.shared.voice.domain.usecase.ReadVoiceTranscriptUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
@@ -48,6 +51,7 @@ class ConversationViewModelTest {
 	private val loadMessagesUseCase: LoadMessagesUseCase = mock()
 	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase = mock()
 	private val readChatsUseCase: ReadChatsUseCase = mock()
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
 	private val sendMessageUseCase: SendMessageUseCase = mock()
 	private val markReadUseCase: MarkReadUseCase = mock()
 	private val readReactionsUseCase: ReadReactionsUseCase = mock {
@@ -85,6 +89,9 @@ class ConversationViewModelTest {
 		mock<GetUserIdUseCase>(),
 		mock<UploadPhotoUseCase>(),
 		mock<DownloadPhotoUseCase>(),
+		mock<ReadVoiceTranscriptUseCase>(),
+		mock<ReadVoiceLoudnessUseCase>(),
+		readChatPhotoUseCase,
 		mock<NoteFacesUseCase>(),
 	)
 	private val ownLine = ChatLine(
@@ -105,6 +112,8 @@ class ConversationViewModelTest {
 		fileType = "",
 		poll = null,
 		vote = null,
+		loudness = emptyList(),
+		authorPhoto = "",
 	)
 	private val emptyThread = ChatThread(
 		lines = emptyList(),
@@ -120,6 +129,7 @@ class ConversationViewModelTest {
 		username = "chief",
 		displayName = "Волков Сергей",
 		role = "",
+		photoId = "",
 	)
 	private val openAnna = ConversationIntent.LoadInitialData(
 		chatId = "1",
@@ -164,8 +174,10 @@ class ConversationViewModelTest {
 				discussionText = null,
 				discussionComment = null,
 				discussionSentAt = null,
+				photoId = "",
 			),
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(
 			ConversationIntent.LoadInitialData(
 				chatId = "1",
@@ -184,6 +196,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `delete EXPECT tombstone sent to everyone`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(ownLine))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(ConversationIntent.StartSelection(lineId = "m1"))
 
@@ -194,6 +207,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `pin EXPECT pinned message`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
 		viewModel.applyIntent(ConversationIntent.Pin(lineId = "hello"))
@@ -203,6 +217,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `pin again EXPECT unpinned message`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		viewModel.applyIntent(ConversationIntent.Pin(lineId = "hello"))
 
@@ -213,6 +228,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load bot EXPECT bot chat`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
 		assertEquals(true, (viewModel.state.value as ConversationState.Content).bot)
@@ -220,6 +236,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load bot EXPECT greeting author`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
 		assertEquals(
@@ -231,6 +248,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `load same chat EXPECT single load`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 
 		viewModel.applyIntent(openAnna)
@@ -240,6 +258,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `change draft EXPECT draft`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
@@ -250,6 +269,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `edit own line EXPECT edited mark`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(ownLine))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(ConversationIntent.BeginEdit(message = ownLine))
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "пока"))
@@ -261,6 +281,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `edit incoming line EXPECT no editing`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		val line = (viewModel.state.value as ConversationState.Content).lines.first()
 
@@ -271,6 +292,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `send bot message EXPECT sent text`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
 
@@ -283,6 +305,7 @@ class ConversationViewModelTest {
 	fun `send chat message EXPECT reloaded lines`() = runTest {
 		val lines = listOf(ownLine.copy(mine = false, text = "ответ"))
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = lines, readUpTo = "m1")
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
 
@@ -293,6 +316,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `reply EXPECT quoted author`() = runTest {
+		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
 		viewModel.applyIntent(
@@ -308,6 +332,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `send reply EXPECT quoted request`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(
 			ConversationIntent.StartReply(
@@ -338,6 +363,7 @@ class ConversationViewModelTest {
 			members = 3,
 			people = listOf(chief),
 		)
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
 
 		viewModel.applyIntent(ConversationIntent.OpenPerson)
@@ -360,6 +386,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `start discussion EXPECT comments`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 
 		viewModel.applyIntent(ConversationIntent.StartDiscussion(lineId = "m1"))
@@ -379,6 +406,7 @@ class ConversationViewModelTest {
 		whenever(readCachedMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(line))
 		whenever(loadMessagesUseCase.invoke("1")) doThrow IllegalStateException("down")
 
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 
 		assertEquals(listOf(line), (viewModel.state.value as ConversationState.Content).lines)
@@ -387,6 +415,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `at in draft EXPECT mention query`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
 
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "глянь @Ки"))
@@ -397,6 +426,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `matching name EXPECT mention`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
 
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "глянь @вол"))
@@ -407,6 +437,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `pick mention EXPECT username in draft`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "глянь @Ки"))
 
@@ -419,6 +450,7 @@ class ConversationViewModelTest {
 	fun `load EXPECT message marked read`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
 
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 
 		verify(markReadUseCase).invoke("m1")
@@ -427,6 +459,7 @@ class ConversationViewModelTest {
 	@Test
 	fun `same message EXPECT marked on each load`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
 
@@ -439,6 +472,7 @@ class ConversationViewModelTest {
 	fun `missing read marker EXPECT not marked`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 
 		verify(markReadUseCase, never()).invoke(any())
@@ -448,6 +482,7 @@ class ConversationViewModelTest {
 	fun `failed mark EXPECT marked again`() = runTest {
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
 		whenever(markReadUseCase.invoke("m1")) doThrow IllegalStateException("down")
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
 

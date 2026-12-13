@@ -1,8 +1,11 @@
 package com.nmichail.meridian.features.conversation.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.DownloadPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
+import com.nmichail.meridian.shared.voice.domain.usecase.ReadVoiceLoudnessUseCase
+import com.nmichail.meridian.shared.voice.domain.usecase.ReadVoiceTranscriptUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEvent
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
@@ -43,6 +46,7 @@ import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.time.Instant
 import javax.inject.Inject
 
+@Suppress("LargeClass")
 class ConversationViewModel @Inject constructor(
 	private val loadMessagesUseCase: LoadMessagesUseCase,
 	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase,
@@ -65,6 +69,9 @@ class ConversationViewModel @Inject constructor(
 	private val getUserIdUseCase: GetUserIdUseCase,
 	private val uploadPhotoUseCase: UploadPhotoUseCase,
 	private val downloadPhotoUseCase: DownloadPhotoUseCase,
+	private val readVoiceTranscriptUseCase: ReadVoiceTranscriptUseCase,
+	private val readVoiceLoudnessUseCase: ReadVoiceLoudnessUseCase,
+	private val readChatPhotoUseCase: ReadChatPhotoUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
 ) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
 
@@ -104,6 +111,7 @@ class ConversationViewModel @Inject constructor(
 			)
 			is ConversationIntent.ClearFile          -> handleClearFile()
 			is ConversationIntent.OpenFile           -> handleOpenFile(intent.fileId, intent.fileName, intent.fileType)
+			is ConversationIntent.ReadVoice          -> handleReadVoice(intent.fileId)
 			is ConversationIntent.PlayFile           -> handleDownloadFile(intent.fileId, intent.fileName, intent.fileType)
 			is ConversationIntent.Send               -> handleSendDraft()
 			is ConversationIntent.NavigateBack       -> handleNavigateBack()
@@ -127,18 +135,18 @@ class ConversationViewModel @Inject constructor(
 			return
 		}
 
-		val lines = emptyList<ChatLine>()
+		val bot = load.chatId.startsWith("bot:")
 
 		setState(
 			ConversationState.Content(
 				title = load.title,
-				lines = lines,
-				days = lines.days(),
+				lines = emptyList(),
+				days = emptyMap(),
 				members = 0,
 				people = emptyList(),
 				selfName = "",
 				chatId = load.chatId.removePrefix("bot:"),
-				bot = load.chatId.startsWith("bot:"),
+				bot = bot,
 				draft = "",
 				mentionQuery = null,
 				mentions = emptyList(),
@@ -158,16 +166,17 @@ class ConversationViewModel @Inject constructor(
 				replyText = "",
 				rootId = load.rootId,
 				personId = load.personId,
+				barPhoto = "",
 				files = emptyList(),
 				fileName = "",
 				previews = emptyList(),
 				photo = "",
+				voiceText = emptyMap(),
+				voiceReading = emptySet(),
 			),
 		)
 
-		val current = state.value as? ConversationState.Content ?: return
-
-		if (current.bot) {
+		if (bot) {
 			handleOpenBot()
 		} else {
 			handleOpenChat()
@@ -178,7 +187,9 @@ class ConversationViewModel @Inject constructor(
 		val current = state.value as? ConversationState.Content ?: return
 
 		// TODO: убрать, когда появятся боты
-		handlePublish(helloThread(current.title))
+		launchTry {
+			handlePublish(helloThread(current.title))
+		} catch ::handleRefreshFailure
 	}
 
 	private fun handleOpenChat() {
@@ -195,7 +206,9 @@ class ConversationViewModel @Inject constructor(
 				selfName = "",
 			)
 
-		handlePublish(thread)
+		launchTry {
+			handlePublish(thread)
+		} catch ::handleRefreshFailure
 		handleListen()
 		handleLoadMessages()
 	}
@@ -361,6 +374,40 @@ class ConversationViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleReadVoice(fileId: String) {
+		val currentState = state.value as? ConversationState.Content ?: return
+
+		if (fileId.isEmpty() || fileId in currentState.voiceReading) {
+			return
+		}
+
+		if (fileId in currentState.voiceText) {
+			setState(currentState.copy(voiceText = currentState.voiceText - fileId))
+			return
+		}
+
+		setState(currentState.copy(voiceReading = currentState.voiceReading + fileId))
+		launchTry {
+			val text = readVoiceTranscriptUseCase(fileId)
+			val content = state.value as? ConversationState.Content ?: return@launchTry
+
+			setState(
+				content.copy(
+					voiceText = content.voiceText + (fileId to text),
+					voiceReading = content.voiceReading - fileId,
+				),
+			)
+		} catch { error ->
+			val content = state.value as? ConversationState.Content
+
+			if (content != null) {
+				setState(content.copy(voiceReading = content.voiceReading - fileId))
+			}
+
+			handleRefreshFailure(error)
+		}
+	}
+
 	private fun handleDownloadFile(fileId: String, fileName: String, fileType: String) = launchTry {
 		setEvent(ConversationEvent.OpenedFile(fileName, fileType, downloadPhotoUseCase(fileId), fileId))
 	} catch ::handleRefreshFailure
@@ -403,8 +450,8 @@ class ConversationViewModel @Inject constructor(
 			setState(sent.copy(sending = false, files = emptyList()))
 			handleLoadMessages()
 		} catch { error ->
-			(state.value as? ConversationState.Content)?.let { shown ->
-				setState(shown.copy(fileName = shown.files.attachedName(), previews = shown.files.previews()))
+			(state.value as? ConversationState.Content)?.let { currentState ->
+				setState(currentState.copy(fileName = currentState.files.attachedName(), previews = currentState.files.previews()))
 			}
 			handleSendFailure(error)
 		}
@@ -435,7 +482,7 @@ class ConversationViewModel @Inject constructor(
 		files.forEachIndexed { index, file ->
 			val photoId = uploadPhotoUseCase(file.bytes, file.type)
 			val caption = if (index == 0) text.ifEmpty { file.name } else file.name
-			val stored = if (file.document) file.type.markedFile(file.bytes.size) else file.type
+			val fileType = if (file.document) file.type.markedFile(file.bytes.size) else file.type
 
 			sendMessageUseCase(
 				chatId,
@@ -445,7 +492,7 @@ class ConversationViewModel @Inject constructor(
 				threadRoot,
 				photoId,
 				file.name,
-				stored,
+				fileType,
 				listOf(photoId),
 			)
 		}
@@ -696,24 +743,26 @@ class ConversationViewModel @Inject constructor(
 
 		val recommended = (result as? NonBlockingErrorProcessResult.NotHandled)?.recommended ?: return
 
-		setEvent(recommended.toEvent())
+		setEvent(
+			when (recommended) {
+				DefaultErrorEvent.NoConnection -> ConversationEvent.NoConnection
+				DefaultErrorEvent.Default -> ConversationEvent.Error
+			},
+		)
 	}
 
-	private fun DefaultErrorEvent.toEvent(): ConversationEvent =
-		when (this) {
-			DefaultErrorEvent.NoConnection -> ConversationEvent.NoConnection
-			DefaultErrorEvent.Default      -> ConversationEvent.Error
-		}
-
-	private fun handlePublish(thread: ChatThread) {
+	private suspend fun handlePublish(thread: ChatThread) {
 		val current = state.value as? ConversationState.Content ?: return
 		val memory = readReactionsUseCase()
 		val reactions = reactionEmojis(thread.reactions) + reactionEmojis(memory.chosen)
-		val lines = thread.lines.keepingEdits(current.lines)
+		val lines = thread.lines.keepingEdits(current.lines).map { line -> handleLoadVoiceLoudness(line) }
 		val selfName = thread.selfName.ifBlank { current.selfName }
+		val personPhoto = thread.people.firstOrNull { person -> person.userId == current.personId }?.photoId.orEmpty()
+		val barPhoto = personPhoto.ifEmpty { readChatPhotoUseCase(current.chatId) }
 
 		setState(
 			current.copy(
+				barPhoto = barPhoto,
 				lines = lines,
 				days = lines.days(),
 				members = thread.members,
@@ -727,6 +776,20 @@ class ConversationViewModel @Inject constructor(
 		handleDraft(current.draft)
 
 		launchTry { noteFacesUseCase(thread.faceIds()) } catch ::handleRefreshFailure
+	}
+
+	private suspend fun handleLoadVoiceLoudness(line: ChatLine): ChatLine {
+		if (line.deleted || line.loudness.isNotEmpty()) {
+			return line
+		}
+
+		val fileId = line.fileId
+		if (fileId.isEmpty() || !line.fileName.startsWith("voice")) {
+			return line
+		}
+		val loudness = readVoiceLoudnessUseCase(fileId) { downloadPhotoUseCase(fileId) }
+
+		return line.copy(loudness = loudness)
 	}
 
 	private fun handleDraft(value: String) {

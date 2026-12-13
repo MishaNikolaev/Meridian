@@ -2,9 +2,7 @@ package com.nmichail.meridian
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
-import coil3.ImageLoader
-import com.nmichail.meridian.component.photopicker.PhotoLocalDataSource
-import com.nmichail.meridian.component.photopicker.bindPhotoLoader
+import coil3.SingletonImageLoader
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.loadTheme
 import com.nmichail.meridian.core.network.config.NetworkConfig
@@ -23,14 +21,12 @@ class MeridianApplication : Application() {
 	@Inject
 	lateinit var featureComponents: FeatureComponents
 
-	@Inject
-	lateinit var imageLoader: ImageLoader
-
 	override fun onCreate() {
 		super.onCreate()
 
 		component = DaggerAppComponent.factory().create(this)
 		component.inject(this)
+		SingletonImageLoader.setSafe { component.imageLoader() }
 		loadTheme(this)
 		AppCompatDelegate.setDefaultNightMode(
 			when (SelectedTheme.getAppTheme()) {
@@ -39,8 +35,6 @@ class MeridianApplication : Application() {
 				null -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
 			},
 		)
-		PhotoLocalDataSource.load(this)
-		bindPhotoLoader(imageLoader)
 		featureComponents.install(component)
 		openSignedInSession()
 		check(networkConfig.baseUrl.isNotBlank())
