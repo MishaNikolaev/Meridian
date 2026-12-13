@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<style name="ThemeOverlay.Meridian.EmojiPicker.Light" parent="">
+		<item name="android:colorAccent">#555555</item>
+		<item name="android:colorControlNormal">#747474</item>
+		<item name="android:colorButtonNormal">#747474</item>
+		<item name="android:colorControlHighlight">#1F555555</item>
+	</style>
+	<style name="ThemeOverlay.Meridian.EmojiPicker.Dark" parent="">
+		<item name="android:colorAccent">#D5D5D5</item>
+		<item name="android:colorControlNormal">#A5A5A5</item>
+		<item name="android:colorButtonNormal">#A5A5A5</item>
+		<item name="android:colorControlHighlight">#33D5D5D5</item>
+	</style>
+</resources>
