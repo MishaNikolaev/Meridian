@@ -135,6 +135,7 @@ internal fun MessageBar(
 		BarRow(
 			draft = draft,
 			fileName = fileName,
+			previews = previews,
 			placeholder = placeholder,
 			focus = focus,
 			picking = picking,
@@ -182,6 +183,7 @@ internal fun MessageBar(
 private fun BarRow(
 	draft: String,
 	fileName: String,
+	previews: List<ByteArray>,
 	placeholder: Int,
 	focus: FocusRequester,
 	picking: Boolean,
@@ -228,7 +230,7 @@ private fun BarRow(
 			)
 		}
 		VoiceButton(
-			voice = draft.isEmpty() && fileName.isEmpty(),
+			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty(),
 			recording = recording,
 			onRecording = { recording = it },
 			onLevel = { level = it },
