@@ -41,8 +41,8 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.ConversationState
-import com.nmichail.meridian.features.conversation.presentation.compose.message.SpokenText
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageReactions
+import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageWords
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
@@ -54,6 +54,8 @@ import com.nmichail.meridian.features.conversation.presentation.compose.message.
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageDay
 import com.nmichail.meridian.features.conversation.presentation.compose.message.pressMessage
+import com.nmichail.meridian.features.conversation.presentation.file.photoOnly
+import com.nmichail.meridian.features.conversation.presentation.file.photoWithText
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import kotlinx.coroutines.launch
@@ -77,6 +79,7 @@ internal fun ColumnScope.DiscussionColumn(
 			title = state.title,
 			pinned = pinnedText(pinned),
 			personId = state.personId,
+			photoId = state.barPhoto,
 			onIntent = onIntent,
 		)
 	} else {
@@ -110,11 +113,13 @@ internal fun ColumnScope.DiscussionColumn(
 	)
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun DiscussionBar(
 	title: String,
 	pinned: String?,
 	personId: String,
+	photoId: String,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
 	val border = palette.borderDefault
@@ -151,6 +156,14 @@ private fun DiscussionBar(
 				modifier = Modifier.size(16.dp),
 			)
 		}
+
+		PhotoFace(
+			name = title,
+			photoId = photoId,
+			size = 40.dp,
+			corner = 14.dp,
+			style = MeridianType.captionDefault,
+		)
 
 		Column(
 			modifier = Modifier
@@ -327,33 +340,48 @@ private fun DiscussionPost(
 
 @Composable
 private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
-	val spoken = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
+	val text = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
 	val poll = if (line.deleted) null else line.poll
 	val tally = LocalTallies.current[line.id]
+	val photo = line.photoOnly() || line.photoWithText()
+	val withText = text.isNotEmpty() && text != line.fileName
 
-	if (poll == null) {
-		SpokenText(
-			text = spoken,
-			color = palette.textPrimary,
-			mine = false,
-			onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
+	if (poll != null) {
+		PollCard(
+			question = poll.question,
+			description = poll.description,
+			options = poll.options,
+			counts = tally?.counts.orEmpty(),
+			picked = tally?.mine ?: -1,
+			correct = poll.correct,
+			solution = poll.solution,
+			voters = tally?.voters.orEmpty(),
+			anonymous = poll.anonymous,
+			onPick = { index ->
+				onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
+			},
 		)
 		return
 	}
 
-	PollCard(
-		question = poll.question,
-		description = poll.description,
-		options = poll.options,
-		counts = tally?.counts.orEmpty(),
-		picked = tally?.mine ?: -1,
-		correct = poll.correct,
-		solution = poll.solution,
-		voters = tally?.voters.orEmpty(),
-		anonymous = poll.anonymous,
-		onPick = { index ->
-			onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
+	MessageWords(
+		line = line,
+		text = text,
+		photo = photo,
+		withText = withText,
+		color = palette.textPrimary,
+		reserve = 0.dp,
+		mine = false,
+		onOpen = {
+			onIntent(
+				ConversationIntent.OpenFile(
+					fileId = line.fileId,
+					fileName = line.fileName,
+					fileType = line.fileType,
+				),
+			)
 		},
+		onIntent = onIntent,
 	)
 }
 
