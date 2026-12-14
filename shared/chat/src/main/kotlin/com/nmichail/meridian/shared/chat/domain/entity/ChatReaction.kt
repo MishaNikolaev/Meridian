@@ -6,4 +6,5 @@ data class ChatReaction(
 	val reaction: String,
 	val sentAt: String?,
 	val mine: Boolean,
+	val photoId: String,
 )

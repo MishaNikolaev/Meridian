@@ -165,11 +165,12 @@ internal fun ChatLine.markDeleted(): ChatLine = copy(
 	replyText = null,
 )
 
-internal fun ReactionDto.toEntity(name: String, mine: Boolean): ChatReaction =
+internal fun ReactionDto.toEntity(name: String, mine: Boolean, photoId: String): ChatReaction =
 	ChatReaction(
 		userId = userId,
 		name = name,
 		reaction = reaction,
 		sentAt = createdAt,
 		mine = mine,
+		photoId = photoId,
 	)

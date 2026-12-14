@@ -46,6 +46,7 @@ internal fun MessageComments(
 	mine: Boolean,
 	lineId: String,
 	onIntent: (ConversationIntent) -> Unit,
+	photo: Boolean = false,
 ) {
 	val label = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary
 
@@ -60,10 +61,8 @@ internal fun MessageComments(
 			modifier = Modifier
 				.fillMaxWidth()
 				.drawBehind {
-					val extra = 12.dp.toPx()
-
+					val extra = if (photo) 0f else 12.dp.toPx()
 					val stroke = 1.dp.toPx()
-
 					drawLine(
 						line,
 						Offset(-extra, stroke / 2),
@@ -82,7 +81,7 @@ internal fun MessageComments(
 					.clickable {
 						onIntent(ConversationIntent.StartDiscussion(lineId = lineId))
 					}
-					.padding(top = 8.dp, bottom = 2.dp),
+					.padding(top = 8.dp, bottom = if (photo) 0.dp else 2.dp),
 			)
 		}
 	}

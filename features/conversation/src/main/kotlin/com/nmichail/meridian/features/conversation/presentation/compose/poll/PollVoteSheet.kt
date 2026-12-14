@@ -98,7 +98,7 @@ private fun PollVotePerson(voter: PollVoter, option: String) {
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		PollVoteFace(name = voter.name, userId = voter.userId)
+		PollVoteFace(name = voter.name, photoId = voter.photoId)
 
 		Column(
 			modifier = Modifier.weight(1f),
@@ -126,7 +126,7 @@ private fun PollVotePerson(voter: PollVoter, option: String) {
 }
 
 @Composable
-private fun PollVoteFace(name: String, userId: String) {
+private fun PollVoteFace(name: String, photoId: String) {
 	if (name.isBlank()) {
 		Box(
 			modifier = Modifier
@@ -148,7 +148,7 @@ private fun PollVoteFace(name: String, userId: String) {
 
 	PhotoFace(
 		name = name,
-		photoId = "",
+		photoId = photoId,
 		size = 40.dp,
 		style = MeridianType.bodySmall,
 	)
