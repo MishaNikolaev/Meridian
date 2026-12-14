@@ -419,10 +419,16 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handleSendDraft() {
 		val currentState = state.value as? ConversationState.Content ?: return
+		val files = currentState.files
+		val draft = currentState.draft.trim()
+		val text = when {
+			draft.isNotEmpty() -> draft
+			files.any { file -> file.document || !file.type.startsWith("image/") } -> files.spokenName()
+			files.isNotEmpty() -> ""
+			else -> ""
+		}
 
-		val text = currentState.draft.trim().ifEmpty { currentState.files.spokenName() }
-
-		if (text.isEmpty() || currentState.sending) {
+		if ((text.isEmpty() && files.isEmpty()) || currentState.sending) {
 			return
 		}
 
@@ -486,7 +492,13 @@ class ConversationViewModel @Inject constructor(
 
 		files.forEachIndexed { index, file ->
 			val photoId = uploadPhotoUseCase(file.bytes, file.type)
-			val caption = if (index == 0) text.ifEmpty { file.name } else file.name
+			val image = file.type.startsWith("image/") && !file.document
+			val caption = when {
+				index != 0 -> if (image) "" else file.name
+				text.isNotEmpty() -> text
+				image -> ""
+				else -> file.name
+			}
 			val sentAsFile = file.document || file.type.startsWith("video/")
 			val fileType = if (sentAsFile) file.type.markedFile(file.bytes.size) else file.type
 
@@ -781,7 +793,58 @@ class ConversationViewModel @Inject constructor(
 		)
 		handleDraft(current.draft)
 
-		launchTry { noteFacesUseCase(thread.faceIds()) } catch ::handleRefreshFailure
+		launchTry {
+			applyFaces(noteFacesUseCase(thread.faceIds()))
+		} catch ::handleRefreshFailure
+	}
+
+	private fun applyFaces(faces: Map<String, String>) {
+		if (faces.isEmpty()) {
+			return
+		}
+
+		val current = state.value as? ConversationState.Content ?: return
+		val lines = current.lines.map { line ->
+			val photo = faces[line.authorId].orEmpty()
+			if (photo.isEmpty() || photo == line.authorPhoto) {
+				line
+			} else {
+				line.copy(authorPhoto = photo)
+			}
+		}
+		val reactionViewers = current.reactionViewers.mapValues { (_, viewers) ->
+			viewers.map { viewer ->
+				val photo = faces[viewer.userId].orEmpty()
+				if (photo.isEmpty() || photo == viewer.photoId) {
+					viewer
+				} else {
+					viewer.copy(photoId = photo)
+				}
+			}
+		}
+		val people = current.people.map { person ->
+			val photo = faces[person.userId].orEmpty()
+			if (photo.isEmpty() || photo == person.photoId) {
+				person
+			} else {
+				person.copy(photoId = photo)
+			}
+		}
+		val personPhoto = people
+			.firstOrNull { person -> person.userId == current.personId }
+			?.photoId
+			.orEmpty()
+			.ifEmpty { faces[current.personId].orEmpty() }
+
+		setState(
+			current.copy(
+				barPhoto = personPhoto.ifEmpty { current.barPhoto },
+				lines = lines,
+				days = lines.days(),
+				people = people,
+				reactionViewers = reactionViewers,
+			),
+		)
 	}
 
 	private suspend fun handleLoadVoiceLoudness(line: ChatLine): ChatLine {

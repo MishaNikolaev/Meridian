@@ -105,7 +105,7 @@ private fun ReactionPerson(viewer: ChatReaction) {
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		ReactionMark(name = name, userId = viewer.userId)
+		ReactionMark(name = name, photoId = viewer.photoId)
 
 		Column(
 			modifier = Modifier.weight(1f),
@@ -142,7 +142,7 @@ private fun ReactionPerson(viewer: ChatReaction) {
 }
 
 @Composable
-private fun ReactionMark(name: String, userId: String) {
+private fun ReactionMark(name: String, photoId: String) {
 	if (name.isBlank()) {
 		Box(
 			modifier = Modifier
@@ -164,7 +164,7 @@ private fun ReactionMark(name: String, userId: String) {
 
 	PhotoFace(
 		name = name,
-		photoId = "",
+		photoId = photoId,
 		size = 40.dp,
 		style = MeridianType.bodySmall,
 	)

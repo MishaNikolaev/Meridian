@@ -57,7 +57,12 @@ internal fun List<ChatLine>.tallies(): Map<String, PollVotes> {
 			voters = latest.map { vote ->
 				val line = vote.second
 				val who = line.author?.takeIf { name -> name.isNotBlank() } ?: if (line.mine) "Вы" else ""
-				PollVoter(option = vote.first, name = who, userId = line.authorId)
+				PollVoter(
+					option = vote.first,
+					name = who,
+					userId = line.authorId,
+					photoId = line.authorPhoto,
+				)
 			},
 		)
 	}

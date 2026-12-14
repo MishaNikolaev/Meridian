@@ -314,6 +314,7 @@ class ChatRepositoryImpl @Inject constructor(
 				reaction.toEntity(
 					name = names[reaction.userId].orEmpty(),
 					mine = reaction.userId == self,
+					photoId = photoLocalDataSource.readPersonPhoto(reaction.userId),
 				)
 			}
 		}.filterValues { reactions -> reactions.isNotEmpty() }
