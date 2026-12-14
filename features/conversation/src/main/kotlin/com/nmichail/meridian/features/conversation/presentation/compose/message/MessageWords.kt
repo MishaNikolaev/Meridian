@@ -2,8 +2,8 @@ package com.nmichail.meridian.features.conversation.presentation.compose.message
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -11,29 +11,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
-import com.nmichail.meridian.shared.voice.presentation.compose.VoiceNote
-import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
+import com.nmichail.meridian.shared.chat.presentation.mediaType
+import com.nmichail.meridian.shared.voice.presentation.compose.VoiceNote
 
 @Composable
 internal fun MessageWords(
 	line: ChatLine,
-	spoken: String,
+	text: String,
 	photo: Boolean,
 	withText: Boolean,
 	color: Color,
 	reserve: Dp,
 	mine: Boolean,
-	continued: Boolean,
 	onOpen: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
+	photoFooter: (@Composable () -> Unit)? = null,
 ) {
 	val poll = if (line.deleted) null else line.poll
 	val tally = LocalTallies.current[line.id]
@@ -59,7 +58,17 @@ internal fun MessageWords(
 				},
 			)
 		} else if (photo) {
-			MessagePicture(fileId = line.fileId, onOpen = onOpen)
+			PhotoBlock(
+				fileId = line.fileId,
+				text = text,
+				caption = caption,
+				color = color,
+				mine = mine,
+				reserve = reserve,
+				onOpen = onOpen,
+				onIntent = onIntent,
+				footer = photoFooter,
+			)
 		} else if (voice) {
 			VoiceNote(
 				name = line.fileName,
@@ -72,58 +81,74 @@ internal fun MessageWords(
 			FileCard(line = line, title = bubbleMark(mine), onOpen = onOpen)
 		}
 
-		if (poll == null && withText) {
-			Spoken(
-				spoken = spoken,
+		if (poll == null && withText && !photo) {
+			SpokenText(
+				text = text,
 				color = color,
-				caption = caption,
 				mine = mine,
-				continued = continued,
-				reserve = reserve,
-				onIntent = onIntent,
+				onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
 			)
 		}
 	}
 }
 
 @Composable
-private fun Spoken(
-	spoken: String,
-	color: Color,
+private fun PhotoBlock(
+	fileId: String,
+	text: String,
 	caption: Boolean,
+	color: Color,
 	mine: Boolean,
-	continued: Boolean,
 	reserve: Dp,
+	onOpen: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
+	footer: (@Composable () -> Unit)?,
 ) {
-	val bubble = when {
-		!caption -> Modifier
-		mine -> outgoingBubble()
-		else -> incomingBubble(continued)
-	}
-
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.then(if (caption) Modifier.captionLift() else Modifier)
-			.then(bubble)
-			.padding(end = if (caption) reserve else 0.dp),
-	) {
-		SpokenText(
-			text = spoken,
-			color = color,
-			mine = mine,
-			onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
+	val card = caption || footer != null
+	val frame = Modifier
+		.clip(RoundedCornerShape(14.dp))
+		.then(
+			when {
+				!card -> Modifier
+				mine -> Modifier.background(
+					brush = Brush.linearGradient(
+						colors = listOf(palette.chatOutgoingStart, palette.chatOutgoingEnd),
+						start = Offset(x = 0f, y = Float.POSITIVE_INFINITY),
+						end = Offset(x = Float.POSITIVE_INFINITY, y = 0f),
+					),
+				)
+				else -> Modifier.background(palette.chatIncoming)
+			},
 		)
-	}
-}
 
-private fun Modifier.captionLift(): Modifier = layout { measurable, constraints ->
-	val placeable = measurable.measure(constraints)
-	val overlap = 14.dp.roundToPx()
-	val height = (placeable.height - overlap).coerceAtLeast(0)
-	layout(width = placeable.width, height = height) {
-		placeable.place(x = 0, y = -overlap)
+	Column(modifier = frame) {
+		MessagePicture(
+			fileId = fileId,
+			onOpen = onOpen,
+			modifier = if (card) Modifier else Modifier.clip(RoundedCornerShape(14.dp)),
+		)
+
+		if (caption) {
+			Column(
+				modifier = Modifier
+					.fillMaxWidth()
+					.padding(
+						start = 12.dp,
+						end = (12.dp + reserve).coerceAtLeast(12.dp),
+						top = 8.dp,
+						bottom = if (footer == null) 8.dp else 4.dp,
+					),
+			) {
+				SpokenText(
+					text = text,
+					color = color,
+					mine = mine,
+					onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
+				)
+			}
+		}
+
+		footer?.invoke()
 	}
 }
 

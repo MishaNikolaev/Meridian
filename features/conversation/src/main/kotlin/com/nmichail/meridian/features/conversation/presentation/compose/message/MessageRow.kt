@@ -155,6 +155,7 @@ private fun ServiceNote(text: String) {
 	}
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun Incoming(
 	line: ChatLine,
@@ -196,7 +197,13 @@ private fun Incoming(
 			deletion = deletion,
 			modifier = Modifier
 				.widthIn(max = if (photoOnly || photoWithText) 280.dp else 272.dp)
-				.then(if (photoWithText) Modifier.width(280.dp) else Modifier.width(IntrinsicSize.Max))
+				.then(
+					if (photoOnly || photoWithText) {
+						Modifier.width(280.dp)
+					} else {
+						Modifier.width(IntrinsicSize.Max)
+					},
+				)
 				.then(if (photoOnly || photoWithText) Modifier else incomingBubble(continued)),
 		) {
 		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -214,27 +221,33 @@ private fun Incoming(
 				meta = palette.textSecondary,
 				checked = false,
 				mine = false,
-				continued = continued,
 				clock = line.clockOnText(viewers, reactions, comments),
-				onIntent = onIntent,
-			)
-
-			ReactionsAndComments(
-				line = line,
 				viewers = viewers,
 				reactions = reactions,
 				comments = comments,
-				mine = false,
-				meta = palette.textSecondary,
-				checked = false,
 				onReactions = onReactions,
 				onIntent = onIntent,
 			)
+
+			if (!photoOnly && !photoWithText) {
+				ReactionsAndComments(
+					line = line,
+					viewers = viewers,
+					reactions = reactions,
+					comments = comments,
+					mine = false,
+					meta = palette.textSecondary,
+					checked = false,
+					onReactions = onReactions,
+					onIntent = onIntent,
+				)
+			}
 		}
 		}
 	}
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun Outgoing(
 	line: ChatLine,
@@ -275,7 +288,13 @@ private fun Outgoing(
 			deletion = deletion,
 			modifier = Modifier
 				.widthIn(max = if (photoOnly || photoWithText) 280.dp else 272.dp)
-				.then(if (photoWithText) Modifier.width(280.dp) else Modifier.width(IntrinsicSize.Max))
+				.then(
+					if (photoOnly || photoWithText) {
+						Modifier.width(280.dp)
+					} else {
+						Modifier.width(IntrinsicSize.Max)
+					},
+				)
 				.then(if (photoOnly || photoWithText) Modifier else outgoingBubble()),
 		) {
 		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -287,27 +306,33 @@ private fun Outgoing(
 				meta = palette.chatOutgoingText,
 				checked = true,
 				mine = true,
-				continued = false,
 				clock = line.clockOnText(viewers, reactions, comments),
-				onIntent = onIntent,
-			)
-
-			ReactionsAndComments(
-				line = line,
 				viewers = viewers,
 				reactions = reactions,
 				comments = comments,
-				mine = true,
-				meta = palette.chatOutgoingText,
-				checked = true,
 				onReactions = onReactions,
 				onIntent = onIntent,
 			)
+
+			if (!photoOnly && !photoWithText) {
+				ReactionsAndComments(
+					line = line,
+					viewers = viewers,
+					reactions = reactions,
+					comments = comments,
+					mine = true,
+					meta = palette.chatOutgoingText,
+					checked = true,
+					onReactions = onReactions,
+					onIntent = onIntent,
+				)
+			}
 		}
 		}
 	}
 }
 
+@Suppress("CyclomaticComplexMethod")
 @Composable
 private fun ReactionsAndComments(
 	line: ChatLine,
@@ -319,6 +344,7 @@ private fun ReactionsAndComments(
 	checked: Boolean,
 	onReactions: (() -> Unit)?,
 	onIntent: (ConversationIntent) -> Unit,
+	photo: Boolean = false,
 ) {
 	if (comments > 0) {
 		MessageComments(
@@ -326,12 +352,20 @@ private fun ReactionsAndComments(
 			mine = mine,
 			lineId = line.id,
 			onIntent = onIntent,
+			photo = photo,
 		)
 	}
 
 	if (!line.deleted && (viewers.isNotEmpty() || reactions.isNotEmpty())) {
 		Row(
-			modifier = Modifier.fillMaxWidth(),
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(
+					start = if (photo) 12.dp else 0.dp,
+					end = if (photo) 12.dp else 0.dp,
+					top = if (comments > 0 || photo) 8.dp else 0.dp,
+					bottom = if (photo) 8.dp else 0.dp,
+				),
 			verticalAlignment = Alignment.CenterVertically,
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 		) {
@@ -351,16 +385,17 @@ private fun ReactionsAndComments(
 				edited = line.edited && !line.deleted,
 			)
 		}
+		return
 	}
 
-	val onReactions = viewers.isNotEmpty() || reactions.isNotEmpty()
-
-	if (comments == 0 || onReactions || line.deleted) {
+	if (comments == 0 || line.deleted) {
 		return
 	}
 
 	Row(
-		modifier = Modifier.fillMaxWidth(),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = if (photo) 12.dp else 0.dp, vertical = if (photo) 8.dp else 0.dp),
 		horizontalArrangement = Arrangement.End,
 	) {
 		Meta(
@@ -379,14 +414,18 @@ private fun MessageText(
 	meta: Color,
 	checked: Boolean,
 	mine: Boolean,
-	continued: Boolean,
 	clock: Boolean,
+	viewers: List<ChatReaction>,
+	reactions: Set<String>,
+	comments: Int,
+	onReactions: (() -> Unit)?,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
 	val reserve = textReserve(clock = clock, edited = line.edited && !line.deleted)
-	val spoken = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
+	val text = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
 	val photo = line.photoOnly() || line.photoWithText()
-	val withText = spoken.isNotEmpty() && spoken != line.fileName
+	val withText = text.isNotEmpty() && text != line.fileName
+	val photoExtras = comments > 0 || viewers.isNotEmpty() || reactions.isNotEmpty()
 	val openFile = {
 		onIntent(
 			ConversationIntent.OpenFile(
@@ -400,15 +439,32 @@ private fun MessageText(
 	Box(modifier = Modifier.fillMaxWidth()) {
 		MessageWords(
 			line = line,
-			spoken = spoken,
+			text = text,
 			photo = photo,
 			withText = withText,
 			color = color,
 			reserve = reserve,
 			mine = mine,
-			continued = continued,
 			onOpen = openFile,
 			onIntent = onIntent,
+			photoFooter = if (photo && photoExtras) {
+				{
+					ReactionsAndComments(
+						line = line,
+						viewers = viewers,
+						reactions = reactions,
+						comments = comments,
+						mine = mine,
+						meta = meta,
+						checked = checked,
+						onReactions = onReactions,
+						onIntent = onIntent,
+						photo = true,
+					)
+				}
+			} else {
+				null
+			},
 		)
 
 		if (clock) {
