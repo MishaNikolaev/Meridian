@@ -12,8 +12,10 @@ import com.nmichail.meridian.shared.chat.data.datasource.MessageDataSourceImpl
 import com.nmichail.meridian.shared.chat.data.datasource.ReactionDataSource
 import com.nmichail.meridian.shared.chat.data.datasource.ReactionDataSourceImpl
 import com.nmichail.meridian.shared.chat.data.repository.ChatRepositoryImpl
+import com.nmichail.meridian.shared.chat.data.repository.ForwardDraftRepositoryImpl
 import com.nmichail.meridian.shared.chat.data.repository.ReactionRepositoryImpl
 import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
+import com.nmichail.meridian.shared.chat.domain.repository.ForwardDraftRepository
 import com.nmichail.meridian.shared.chat.domain.repository.ReactionRepository
 import dagger.Binds
 import dagger.Module
@@ -50,4 +52,8 @@ abstract class ChatModule {
 	@Binds
 	@ChatSessionScope
 	abstract fun bindReactionRepository(impl: ReactionRepositoryImpl): ReactionRepository
+
+	@Binds
+	@ChatSessionScope
+	abstract fun bindForwardDraftRepository(impl: ForwardDraftRepositoryImpl): ForwardDraftRepository
 }
