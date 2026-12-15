@@ -1,11 +1,15 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.message
 
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +20,11 @@ import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,6 +32,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -116,6 +126,7 @@ internal fun MessageReactions(
 	CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
 		ReactionRow(
 			groups = groups,
+			viewers = viewers,
 			color = color,
 			fill = fill,
 			mine = mine,
@@ -124,24 +135,29 @@ internal fun MessageReactions(
 	}
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReactionRow(
 	groups: List<Pair<String, Int>>,
+	viewers: List<ChatReaction>,
 	color: Color,
 	fill: Color,
 	mine: Boolean,
 	onReactions: (() -> Unit)?,
 ) {
-	Row(
+	FlowRow(
 		modifier = Modifier.fillMaxWidth(),
-		horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.Start),
-		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
+		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		groups.forEach { (reaction, count) ->
+			val picked = viewers.any { viewer ->
+				viewer.mine && reactionEmoji(viewer.reaction) == reaction
+			}
 			ReactionChip(
 				reaction = reaction,
 				count = count,
-				mine = mine,
+				picked = picked,
 				color = color,
 				fill = fill,
 			)
@@ -178,14 +194,33 @@ private fun ReactionRow(
 private fun ReactionChip(
 	reaction: String,
 	count: Int,
-	mine: Boolean,
+	picked: Boolean,
 	color: Color,
 	fill: Color,
 ) {
 	val emoji = MeridianType.chatEmoji
+	var scale by remember { mutableFloatStateOf(1f) }
+
+	LaunchedEffect(picked) {
+		if (picked) {
+			animate(
+				initialValue = 0f,
+				targetValue = 1f,
+				animationSpec = spring(),
+			) { value, _ ->
+				scale = value
+			}
+		} else {
+			scale = 1f
+		}
+	}
 
 	Row(
 		modifier = Modifier
+			.graphicsLayer {
+				scaleX = scale
+				scaleY = scale
+			}
 			.height(26.dp)
 			.clip(CircleShape)
 			.background(fill)

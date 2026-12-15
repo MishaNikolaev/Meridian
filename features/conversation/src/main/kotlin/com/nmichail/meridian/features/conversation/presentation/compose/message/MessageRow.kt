@@ -378,7 +378,7 @@ private fun ReactionsAndComments(
 					top = if (comments > 0 || photo) 8.dp else 0.dp,
 					bottom = if (photo) 8.dp else 0.dp,
 				),
-			verticalAlignment = Alignment.CenterVertically,
+			verticalAlignment = Alignment.Top,
 			horizontalArrangement = Arrangement.spacedBy(8.dp),
 		) {
 			Box(modifier = Modifier.weight(1f)) {
