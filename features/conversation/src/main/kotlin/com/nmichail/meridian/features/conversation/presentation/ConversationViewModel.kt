@@ -696,6 +696,22 @@ class ConversationViewModel @Inject constructor(
 		} else {
 			chosen - emoji
 		}
+		val selfUserId = getUserIdUseCase().orEmpty()
+		val selfPhotoId = currentState.people
+			.firstOrNull { person -> person.userId == selfUserId }
+			?.photoId
+			.orEmpty()
+			.ifEmpty {
+				currentState.lines.firstOrNull { line -> line.mine && line.authorPhoto.isNotEmpty() }
+					?.authorPhoto
+					.orEmpty()
+			}
+			.ifEmpty {
+				currentState.reactionViewers.values.flatten()
+					.firstOrNull { viewer -> viewer.mine && viewer.photoId.isNotEmpty() }
+					?.photoId
+					.orEmpty()
+			}
 
 		setState(
 			currentState.copy(
@@ -705,6 +721,8 @@ class ConversationViewModel @Inject constructor(
 						emoji = emoji,
 						sentAt = Instant.now().toString(),
 						selfName = currentState.selfName,
+						selfUserId = selfUserId,
+						selfPhotoId = selfPhotoId,
 					)
 					),
 				usedReactions = currentState.usedReactions.usedReaction(emoji = emoji, active = active),

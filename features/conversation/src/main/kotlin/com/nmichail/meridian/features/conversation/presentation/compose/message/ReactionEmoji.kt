@@ -23,6 +23,8 @@ internal fun List<ChatReaction>.mineReaction(
 	emoji: String,
 	sentAt: String,
 	selfName: String,
+	selfUserId: String,
+	selfPhotoId: String,
 ): List<ChatReaction> {
 	val others = filter { viewer -> !viewer.mine }
 
@@ -32,8 +34,10 @@ internal fun List<ChatReaction>.mineReaction(
 		mine.filter { viewer -> reactionEmoji(viewer.reaction) != emoji }
 	} else {
 		val viewerName = mine.firstOrNull { viewer -> viewer.name.isNotBlank() }?.name.orEmpty()
-		val userId = mine.firstOrNull { viewer -> viewer.userId.isNotEmpty() }?.userId.orEmpty()
-		val photoId = mine.firstOrNull { viewer -> viewer.photoId.isNotEmpty() }?.photoId.orEmpty()
+		val userId = mine.firstOrNull { viewer -> viewer.userId.isNotEmpty() }?.userId
+			?: selfUserId
+		val photoId = mine.firstOrNull { viewer -> viewer.photoId.isNotEmpty() }?.photoId
+			?: selfPhotoId
 
 		mine + ChatReaction(
 			userId = userId,

@@ -21,10 +21,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +37,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
@@ -322,10 +327,30 @@ private fun ReactionChoice(
 	selected: Boolean,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
+	var scale by remember { mutableFloatStateOf(1f) }
+
+	LaunchedEffect(selected) {
+		if (selected) {
+			animate(
+				initialValue = 0f,
+				targetValue = 1f,
+				animationSpec = spring(),
+			) { value, _ ->
+				scale = value
+			}
+		} else {
+			scale = 1f
+		}
+	}
+
 	Text(
 		text = reaction.emoji,
 		style = MeridianType.reactionMenu,
 		modifier = Modifier
+			.graphicsLayer {
+				scaleX = scale
+				scaleY = scale
+			}
 			.clip(CircleShape)
 			.background(
 				select(

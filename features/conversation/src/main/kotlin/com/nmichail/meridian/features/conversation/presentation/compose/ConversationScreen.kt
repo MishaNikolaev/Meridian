@@ -422,7 +422,10 @@ internal fun MessageInput(
 		fileName = uiState.fileName,
 		previews = uiState.previews,
 		placeholder = placeholder,
-		replyKey = uiState.replyAuthor + uiState.replyText + uiState.forwardContent.toString(),
+		replyKey = uiState.replyAuthor + uiState.replyText + when (val content = uiState.forwardContent) {
+			ForwardContent.None -> ""
+			else -> content.toString()
+		},
 		forwarding = uiState.forwardItems.isNotEmpty(),
 		onIntent = onIntent,
 	)
