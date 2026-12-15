@@ -16,8 +16,32 @@ class SendMessageUseCaseTest {
 
 	@Test
 	fun `invoke EXPECT sent message`() = runTest {
-		useCase("1", "привет", "", "", "", "", "", "", emptyList())
+		useCase(
+			chatId = "1",
+			text = "привет",
+			replyAuthor = "",
+			replyText = "",
+			threadRoot = "",
+			fileId = "",
+			fileName = "",
+			fileType = "",
+			photoId = emptyList(),
+			forwardFrom = "",
+			forwardPhotoId = "",
+		)
 
-		verify(repository).sendMessage("1", "привет", "", "", "", "", "", "", emptyList())
+		verify(repository).sendMessage(
+			chatId = "1",
+			text = "привет",
+			replyAuthor = "",
+			replyText = "",
+			threadRoot = "",
+			fileId = "",
+			fileName = "",
+			fileType = "",
+			photoId = emptyList(),
+			forwardFrom = "",
+			forwardPhotoId = "",
+		)
 	}
 }

@@ -175,7 +175,7 @@ private fun ColumnScope.ProfileList(
 private fun ProfileHeader() {
 	Text(
 		text = stringResource(R.string.profile_title),
-		style = MeridianType.titleScreen,
+		style = MeridianType.titleCard,
 		color = palette.textPrimary,
 		modifier = Modifier
 			.fillMaxWidth()

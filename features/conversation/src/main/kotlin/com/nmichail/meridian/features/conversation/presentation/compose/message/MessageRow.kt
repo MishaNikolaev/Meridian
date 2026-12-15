@@ -182,36 +182,41 @@ private fun Incoming(
 			)
 			.padding(horizontal = 10.dp).pressMessage(line.id, onIntent),
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		verticalAlignment = Alignment.Bottom,
+		verticalAlignment = if (selected) Alignment.CenterVertically else Alignment.Bottom,
 	) {
-		Box {
+		if (selected) {
+			SelectionCheck()
+		} else {
 			AuthorMark(line)
-
-			if (selected) SelectionCheck(modifier = Modifier.align(Alignment.BottomCenter))
 		}
 
 		val photoOnly = line.photoOnly()
 		val photoWithText = line.photoWithText()
+		val photo = photoOnly || photoWithText
+		val forwarded = !line.forwardFrom.isNullOrBlank()
+		val wrapped = !photo || forwarded
 
 		DeletingBubble(
 			deletion = deletion,
 			modifier = Modifier
-				.widthIn(max = if (photoOnly || photoWithText) 280.dp else 272.dp)
+				.widthIn(max = if (photo) 280.dp else 272.dp)
 				.then(
-					if (photoOnly || photoWithText) {
+					if (photo) {
 						Modifier.width(280.dp)
 					} else {
 						Modifier.width(IntrinsicSize.Max)
 					},
 				)
-				.then(if (photoOnly || photoWithText) Modifier else incomingBubble(continued)),
+				.then(if (wrapped) incomingBubble(continued) else Modifier),
 		) {
 		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
 			val author = line.author
 
-			if (!author.isNullOrBlank() && !photoOnly && !photoWithText) {
+			if (!author.isNullOrBlank() && !photo) {
 				MessageAuthor(author = author, corporate = corporate)
 			}
+
+			MessageForwarded(line = line, outgoing = false)
 
 			MessageQuote(line = line, corporate = corporate, mine = false, onOpen = onQuote)
 
@@ -227,9 +232,10 @@ private fun Incoming(
 				comments = comments,
 				onReactions = onReactions,
 				onIntent = onIntent,
+				wrapped = wrapped && photo,
 			)
 
-			if (!photoOnly && !photoWithText) {
+			if (!photo) {
 				ReactionsAndComments(
 					line = line,
 					viewers = viewers,
@@ -273,7 +279,7 @@ private fun Outgoing(
 			)
 			.padding(horizontal = 10.dp)
 			.pressMessage(line.id, onIntent),
-		verticalAlignment = Alignment.Bottom,
+		verticalAlignment = if (selected) Alignment.CenterVertically else Alignment.Bottom,
 	) {
 		if (selected) {
 			SelectionCheck()
@@ -283,21 +289,26 @@ private fun Outgoing(
 
 		val photoOnly = line.photoOnly()
 		val photoWithText = line.photoWithText()
+		val photo = photoOnly || photoWithText
+		val forwarded = !line.forwardFrom.isNullOrBlank()
+		val wrapped = !photo || forwarded
 
 		DeletingBubble(
 			deletion = deletion,
 			modifier = Modifier
-				.widthIn(max = if (photoOnly || photoWithText) 280.dp else 272.dp)
+				.widthIn(max = if (photo) 280.dp else 272.dp)
 				.then(
-					if (photoOnly || photoWithText) {
+					if (photo) {
 						Modifier.width(280.dp)
 					} else {
 						Modifier.width(IntrinsicSize.Max)
 					},
 				)
-				.then(if (photoOnly || photoWithText) Modifier else outgoingBubble()),
+				.then(if (wrapped) outgoingBubble() else Modifier),
 		) {
 		Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+			MessageForwarded(line = line, outgoing = true)
+
 			MessageQuote(line = line, corporate = corporate, mine = true, onOpen = onQuote)
 
 			MessageText(
@@ -312,9 +323,10 @@ private fun Outgoing(
 				comments = comments,
 				onReactions = onReactions,
 				onIntent = onIntent,
+				wrapped = wrapped && photo,
 			)
 
-			if (!photoOnly && !photoWithText) {
+			if (!photo) {
 				ReactionsAndComments(
 					line = line,
 					viewers = viewers,
@@ -420,6 +432,7 @@ private fun MessageText(
 	comments: Int,
 	onReactions: (() -> Unit)?,
 	onIntent: (ConversationIntent) -> Unit,
+	wrapped: Boolean = false,
 ) {
 	val reserve = textReserve(clock = clock, edited = line.edited && !line.deleted)
 	val text = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
@@ -447,6 +460,7 @@ private fun MessageText(
 			mine = mine,
 			onOpen = openFile,
 			onIntent = onIntent,
+			wrapped = wrapped,
 			photoFooter = if (photo && photoExtras) {
 				{
 					ReactionsAndComments(

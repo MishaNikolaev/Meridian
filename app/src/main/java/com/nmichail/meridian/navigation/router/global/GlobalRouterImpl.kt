@@ -54,6 +54,10 @@ class GlobalRouterImpl(
 		}
 	}
 
+	override fun navigateBackToMain() {
+		fullScreenRouter.navigateBackToMain()
+	}
+
 	override fun openLink(url: String) {
 		val intent = Intent(Intent.ACTION_VIEW).apply {
 			data = Uri.parse(url)

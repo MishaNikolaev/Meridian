@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.nmichail.meridian.features.conversation.presentation.compose
 
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,6 +45,7 @@ import com.nmichail.meridian.shared.chat.presentation.asFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.ConversationState
+import com.nmichail.meridian.features.conversation.presentation.ForwardContent
 import com.nmichail.meridian.component.ui.emoji.MessageReaction
 import com.nmichail.meridian.features.conversation.presentation.compose.attach.ChatGallery
 import com.nmichail.meridian.features.conversation.presentation.compose.component.DayLine
@@ -66,6 +70,7 @@ import com.nmichail.meridian.features.conversation.presentation.compose.message.
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quoteIndex
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quotedId
 import com.nmichail.meridian.features.conversation.presentation.compose.message.ReactionSheet
+import com.nmichail.meridian.features.conversation.presentation.compose.component.ForwardBar
 import com.nmichail.meridian.features.conversation.presentation.compose.component.ReplyBar
 import com.nmichail.meridian.features.conversation.presentation.compose.message.SelectionBar
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
@@ -179,43 +184,62 @@ private fun ConversationBody(
 
 		is ConversationState.Error -> Error(message = state.message)
 
-		is ConversationState.Content -> {
-			var ballots by remember { mutableStateOf<Pair<List<String>, List<PollVoter>>?>(null) }
+		is ConversationState.Content -> ConversationReady(
+			state = state,
+			focusedMessageId = focusedMessageId,
+			reactionsLine = reactionsLine,
+			onReactions = onReactions,
+			onDismissReactions = onDismissReactions,
+			onIntent = onIntent,
+		)
+	}
+}
 
-			CompositionLocalProvider(
-				LocalPollVotes provides { options, voters -> ballots = options to voters },
-			) {
-				Column(modifier = Modifier.fillMaxSize()) {
-					ConversationColumn(
-						state = state,
-						focusedMessageId = focusedMessageId,
-						onReactions = onReactions,
-						onIntent = onIntent,
-					)
-				}
+@Composable
+private fun ConversationReady(
+	state: ConversationState.Content,
+	focusedMessageId: String?,
+	reactionsLine: String?,
+	onReactions: (String) -> Unit,
+	onDismissReactions: () -> Unit,
+	onIntent: (ConversationIntent) -> Unit,
+) {
+	var ballots by remember { mutableStateOf<Pair<List<String>, List<PollVoter>>?>(null) }
 
-				MessageMenuHost(
-					lines = state.lines,
-					menuLineId = state.menuLineId,
-					pinnedId = state.pinnedId,
-					reactions = MessageReaction.entries,
-					selected = state.reactions[state.menuLineId].orEmpty(),
+	CompositionLocalProvider(
+		LocalPollVotes provides { options, voters -> ballots = options to voters },
+	) {
+		Box(modifier = Modifier.fillMaxSize()) {
+			Column(modifier = Modifier.fillMaxSize()) {
+				ConversationColumn(
+					state = state,
+					focusedMessageId = focusedMessageId,
+					onReactions = onReactions,
 					onIntent = onIntent,
 				)
-
-				ReactionSheet(
-					open = reactionsLine != null,
-					viewers = state.reactionViewers[reactionsLine].orEmpty(),
-					onDismiss = onDismissReactions,
-				)
-
-				PollVoteSheet(
-					open = ballots != null,
-					options = ballots?.first.orEmpty(),
-					voters = ballots?.second.orEmpty(),
-					onDismiss = { ballots = null },
-				)
 			}
+
+			MessageMenuHost(
+				lines = state.lines,
+				menuLineId = state.menuLineId,
+				pinnedId = state.pinnedId,
+				reactions = MessageReaction.entries,
+				selected = state.reactions[state.menuLineId].orEmpty(),
+				onIntent = onIntent,
+			)
+
+			ReactionSheet(
+				open = reactionsLine != null,
+				viewers = state.reactionViewers[reactionsLine].orEmpty(),
+				onDismiss = onDismissReactions,
+			)
+
+			PollVoteSheet(
+				open = ballots != null,
+				options = ballots?.first.orEmpty(),
+				voters = ballots?.second.orEmpty(),
+				onDismiss = { ballots = null },
+			)
 		}
 	}
 }
@@ -287,6 +311,7 @@ private fun ConversationEvent.messageId(): Int =
 		is ConversationEvent.OpenedFile -> NetworkR.string.error_unknown
 	}
 
+@Suppress("LongMethod")
 @Composable
 private fun ColumnScope.ConversationColumn(
 	state: ConversationState.Content,
@@ -306,8 +331,12 @@ private fun ColumnScope.ConversationColumn(
 	}
 
 	val lines = state.lines
-
-	val selectedIds = state.selectedIds
+	val selectedId = state.selectedId
+	val pinnedIds = alivePins(state.pinnedId, lines)
+	var focusLineId by remember { mutableStateOf<String?>(null) }
+	var pinIndex by remember(pinnedIds) { mutableIntStateOf(0) }
+	val highlightId = focusLineId ?: focusedMessageId
+	val activePin = pinnedIds.activeAt(pinIndex)
 
 	if (state.rootId != null) {
 		DiscussionColumn(
@@ -320,32 +349,27 @@ private fun ColumnScope.ConversationColumn(
 		return
 	}
 
-	if (selectedIds.isEmpty()) {
-		val pinned = lines.firstOrNull { line -> line.id == state.pinnedId }
-
-		ConversationBar(
-			title = state.title,
-			note = barNote(state),
-			bot = state.bot,
-			pinned = pinnedText(pinned),
-			personId = state.personId,
-			photoId = state.barPhoto,
-			onIntent = onIntent,
-		)
-	} else {
-		SelectionBar(
-			count = selectedIds.size,
-			onIntent = onIntent,
-		)
-	}
+	ConversationTop(
+		state = state,
+		lines = lines,
+		selectedId = selectedId,
+		pinnedIds = pinnedIds,
+		activePin = activePin,
+		onIntent = onIntent,
+		onPinnedClick = {
+			activePin?.let { id -> focusLineId = id }
+			pinIndex = pinnedIds.nextIndex(activePin)
+		},
+	)
 
 	MessageList(
 		voiceText = state.voiceText,
 		voiceReading = state.voiceReading,
 		days = state.days,
-		focusedMessageId = focusedMessageId,
+		focusedMessageId = highlightId,
+		focusLineId = focusLineId,
 		comments = lines.mapNotNull { line -> line.threadRoot }.groupingBy { root -> root }.eachCount(),
-		selectedIds = selectedIds,
+		selectedId = selectedId,
 		reactions = state.reactions,
 		reactionViewers = state.reactionViewers,
 		corporate = state.corporate,
@@ -379,7 +403,13 @@ internal fun MessageInput(
 		EditBar(uiState.editingText, onIntent)
 	}
 
-	if (uiState.replyAuthor.isNotEmpty()) {
+	if (uiState.forwardContent !is ForwardContent.None) {
+		ForwardBar(
+			from = uiState.forwardFrom,
+			content = uiState.forwardContent,
+			onIntent = onIntent,
+		)
+	} else if (uiState.replyAuthor.isNotEmpty()) {
 		ReplyBar(
 			author = uiState.replyName,
 			text = uiState.replyText,
@@ -392,7 +422,8 @@ internal fun MessageInput(
 		fileName = uiState.fileName,
 		previews = uiState.previews,
 		placeholder = placeholder,
-		replyKey = uiState.replyAuthor + uiState.replyText,
+		replyKey = uiState.replyAuthor + uiState.replyText + uiState.forwardContent.toString(),
+		forwarding = uiState.forwardItems.isNotEmpty(),
 		onIntent = onIntent,
 	)
 }
@@ -403,8 +434,9 @@ private fun MessageList(
 	voiceReading: Set<String>,
 	days: Map<String, List<DayLine>>,
 	focusedMessageId: String?,
+	focusLineId: String?,
 	comments: Map<String, Int>,
-	selectedIds: Set<String>,
+	selectedId: Set<String>,
 	reactions: Map<String, Set<String>>,
 	reactionViewers: Map<String, List<ChatReaction>>,
 	corporate: Boolean,
@@ -421,6 +453,7 @@ private fun MessageList(
 	val greeting = stringResource(R.string.conversation_greeting)
 
 	FollowMessages(listState, newest, focusedMessageId, focusedMessageId?.let(days::quoteIndex) ?: -1)
+	ScrollToPinned(listState, focusLineId, days)
 
 	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 	LazyColumn(
@@ -438,7 +471,7 @@ private fun MessageList(
 				MessageRow(
 					line = row.line,
 					continued = row.continued,
-					selected = row.line.id in selectedIds,
+					selected = row.line.id in selectedId,
 					focused = row.line.id == focusedMessageId,
 					reactions = reactions[row.line.id].orEmpty(),
 					viewers = reactionViewers[row.line.id].orEmpty(),
@@ -472,16 +505,39 @@ private fun MessageList(
 }
 
 @Composable
-internal fun pinnedText(line: ChatLine?): String? {
-	if (line == null) {
-		return null
+private fun ConversationTop(
+	state: ConversationState.Content,
+	lines: List<ChatLine>,
+	selectedId: Set<String>,
+	pinnedIds: List<String>,
+	activePin: String?,
+	onIntent: (ConversationIntent) -> Unit,
+	onPinnedClick: () -> Unit,
+) {
+	if (selectedId.isEmpty()) {
+		val pinned = lines.firstOrNull { line -> line.id == activePin }
+
+		ConversationBar(
+			title = state.title,
+			note = barNote(state),
+			bot = state.bot,
+			pinned = pinnedText(pinned),
+			pinnedIndex = pinnedIds.pinIndex(activePin),
+			pinnedCount = pinnedIds.size.coerceAtLeast(1),
+			personId = state.personId,
+			photoId = state.barPhoto,
+			onIntent = onIntent,
+			onPinnedClick = onPinnedClick,
+		)
+
+		return
 	}
 
-	if (line.id == "hello") {
-		return stringResource(R.string.conversation_greeting)
-	}
-
-	return line.poll?.question ?: line.text
+	SelectionBar(
+		lines = lines.filter { line -> line.id in selectedId },
+		pinnedId = state.pinnedId,
+		onIntent = onIntent,
+	)
 }
 
 @Composable

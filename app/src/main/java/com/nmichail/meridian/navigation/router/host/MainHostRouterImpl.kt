@@ -11,4 +11,8 @@ class MainHostRouterImpl @Inject constructor(
 	override fun navigateBack() {
 		router.navigateBack()
 	}
+
+	override fun openHome() {
+		MainHostRouterHolder.openHome()
+	}
 }

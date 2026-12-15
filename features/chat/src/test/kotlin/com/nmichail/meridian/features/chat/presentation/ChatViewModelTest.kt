@@ -14,6 +14,8 @@ import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
+import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -45,6 +47,10 @@ class ChatViewModelTest {
 	private val chatRealtime: ChatRealtime = mock { on { chatIds } doReturn MutableSharedFlow() }
 	private val errorDelegate: ErrorDelegate = mock()
 	private val router: ChatRouter = mock()
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock {
+		on { invoke() } doReturn null
+	}
+	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val eventObserver: Observer<ChatEvent> = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
@@ -53,6 +59,8 @@ class ChatViewModelTest {
 		chatRealtime,
 		errorDelegate,
 		router,
+		readForwardDraftUseCase,
+		clearForwardDraftUseCase,
 	)
 	private val chats = listOf(
 		Chat(
@@ -174,6 +182,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -194,6 +203,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -215,6 +225,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -286,6 +297,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -307,6 +319,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -345,6 +358,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -373,6 +387,7 @@ class ChatViewModelTest {
 				corporateDiscussions = emptyList(),
 				externalTabDiscussions = emptyList(),
 				createOpen = true,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)
@@ -430,6 +445,7 @@ class ChatViewModelTest {
 				corporateDiscussions = listOf(threadChat).discussions(),
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
+				forwarding = false,
 			),
 			viewModel.state.value,
 		)

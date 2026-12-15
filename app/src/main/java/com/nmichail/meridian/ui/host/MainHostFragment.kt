@@ -12,8 +12,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.viewModels
 import com.nmichail.meridian.component.ui.bar.model.MUiBottomDestination
 import com.nmichail.meridian.component.ui.theme.MeridianTheme
-import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
+import com.nmichail.meridian.core.navigation.screen.MainHostScreen
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.CallsScreen
@@ -29,7 +29,7 @@ import com.nmichail.meridian.features.profile.presentation.compose.ProfileScreen
 import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.navigation.router.host.MainHostRouterHolder
 
-fun getMainHostScreen(): FullScreen = FullScreen(
+fun getMainHostScreen(): MainHostScreen = MainHostScreen(
 	key = MainHostFragment::class.java.name,
 	fragmentClass = MainHostFragment::class.java,
 )
@@ -64,6 +64,15 @@ class MainHostFragment : FullScreenFragment() {
 	override fun onAttach(context: Context) {
 		super.onAttach(context)
 		router = MainHostRouterHolder.get()
+		MainHostRouterHolder.setHomeListener {
+			selected.value = MUiBottomDestination.HOME
+		}
+	}
+
+	override fun onDetach() {
+		MainHostRouterHolder.setHomeListener(null)
+
+		super.onDetach()
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {

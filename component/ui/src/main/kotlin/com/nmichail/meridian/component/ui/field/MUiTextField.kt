@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.nmichail.meridian.component.ui.field
 
 import androidx.compose.foundation.Image
@@ -27,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -52,6 +56,7 @@ fun MUiTextField(
 	container: Color = palette.field,
 	stroke: Color? = null,
 	hint: Color = palette.textTertiary,
+	focusRequester: FocusRequester? = null,
 ) {
 	val shape = RoundedCornerShape(14.dp)
 	var focused by remember { mutableStateOf(false) }
@@ -74,46 +79,76 @@ fun MUiTextField(
 	) {
 		if (model.label.isNotEmpty()) MUiCaptionDefaultText(text = model.label, color = palette.textSecondary)
 
-		Row(
-			modifier = Modifier
-				.fillMaxWidth()
-				.then(
-					if (borderColor != null) {
-						Modifier.border(1.5.dp, borderColor, shape)
-					} else {
-						Modifier
-					},
-				)
-				.background(fill, shape)
-				.padding(horizontal = 16.dp, vertical = 15.dp),
-			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.spacedBy(10.dp),
-		) {
-			MUiTextFieldIcon(model.icon)
-
-			MUiTextFieldInput(
-				model = model,
-				revealed = revealed,
-				onValueChange = onValueChange,
-				onFocusChange = { focused = it },
-				onDone = onDone,
-				hint = hint,
-				modifier = Modifier.weight(1f),
-			)
-
-			if (model.secret) {
-				MUiPasswordReveal(
-					revealed = revealed,
-					onClick = { revealed = !revealed }
-				)
-			}
-		}
+		MUiTextFieldBox(
+			model = model,
+			shape = shape,
+			borderColor = borderColor,
+			fill = fill,
+			revealed = revealed,
+			onReveal = { revealed = !revealed },
+			onValueChange = onValueChange,
+			onFocusChange = { focused = it },
+			onDone = onDone,
+			hint = hint,
+			focusRequester = focusRequester,
+		)
 
 		if (model.error.isNotEmpty()) {
 			Text(
 				text = model.error,
 				style = MeridianType.captionSmall,
 				color = palette.statusError,
+			)
+		}
+	}
+}
+
+@Composable
+private fun MUiTextFieldBox(
+	model: MUiTextFieldModel,
+	shape: RoundedCornerShape,
+	borderColor: Color?,
+	fill: Color,
+	revealed: Boolean,
+	onReveal: () -> Unit,
+	onValueChange: (String) -> Unit,
+	onFocusChange: (Boolean) -> Unit,
+	onDone: (() -> Unit)?,
+	hint: Color,
+	focusRequester: FocusRequester?,
+) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.then(
+				if (borderColor != null) {
+					Modifier.border(1.5.dp, borderColor, shape)
+				} else {
+					Modifier
+				},
+			)
+			.background(fill, shape)
+			.padding(horizontal = 16.dp, vertical = 15.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
+	) {
+		MUiTextFieldIcon(model.icon)
+
+		MUiTextFieldInput(
+			model = model,
+			revealed = revealed,
+			onValueChange = onValueChange,
+			onFocusChange = onFocusChange,
+			onDone = onDone,
+			hint = hint,
+			focusRequester = focusRequester,
+			modifier = Modifier.weight(1f),
+		)
+
+		if (model.secret) {
+			MUiPasswordReveal(
+				revealed = revealed,
+				onClick = onReveal,
 			)
 		}
 	}
@@ -153,6 +188,7 @@ private fun MUiTextFieldInput(
 	onDone: (() -> Unit)?,
 	hint: Color,
 	modifier: Modifier = Modifier,
+	focusRequester: FocusRequester? = null,
 ) {
 	BasicTextField(
 		value = model.value,
@@ -163,7 +199,9 @@ private fun MUiTextFieldInput(
 		visualTransformation = model.visualTransformation(revealed = revealed),
 		keyboardOptions = model.keyboardOptions(done = onDone != null),
 		keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
-		modifier = modifier.onFocusChanged { onFocusChange(it.isFocused) },
+		modifier = modifier
+			.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+			.onFocusChanged { onFocusChange(it.isFocused) },
 		decorationBox = { inner ->
 			MUiTextFieldPlaceholder(
 				placeholder = model.placeholder,

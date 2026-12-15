@@ -11,6 +11,7 @@
 	<string name="chat_new_group_hint">Чат для команды или проекта</string>
 	<string name="chat_corporate">Корпоративные</string>
 	<string name="chat_external">Внешние</string>
+	<string name="chat_forward_title">Переслать…</string>
 	<string name="chat_search">Поиск</string>
 	<string name="chat_empty">Чатов пока нет</string>
 	<string name="chat_empty_text">Начните переписку с коллегой или создайте чат по задаче</string>

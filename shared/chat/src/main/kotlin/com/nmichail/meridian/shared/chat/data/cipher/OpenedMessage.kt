@@ -10,4 +10,6 @@ internal data class OpenedMessage(
 	val fileId: String,
 	val fileName: String,
 	val fileType: String,
+	val forwardFrom: String,
+	val forwardPhotoId: String,
 )

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package com.nmichail.meridian.features.conversation.presentation.compose
 
 import androidx.compose.foundation.Image
@@ -22,7 +24,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +58,7 @@ import com.nmichail.meridian.features.conversation.presentation.compose.poll.Pol
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quotedScroll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.tallies
 import com.nmichail.meridian.features.conversation.presentation.compose.message.SelectionBar
+import com.nmichail.meridian.features.conversation.presentation.compose.component.PinnedLine
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageDay
 import com.nmichail.meridian.features.conversation.presentation.compose.message.pressMessage
@@ -68,26 +76,28 @@ internal fun ColumnScope.DiscussionColumn(
 	onIntent: (ConversationIntent) -> Unit,
 ) {
 	val lines = state.lines
-	val selectedIds = state.selectedIds
+	val selectedId = state.selectedId
 	val rootId = state.rootId
 	val comments = lines.filter { line -> line.id != rootId && line.threadRoot == rootId }
 	val root = lines.firstOrNull { line -> line.id == rootId }
-	val pinned = lines.firstOrNull { line -> line.id == state.pinnedId }
+	val pinnedIds = alivePins(state.pinnedId, lines)
+	var focusLineId by remember { mutableStateOf<String?>(null) }
+	var pinIndex by remember(pinnedIds) { mutableIntStateOf(0) }
+	val highlightId = focusLineId ?: focusedMessageId
+	val activePin = pinnedIds.activeAt(pinIndex)
 
-	if (selectedIds.isEmpty()) {
-		DiscussionBar(
-			title = state.title,
-			pinned = pinnedText(pinned),
-			personId = state.personId,
-			photoId = state.barPhoto,
-			onIntent = onIntent,
-		)
-	} else {
-		SelectionBar(
-			count = selectedIds.size,
-			onIntent = onIntent,
-		)
-	}
+	DiscussionTop(
+		state = state,
+		lines = lines,
+		selectedId = selectedId,
+		pinnedIds = pinnedIds,
+		activePin = activePin,
+		onIntent = onIntent,
+		onPinnedClick = {
+			activePin?.let { id -> focusLineId = id }
+			pinIndex = pinnedIds.nextIndex(activePin)
+		},
+	)
 
 	CommentList(
 		voiceText = state.voiceText,
@@ -95,8 +105,9 @@ internal fun ColumnScope.DiscussionColumn(
 		root = root,
 		title = state.title,
 		comments = comments,
-		focusedMessageId = focusedMessageId,
-		selectedIds = selectedIds,
+		focusedMessageId = highlightId,
+		focusLineId = focusLineId,
+		selectedId = selectedId,
 		reactions = state.reactions,
 		reactionViewers = state.reactionViewers,
 		corporate = state.corporate,
@@ -113,80 +124,118 @@ internal fun ColumnScope.DiscussionColumn(
 	)
 }
 
+@Composable
+private fun DiscussionTop(
+	state: ConversationState.Content,
+	lines: List<ChatLine>,
+	selectedId: Set<String>,
+	pinnedIds: List<String>,
+	activePin: String?,
+	onIntent: (ConversationIntent) -> Unit,
+	onPinnedClick: () -> Unit,
+) {
+	if (selectedId.isEmpty()) {
+		val pinned = lines.firstOrNull { line -> line.id == activePin }
+
+		DiscussionBar(
+			title = state.title,
+			pinned = pinnedText(pinned),
+			pinnedIndex = pinnedIds.pinIndex(activePin),
+			pinnedCount = pinnedIds.size.coerceAtLeast(1),
+			personId = state.personId,
+			photoId = state.barPhoto,
+			onIntent = onIntent,
+			onPinnedClick = onPinnedClick,
+		)
+
+		return
+	}
+
+	SelectionBar(
+		lines = lines.filter { line -> line.id in selectedId },
+		pinnedId = state.pinnedId,
+		onIntent = onIntent,
+	)
+}
+
 @Suppress("LongMethod")
 @Composable
 private fun DiscussionBar(
 	title: String,
 	pinned: String?,
+	pinnedIndex: Int = 1,
+	pinnedCount: Int = 1,
 	personId: String,
 	photoId: String,
 	onIntent: (ConversationIntent) -> Unit,
+	onPinnedClick: () -> Unit = {},
 ) {
 	val border = palette.borderDefault
 
-	Row(
+	Column(
 		modifier = Modifier
 			.fillMaxWidth()
-			.background(palette.bar)
 			.drawBehind {
 				val stroke = 1.dp.toPx()
-
-				drawLine(
-					border,
-					Offset(0f, size.height),
-					Offset(size.width, size.height),
-					stroke,
+				drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+			},
+	) {
+		Row(
+			modifier = Modifier
+				.fillMaxWidth()
+				.background(palette.bar)
+				.padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+			verticalAlignment = Alignment.CenterVertically,
+			horizontalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			Box(
+				modifier = Modifier
+					.size(28.dp)
+					.clip(CircleShape)
+					.clickable {
+						onIntent(ConversationIntent.NavigateBack)
+					},
+				contentAlignment = Alignment.Center,
+			) {
+				Image(
+					painter = painterResource(UiR.drawable.ic_back),
+					contentDescription = null,
+					colorFilter = ColorFilter.tint(palette.textPrimary),
+					modifier = Modifier.size(16.dp),
 				)
 			}
-			.padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(12.dp),
-	) {
-		Box(
-			modifier = Modifier
-				.size(28.dp)
-				.clip(CircleShape)
-				.clickable { onIntent(ConversationIntent.NavigateBack) },
-			contentAlignment = Alignment.Center,
-		) {
-			Image(
-				painter = painterResource(UiR.drawable.ic_back),
-				contentDescription = null,
-				colorFilter = ColorFilter.tint(palette.textPrimary),
-				modifier = Modifier.size(16.dp),
-			)
-		}
 
-		PhotoFace(
-			name = title,
-			photoId = photoId,
-			size = 40.dp,
-			corner = 14.dp,
-			style = MeridianType.captionDefault,
-		)
-
-		Column(
-			modifier = Modifier
-				.weight(1f)
-				.clickable(enabled = personId.isNotEmpty()) { onIntent(ConversationIntent.OpenPerson) },
-			verticalArrangement = Arrangement.spacedBy(2.dp),
-		) {
-			Text(
-				text = title,
-				style = MeridianType.bodyName,
-				color = palette.textPrimary,
-				maxLines = 1,
-				overflow = TextOverflow.Ellipsis,
+			PhotoFace(
+				name = title,
+				photoId = photoId,
+				size = 40.dp,
+				corner = 14.dp,
+				style = MeridianType.captionDefault,
 			)
-			if (!pinned.isNullOrBlank()) {
+
+			Column(
+				modifier = Modifier
+					.weight(1f)
+					.clickable(enabled = personId.isNotEmpty()) { onIntent(ConversationIntent.OpenPerson) },
+				verticalArrangement = Arrangement.spacedBy(2.dp),
+			) {
 				Text(
-					text = pinned,
-					style = MeridianType.captionDefault,
-					color = palette.accentPrimary,
+					text = title,
+					style = MeridianType.bodyName,
+					color = palette.textPrimary,
 					maxLines = 1,
 					overflow = TextOverflow.Ellipsis,
 				)
 			}
+		}
+
+		if (!pinned.isNullOrBlank()) {
+			PinnedLine(
+				text = pinned,
+				index = pinnedIndex,
+				count = pinnedCount,
+				onClick = onPinnedClick,
+			)
 		}
 	}
 }
@@ -199,7 +248,8 @@ private fun CommentList(
 	title: String,
 	comments: List<ChatLine>,
 	focusedMessageId: String?,
-	selectedIds: Set<String>,
+	focusLineId: String?,
+	selectedId: Set<String>,
 	reactions: Map<String, Set<String>>,
 	reactionViewers: Map<String, List<ChatReaction>>,
 	corporate: Boolean,
@@ -215,6 +265,7 @@ private fun CommentList(
 	val greeting = stringResource(R.string.conversation_greeting)
 	val messages = comments.filter { line -> line.vote == null }
 	FollowComments(listState, messages, root, focusedMessageId)
+	ScrollToPinnedComment(listState, focusLineId, messages, root)
 
 	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 		LazyColumn(
@@ -238,7 +289,7 @@ private fun CommentList(
 				MessageRow(
 					line = line,
 					continued = false,
-					selected = line.id in selectedIds,
+					selected = line.id in selectedId,
 					focused = line.id == focusedMessageId,
 					reactions = reactions[line.id].orEmpty(),
 					viewers = reactionViewers[line.id].orEmpty(),

@@ -55,12 +55,6 @@ internal fun DetailCard(onIntent: (GroupInfoIntent) -> Unit) {
 		)
 
 		DetailRow(
-			icon = R.drawable.ic_group_pin,
-			title = stringResource(R.string.group_pinned),
-			value = "",
-		)
-
-		DetailRow(
 			icon = R.drawable.ic_group_calendar,
 			title = stringResource(R.string.group_sprint),
 			value = stringResource(R.string.group_sprint_current),

@@ -103,6 +103,8 @@ sealed interface ConversationIntent {
 		val lineId: String,
 	) : ConversationIntent
 
+	data object PinSelection : ConversationIntent
+
 	data class StartDiscussion(
 		val lineId: String,
 	) : ConversationIntent
@@ -114,4 +116,12 @@ sealed interface ConversationIntent {
 	data object ClearSelection : ConversationIntent
 
 	data object DeleteSelection : ConversationIntent
+
+	data class StartForward(
+		val lineId: String?,
+	) : ConversationIntent
+
+	data object ApplyForward : ConversationIntent
+
+	data object CancelForward : ConversationIntent
 }

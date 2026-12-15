@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -14,9 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
@@ -39,11 +43,25 @@ fun ChatScreen(
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 	val snackBarHostState = remember { SnackbarHostState() }
+	val lifecycleOwner = LocalLifecycleOwner.current
 
 	LaunchedEffect(Unit) {
 		onIntent(ChatIntent.LoadInitialData)
 
 		onIntent(ChatIntent.SyncTitles)
+	}
+
+	DisposableEffect(lifecycleOwner) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME) {
+				onIntent(ChatIntent.SyncTitles)
+			}
+		}
+
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose {
+			lifecycleOwner.lifecycle.removeObserver(observer)
+		}
 	}
 
 	EventObserver(

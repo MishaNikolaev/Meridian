@@ -4,6 +4,7 @@ import com.nmichail.meridian.features.conversation.presentation.compose.componen
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
+import com.nmichail.meridian.shared.chat.domain.entity.ForwardItem
 
 sealed interface ConversationState {
 	data object Initial : ConversationState
@@ -27,8 +28,12 @@ sealed interface ConversationState {
 		val editingText: String,
 		val sending: Boolean,
 		val menuLineId: String?,
-		val pinnedId: String?,
-		val selectedIds: Set<String>,
+		val pinnedId: List<String>,
+		val selectedId: Set<String>,
+		val forwardFrom: String,
+		val forwardContent: ForwardContent,
+		val forwardPhotoId: String,
+		val forwardItems: List<ForwardItem>,
 		val reactions: Map<String, Set<String>>,
 		val reactionViewers: Map<String, List<ChatReaction>>,
 		val usedReactions: List<String>,
@@ -50,4 +55,12 @@ sealed interface ConversationState {
 	data class Error(
 		val message: Int,
 	) : ConversationState
+}
+
+sealed interface ForwardContent {
+	data object None : ForwardContent
+	data class Many(val count: Int) : ForwardContent
+	data object Photo : ForwardContent
+	data object File : ForwardContent
+	data class Text(val value: String) : ForwardContent
 }

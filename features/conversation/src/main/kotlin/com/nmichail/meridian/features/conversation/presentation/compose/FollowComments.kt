@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.nmichail.meridian.features.conversation.presentation.compose.component.DayLine
+import com.nmichail.meridian.features.conversation.presentation.compose.message.quoteIndex
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
 @Composable
@@ -17,6 +19,35 @@ internal fun FollowMessages(listState: LazyListState, newest: ChatLine?, message
 
 		if (!focusPending && (newest?.mine == true || firstVisibleItemIndex <= 1)) {
 			listState.animateScrollToItem(0)
+		}
+	}
+}
+
+@Composable
+internal fun ScrollToPinned(listState: LazyListState, focusLineId: String?, days: Map<String, List<DayLine>>) {
+	LaunchedEffect(focusLineId) {
+		val id = focusLineId ?: return@LaunchedEffect
+		val index = days.quoteIndex(id)
+		if (index >= 0) {
+			listState.animateScrollToItem(index)
+		}
+	}
+}
+
+@Composable
+internal fun ScrollToPinnedComment(
+	listState: LazyListState,
+	focusLineId: String?,
+	messages: List<ChatLine>,
+	root: ChatLine?,
+) {
+	LaunchedEffect(focusLineId) {
+		val id = focusLineId ?: return@LaunchedEffect
+		val index = messages.indexOfFirst { line -> line.id == id }
+		val offset = if (root != null) 2 else 0
+		when {
+			index >= 0 -> listState.animateScrollToItem(index + offset)
+			root?.id == id -> listState.animateScrollToItem(0)
 		}
 	}
 }

@@ -177,6 +177,8 @@ class GroupInfoViewModelTest {
 		vote = null,
 		loudness = emptyList(),
 		authorPhoto = "",
+		forwardFrom = null,
+		forwardPhotoId = "",
 	)
 	private val searchThread = ChatThread(
 		lines = listOf(

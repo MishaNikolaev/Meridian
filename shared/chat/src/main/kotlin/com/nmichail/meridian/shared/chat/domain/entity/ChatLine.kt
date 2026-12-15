@@ -20,4 +20,6 @@ data class ChatLine(
 	val vote: Vote?,
 	val loudness: List<Float>,
 	val authorPhoto: String,
+	val forwardFrom: String?,
+	val forwardPhotoId: String,
 )
