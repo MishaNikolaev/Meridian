@@ -32,6 +32,7 @@ internal fun MessageWords(
 	mine: Boolean,
 	onOpen: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
+	wrapped: Boolean = false,
 	photoFooter: (@Composable () -> Unit)? = null,
 ) {
 	val poll = if (line.deleted) null else line.poll
@@ -65,6 +66,7 @@ internal fun MessageWords(
 				color = color,
 				mine = mine,
 				reserve = reserve,
+				wrapped = wrapped,
 				onOpen = onOpen,
 				onIntent = onIntent,
 				footer = photoFooter,
@@ -100,13 +102,14 @@ private fun PhotoBlock(
 	color: Color,
 	mine: Boolean,
 	reserve: Dp,
+	wrapped: Boolean,
 	onOpen: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
 	footer: (@Composable () -> Unit)?,
 ) {
-	val card = caption || footer != null
+	val card = !wrapped && (caption || footer != null)
 	val frame = Modifier
-		.clip(RoundedCornerShape(14.dp))
+		.clip(RoundedCornerShape(if (wrapped) 10.dp else 14.dp))
 		.then(
 			when {
 				!card -> Modifier
@@ -125,7 +128,7 @@ private fun PhotoBlock(
 		MessagePicture(
 			fileId = fileId,
 			onOpen = onOpen,
-			modifier = if (card) Modifier else Modifier.clip(RoundedCornerShape(14.dp)),
+			modifier = if (card || wrapped) Modifier else Modifier.clip(RoundedCornerShape(14.dp)),
 		)
 
 		if (caption) {

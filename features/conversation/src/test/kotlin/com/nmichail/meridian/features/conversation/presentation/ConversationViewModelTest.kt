@@ -22,7 +22,9 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ReactionMemory
+import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.DeleteMessageUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadMessagesUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkReadUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReactUseCase
@@ -32,6 +34,7 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ReadReactionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveReactionUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendMessageUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendNoteUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SaveForwardDraftUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -67,6 +70,11 @@ class ConversationViewModelTest {
 		on { chatIds } doReturn MutableSharedFlow()
 	}
 	private val router: ConversationRouter = mock()
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock {
+		on { invoke() } doReturn null
+	}
+	private val saveForwardDraftUseCase: SaveForwardDraftUseCase = mock()
+	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val viewModel = ConversationViewModel(
 		loadMessagesUseCase,
 		readCachedMessagesUseCase,
@@ -93,6 +101,9 @@ class ConversationViewModelTest {
 		mock<ReadVoiceLoudnessUseCase>(),
 		readChatPhotoUseCase,
 		mock<NoteFacesUseCase>(),
+		readForwardDraftUseCase,
+		saveForwardDraftUseCase,
+		clearForwardDraftUseCase,
 	)
 	private val ownLine = ChatLine(
 		id = "m1",
@@ -114,6 +125,8 @@ class ConversationViewModelTest {
 		vote = null,
 		loudness = emptyList(),
 		authorPhoto = "",
+		forwardFrom = null,
+		forwardPhotoId = "",
 	)
 	private val emptyThread = ChatThread(
 		lines = emptyList(),
@@ -221,7 +234,7 @@ class ConversationViewModelTest {
 
 		viewModel.applyIntent(ConversationIntent.Pin(lineId = "hello"))
 
-		assertEquals("hello", (viewModel.state.value as ConversationState.Content).pinnedId)
+		assertEquals(listOf("hello"), (viewModel.state.value as ConversationState.Content).pinnedId)
 	}
 
 	@Test
@@ -232,7 +245,7 @@ class ConversationViewModelTest {
 
 		viewModel.applyIntent(ConversationIntent.Pin(lineId = "hello"))
 
-		assertEquals(null, (viewModel.state.value as ConversationState.Content).pinnedId)
+		assertEquals(emptyList<String>(), (viewModel.state.value as ConversationState.Content).pinnedId)
 	}
 
 	@Test
@@ -354,15 +367,17 @@ class ConversationViewModelTest {
 		viewModel.applyIntent(ConversationIntent.Send)
 
 		verify(sendMessageUseCase).invoke(
-			"1",
-			"да",
-			"Анна",
-			"макет",
-			"",
-			"",
-			"",
-			"",
-			emptyList<String>(),
+			chatId = "1",
+			text = "да",
+			replyAuthor = "Анна",
+			replyText = "макет",
+			threadRoot = "",
+			fileId = "",
+			fileName = "",
+			fileType = "",
+			photoId = emptyList(),
+			forwardFrom = "",
+			forwardPhotoId = "",
 		)
 	}
 

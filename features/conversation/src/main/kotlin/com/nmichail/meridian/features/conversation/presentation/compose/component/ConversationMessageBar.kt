@@ -72,6 +72,7 @@ internal fun MessageBar(
 	previews: List<ByteArray> = emptyList(),
 	placeholder: Int = R.string.conversation_message,
 	replyKey: String = "",
+	forwarding: Boolean = false,
 	modifier: Modifier = Modifier,
 ) {
 	val focus = remember { FocusRequester() }
@@ -140,6 +141,7 @@ internal fun MessageBar(
 			focus = focus,
 			picking = picking,
 			inset = visibleHeightPx == 0,
+			forwarding = forwarding,
 			onIntent = onIntent,
 			onToggleEmoji = {
 				if (open) {
@@ -188,6 +190,7 @@ private fun BarRow(
 	focus: FocusRequester,
 	picking: Boolean,
 	inset: Boolean,
+	forwarding: Boolean,
 	onIntent: (ConversationIntent) -> Unit,
 	onToggleEmoji: () -> Unit,
 	onFieldFocus: () -> Unit,
@@ -230,7 +233,7 @@ private fun BarRow(
 			)
 		}
 		VoiceButton(
-			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty(),
+			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty() && !forwarding,
 			recording = recording,
 			onRecording = { recording = it },
 			onLevel = { level = it },

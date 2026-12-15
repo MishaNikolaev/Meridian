@@ -53,7 +53,7 @@ internal fun MessageAction.choose(
 		)
 
 		MessageAction.FORWARD -> onIntent(
-			ConversationIntent.StartSelection(lineId = line.id),
+			ConversationIntent.StartForward(lineId = line.id),
 		)
 
 		MessageAction.PIN -> onIntent(ConversationIntent.Pin(lineId = line.id))

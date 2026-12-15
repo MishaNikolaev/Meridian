@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.message
 
+import android.content.ClipData
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
@@ -53,7 +55,7 @@ private const val REACTION_ROW = 6
 internal fun MessageMenuHost(
 	lines: List<ChatLine>,
 	menuLineId: String?,
-	pinnedId: String?,
+	pinnedId: List<String>,
 	reactions: List<MessageReaction>,
 	selected: Set<String>,
 	onIntent: (ConversationIntent) -> Unit,
@@ -90,7 +92,7 @@ internal fun MessageMenuHost(
 
 			ActionMenu(
 				line = line,
-				pinned = line.id == pinnedId,
+				pinned = line.id in pinnedId,
 				onIntent = onIntent,
 			)
 		}
@@ -98,8 +100,17 @@ internal fun MessageMenuHost(
 }
 
 @Composable
-internal fun SelectionBar(count: Int, onIntent: (ConversationIntent) -> Unit) {
+internal fun SelectionBar(
+	lines: List<ChatLine>,
+	pinnedId: List<String>,
+	onIntent: (ConversationIntent) -> Unit,
+) {
 	val border = palette.borderDefault
+	val greeting = stringResource(R.string.conversation_greeting)
+	val copyText = lines.joinToString(separator = "\n") { line ->
+		if (line.id == "hello") greeting else line.text
+	}
+	val allPinned = lines.isNotEmpty() && lines.all { line -> line.id in pinnedId }
 
 	Row(
 		modifier = Modifier
@@ -108,42 +119,99 @@ internal fun SelectionBar(count: Int, onIntent: (ConversationIntent) -> Unit) {
 			.background(palette.surface)
 			.drawBehind {
 				val stroke = 1.dp.toPx()
-
-				drawLine(
-					border,
-					Offset(0f, size.height),
-					Offset(size.width, size.height),
-					stroke,
-				)
+				drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), stroke)
 			}
-			.padding(horizontal = 12.dp, vertical = 8.dp),
+			.padding(horizontal = 8.dp, vertical = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(12.dp),
+		horizontalArrangement = Arrangement.spacedBy(4.dp),
 	) {
-		Image(
-			painter = painterResource(UiR.drawable.ic_close),
-			contentDescription = null,
-			modifier = Modifier
-				.size(16.dp)
-				.clickable { onIntent(ConversationIntent.ClearSelection) },
+		SelectionIcon(
+			icon = UiR.drawable.ic_close,
+			tint = palette.textPrimary,
+			description = null,
+			glyph = 12.dp,
+			onClick = { onIntent(ConversationIntent.ClearSelection) },
 		)
 
 		Text(
-			text = stringResource(R.string.conversation_selected, count),
+			text = lines.size.toString(),
 			style = MeridianType.titleSection,
 			color = palette.textPrimary,
-			modifier = Modifier.weight(1f),
-		)
-
-		Image(
-			painter = painterResource(R.drawable.ic_message_delete),
-			contentDescription = null,
 			modifier = Modifier
-				.size(26.dp)
-				.clickable { onIntent(ConversationIntent.DeleteSelection) },
+				.weight(1f)
+				.padding(start = 4.dp),
 		)
 
-		ForwardButton()
+		SelectionActions(
+			copyText = copyText,
+			allPinned = allPinned,
+			onIntent = onIntent,
+		)
+	}
+}
+
+@Composable
+private fun SelectionActions(
+	copyText: String,
+	allPinned: Boolean,
+	onIntent: (ConversationIntent) -> Unit,
+) {
+	val clipboard = LocalClipboard.current
+
+	SelectionIcon(
+		icon = R.drawable.ic_message_copy,
+		tint = palette.textPrimary,
+		description = stringResource(R.string.conversation_copy),
+		onClick = {
+			if (copyText.isNotBlank()) {
+				clipboard.nativeClipboard.setPrimaryClip(ClipData.newPlainText("text", copyText))
+			}
+		},
+	)
+	SelectionIcon(
+		icon = if (allPinned) R.drawable.ic_message_unpin else R.drawable.ic_message_pin,
+		tint = palette.textPrimary,
+		description = stringResource(
+			if (allPinned) R.string.conversation_unpin else R.string.conversation_pin,
+		),
+		onClick = {
+			onIntent(ConversationIntent.PinSelection)
+		},
+	)
+	SelectionIcon(
+		icon = R.drawable.ic_message_delete,
+		tint = null,
+		description = stringResource(R.string.conversation_delete),
+		onClick = { onIntent(ConversationIntent.DeleteSelection) },
+	)
+	SelectionIcon(
+		icon = R.drawable.ic_message_forward,
+		tint = palette.textPrimary,
+		description = stringResource(R.string.conversation_forward),
+		onClick = { onIntent(ConversationIntent.StartForward(lineId = null)) },
+	)
+}
+
+@Composable
+private fun SelectionIcon(
+	icon: Int,
+	tint: Color?,
+	description: String?,
+	onClick: () -> Unit,
+	glyph: Dp = 22.dp,
+) {
+	Box(
+		modifier = Modifier
+			.size(40.dp)
+			.clickable(onClick = onClick),
+		contentAlignment = Alignment.Center,
+	) {
+		Image(
+			painter = painterResource(icon),
+			contentDescription = description,
+			colorFilter = tint?.let(ColorFilter::tint),
+			modifier = Modifier.size(glyph),
+		)
 	}
 }
 
@@ -267,13 +335,13 @@ private fun ReactionChoice(
 				),
 			)
 			.clickable {
-			onIntent(
-				ConversationIntent.PickReaction(
-					lineId = lineId,
-					reaction = reaction.emoji,
-				),
-			)
-		},
+				onIntent(
+					ConversationIntent.PickReaction(
+						lineId = lineId,
+						reaction = reaction.emoji,
+					),
+				)
+			},
 	)
 }
 
@@ -354,31 +422,6 @@ private fun ActionRow(
 			text = stringResource(label),
 			style = MeridianType.bodyDefault,
 			color = palette.textPrimary,
-		)
-	}
-}
-
-@Composable
-private fun ForwardButton() {
-	Row(
-		modifier = Modifier
-			.clip(RoundedCornerShape(18.dp))
-			.background(palette.accentButton)
-			.padding(start = 14.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Image(
-			painter = painterResource(R.drawable.ic_message_forward),
-			contentDescription = null,
-			modifier = Modifier.size(18.dp),
-			colorFilter = ColorFilter.tint(palette.textOnAccent),
-		)
-
-		Text(
-			text = stringResource(R.string.conversation_forward),
-			style = MeridianType.labelBadge,
-			color = palette.textOnAccent,
 		)
 	}
 }

@@ -27,6 +27,8 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 			vote = null,
 			loudness = emptyList(),
 			authorPhoto = "",
+			forwardFrom = null,
+			forwardPhotoId = "",
 		),
 	),
 	members = 0,
@@ -62,6 +64,8 @@ internal fun ConversationState.Content.withBotMessage(
 		vote = null,
 		loudness = emptyList(),
 		authorPhoto = "",
+		forwardFrom = null,
+		forwardPhotoId = "",
 	)
 
 	return copy(
@@ -85,13 +89,9 @@ internal fun ConversationState.Content.without(ids: Set<String>): ConversationSt
 	return copy(
 		lines = next,
 		days = next.days(),
-		selectedIds = emptySet(),
+		selectedId = emptySet(),
 		menuLineId = null,
-		pinnedId = if (pinnedId in ids) {
-			null
-		} else {
-			pinnedId
-		},
+		pinnedId = pinnedId.filter { id -> id !in ids },
 		reactions = reactions.filterKeys { it !in ids },
 		reactionViewers = reactionViewers.filterKeys { it !in ids },
 	)
@@ -103,4 +103,6 @@ private fun ChatLine.markDeleted(): ChatLine = copy(
 	edited = false,
 	replyAuthor = null,
 	replyText = null,
+	forwardFrom = null,
+	forwardPhotoId = "",
 )

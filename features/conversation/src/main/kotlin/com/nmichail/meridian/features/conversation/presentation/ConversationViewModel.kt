@@ -41,8 +41,13 @@ import com.nmichail.meridian.shared.chat.domain.usecase.MarkReadUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReactUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadReactionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveReactionUseCase
+import com.nmichail.meridian.shared.chat.domain.entity.ForwardDraft
+import com.nmichail.meridian.shared.chat.domain.entity.ForwardItem
+import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendMessageUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendNoteUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SaveForwardDraftUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.time.Instant
 import javax.inject.Inject
@@ -74,6 +79,9 @@ class ConversationViewModel @Inject constructor(
 	private val readVoiceLoudnessUseCase: ReadVoiceLoudnessUseCase,
 	private val readChatPhotoUseCase: ReadChatPhotoUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
+	private val saveForwardDraftUseCase: SaveForwardDraftUseCase,
+	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
 ) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
 
 	override fun initState(): ConversationState = ConversationState.Initial
@@ -101,6 +109,7 @@ class ConversationViewModel @Inject constructor(
 					),
 				),
 			)
+
 			is ConversationIntent.Vote               -> handleSendNote(
 				ChatNote.VoteBody(
 					Vote(
@@ -110,6 +119,7 @@ class ConversationViewModel @Inject constructor(
 					),
 				),
 			)
+
 			is ConversationIntent.ClearFile          -> handleClearFile()
 			is ConversationIntent.OpenFile           -> handleOpenFile(intent.fileId, intent.fileName, intent.fileType)
 			is ConversationIntent.ReadVoice          -> handleReadVoice(intent.fileId)
@@ -119,15 +129,19 @@ class ConversationViewModel @Inject constructor(
 			is ConversationIntent.SyncTitles         -> handleSyncTitles()
 			is ConversationIntent.OpenPerson         -> handleOpenPerson()
 			is ConversationIntent.StartCall          -> handleStartCall()
-			is ConversationIntent.OpenLink          -> handleOpenLink(intent.url)
+			is ConversationIntent.OpenLink           -> handleOpenLink(intent.url)
 			is ConversationIntent.OpenMessage        -> handleOpenMessage(intent.lineId)
 			is ConversationIntent.DismissMessageMenu -> handleDismissMessageMenu()
 			is ConversationIntent.PickReaction       -> handlePickReaction(intent.lineId, intent.reaction)
 			is ConversationIntent.Pin                -> handlePin(intent.lineId)
+			is ConversationIntent.PinSelection       -> handlePinSelection()
 			is ConversationIntent.StartDiscussion    -> handleStartDiscussion(intent.lineId)
 			is ConversationIntent.StartSelection     -> handleStartSelection(intent.lineId)
 			is ConversationIntent.ClearSelection     -> handleClearSelection()
 			is ConversationIntent.DeleteSelection    -> handleDeleteSelection()
+			is ConversationIntent.StartForward       -> handleStartForward(intent.lineId)
+			is ConversationIntent.ApplyForward       -> handleApplyForward()
+			is ConversationIntent.CancelForward      -> handleCancelForward()
 		}
 	}
 
@@ -156,8 +170,12 @@ class ConversationViewModel @Inject constructor(
 				editingText = "",
 				sending = false,
 				menuLineId = null,
-				pinnedId = null,
-				selectedIds = emptySet(),
+				pinnedId = emptyList(),
+				selectedId = emptySet(),
+				forwardFrom = "",
+				forwardContent = ForwardContent.None,
+				forwardPhotoId = "",
+				forwardItems = emptyList(),
 				reactions = emptyMap(),
 				reactionViewers = emptyMap(),
 				usedReactions = emptyList(),
@@ -176,6 +194,10 @@ class ConversationViewModel @Inject constructor(
 				voiceReading = emptySet(),
 			),
 		)
+
+		if (readForwardDraftUseCase() != null) {
+			handleApplyForward()
+		}
 
 		if (bot) {
 			handleOpenBot()
@@ -422,13 +444,15 @@ class ConversationViewModel @Inject constructor(
 		val files = currentState.files
 		val draft = currentState.draft.trim()
 		val text = when {
-			draft.isNotEmpty() -> draft
+			draft.isNotEmpty()                                                     -> draft
 			files.any { file -> file.document || !file.type.startsWith("image/") } -> files.spokenName()
-			files.isNotEmpty() -> ""
-			else -> ""
+			files.isNotEmpty()                                                     -> ""
+			else                                                                   -> ""
 		}
+		val forwardItems = currentState.forwardItems
+		val empty = text.isEmpty() && files.isEmpty() && forwardItems.isEmpty()
 
-		if ((text.isEmpty() && files.isEmpty()) || currentState.sending) {
+		if (empty || currentState.sending) {
 			return
 		}
 
@@ -444,28 +468,106 @@ class ConversationViewModel @Inject constructor(
 			return
 		}
 
-		handleSendMessage(currentState, text)
+		handleSendMessage(currentState, text, forwardItems)
 	}
 
-	private fun handleSendMessage(currentState: ConversationState.Content, text: String) {
+	private fun handleSendMessage(
+		currentState: ConversationState.Content,
+		text: String,
+		forwardItems: List<ForwardItem>,
+	) {
 		val files = currentState.files
+		val forwardFrom = currentState.forwardFrom
+		val forwardPhotoId = currentState.forwardPhotoId
 
-		setState(currentState.copy(sending = true, replyAuthor = "", replyName = "", replyText = "", fileName = "", previews = emptyList()))
+		clearForwardDraftUseCase()
+		setState(
+			currentState.copy(
+				sending = true,
+				replyAuthor = "",
+				replyName = "",
+				replyText = "",
+				forwardFrom = "",
+				forwardContent = ForwardContent.None,
+				forwardPhotoId = "",
+				forwardItems = emptyList(),
+				fileName = "",
+				previews = emptyList(),
+			),
+		)
 		handleDraft("")
 
 		launchTry {
-			handleUpload(currentState, text, files)
+			forwardItems.forEach { item ->
+				val photos = if (item.fileId.isNotEmpty()) listOf(item.fileId) else emptyList()
+				sendMessageUseCase(
+					chatId = currentState.chatId,
+					text = item.text,
+					replyAuthor = "",
+					replyText = "",
+					threadRoot = currentState.rootId.orEmpty(),
+					fileId = item.fileId,
+					fileName = item.fileName,
+					fileType = item.fileType,
+					photoId = photos,
+					forwardFrom = forwardFrom,
+					forwardPhotoId = forwardPhotoId,
+				)
+			}
+
+			if (text.isNotEmpty() || files.isNotEmpty()) {
+				handleUpload(currentState, text, files)
+			}
 
 			val sent = state.value as? ConversationState.Content ?: return@launchTry
 
 			setState(sent.copy(sending = false, files = emptyList()))
 			handleLoadMessages()
 		} catch { error ->
-			(state.value as? ConversationState.Content)?.let { currentState ->
-				setState(currentState.copy(fileName = currentState.files.attachedName(), previews = currentState.files.previews()))
-			}
+			handleRestoreForwardAfterSendFailure(
+				currentState = currentState,
+				forwardItems = forwardItems,
+				forwardFrom = forwardFrom,
+				forwardPhotoId = forwardPhotoId,
+			)
 			handleSendFailure(error)
 		}
+	}
+
+	private fun handleRestoreForwardAfterSendFailure(
+		currentState: ConversationState.Content,
+		forwardItems: List<ForwardItem>,
+		forwardFrom: String,
+		forwardPhotoId: String,
+	) {
+		val current = state.value as? ConversationState.Content ?: return
+		if (forwardItems.isEmpty()) {
+			setState(
+				current.copy(
+					fileName = current.files.attachedName(),
+					previews = current.files.previews(),
+				),
+			)
+			return
+		}
+
+		saveForwardDraftUseCase(
+			ForwardDraft(
+				from = forwardFrom,
+				photoId = forwardPhotoId,
+				items = forwardItems,
+			),
+		)
+		setState(
+			current.copy(
+				fileName = current.files.attachedName(),
+				previews = current.files.previews(),
+				forwardFrom = forwardFrom,
+				forwardContent = currentState.forwardContent,
+				forwardPhotoId = forwardPhotoId,
+				forwardItems = forwardItems,
+			),
+		)
 	}
 
 	private suspend fun handleUpload(currentState: ConversationState.Content, text: String, files: List<DraftFile>) {
@@ -476,15 +578,17 @@ class ConversationViewModel @Inject constructor(
 
 		if (files.isEmpty()) {
 			sendMessageUseCase(
-				chatId,
-				text,
-				replyAuthor,
-				replyText,
-				threadRoot,
-				"",
-				"",
-				"",
-				emptyList(),
+				chatId = chatId,
+				text = text,
+				replyAuthor = replyAuthor,
+				replyText = replyText,
+				threadRoot = threadRoot,
+				fileId = "",
+				fileName = "",
+				fileType = "",
+				photoId = emptyList(),
+				forwardFrom = "",
+				forwardPhotoId = "",
 			)
 
 			return
@@ -494,24 +598,26 @@ class ConversationViewModel @Inject constructor(
 			val photoId = uploadPhotoUseCase(file.bytes, file.type)
 			val image = file.type.startsWith("image/") && !file.document
 			val caption = when {
-				index != 0 -> if (image) "" else file.name
+				index != 0        -> if (image) "" else file.name
 				text.isNotEmpty() -> text
-				image -> ""
-				else -> file.name
+				image             -> ""
+				else              -> file.name
 			}
 			val sentAsFile = file.document || file.type.startsWith("video/")
 			val fileType = if (sentAsFile) file.type.markedFile(file.bytes.size) else file.type
 
 			sendMessageUseCase(
-				chatId,
-				caption,
-				if (index == 0) replyAuthor else "",
-				if (index == 0) replyText else "",
-				threadRoot,
-				photoId,
-				file.name,
-				fileType,
-				listOf(photoId),
+				chatId = chatId,
+				text = caption,
+				replyAuthor = if (index == 0) replyAuthor else "",
+				replyText = if (index == 0) replyText else "",
+				threadRoot = threadRoot,
+				fileId = photoId,
+				fileName = file.name,
+				fileType = fileType,
+				photoId = listOf(photoId),
+				forwardFrom = "",
+				forwardPhotoId = "",
 			)
 		}
 	}
@@ -564,7 +670,7 @@ class ConversationViewModel @Inject constructor(
 	private fun handleOpenMessage(lineId: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
 
-		if (currentState.selectedIds.isNotEmpty()) {
+		if (currentState.selectedId.isNotEmpty()) {
 			handleToggleSelection(lineId)
 
 			return
@@ -619,17 +725,121 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handlePin(lineId: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
+		val pinnedId = if (lineId in currentState.pinnedId) {
+			currentState.pinnedId.filter { id -> id != lineId }
+		} else {
+			currentState.pinnedId + lineId
+		}
 
 		setState(
 			currentState.copy(
 				menuLineId = null,
-				pinnedId = if (currentState.pinnedId == lineId) {
-					null
-				} else {
-					lineId
-				},
-			)
+				selectedId = emptySet(),
+				pinnedId = pinnedId,
+			),
 		)
+	}
+
+	private fun handlePinSelection() {
+		val currentState = state.value as? ConversationState.Content ?: return
+		val selected = currentState.selectedId
+		val allPinned = selected.isNotEmpty() && selected.all { id -> id in currentState.pinnedId }
+		val pinnedId = if (allPinned) {
+			currentState.pinnedId.filter { id -> id !in selected }
+		} else {
+			currentState.pinnedId + selected.filter { id -> id !in currentState.pinnedId }
+		}
+
+		setState(
+			currentState.copy(
+				menuLineId = null,
+				selectedId = emptySet(),
+				pinnedId = pinnedId,
+			),
+		)
+	}
+
+	private fun handleStartForward(lineId: String?) {
+		val currentState = state.value as? ConversationState.Content ?: return
+		val ids = when {
+			!lineId.isNullOrBlank()              -> setOf(lineId)
+			currentState.selectedId.isNotEmpty() -> currentState.selectedId
+			else                                 -> return
+		}
+		val lines = currentState.lines.filter { line -> line.id in ids }
+		if (lines.isEmpty()) {
+			return
+		}
+
+		val items = lines.map { line ->
+			ForwardItem(
+				text = line.poll?.question?.takeIf { it.isNotBlank() }
+					?: line.text.trim().ifEmpty { line.fileName },
+				author = line.author?.takeIf { it.isNotBlank() }
+					?: currentState.selfName.ifBlank { currentState.title },
+				fileId = line.fileId,
+				fileName = line.fileName,
+				fileType = line.fileType,
+			)
+		}
+
+		saveForwardDraftUseCase(
+			ForwardDraft(
+				from = currentState.title,
+				photoId = currentState.barPhoto,
+				items = items,
+			),
+		)
+		setState(currentState.copy(menuLineId = null, selectedId = emptySet()))
+		router.navigateToForward()
+	}
+
+	private fun handleApplyForward() {
+		val currentState = state.value as? ConversationState.Content ?: return
+		val draft = readForwardDraftUseCase() ?: return
+
+		setState(
+			currentState.copy(
+				forwardFrom = draft.from,
+				forwardContent = handleForwardContent(draft.items),
+				forwardPhotoId = draft.photoId,
+				forwardItems = draft.items,
+				replyAuthor = "",
+				replyName = "",
+				replyText = "",
+			),
+		)
+	}
+
+	private fun handleCancelForward() {
+		val currentState = state.value as? ConversationState.Content ?: return
+		clearForwardDraftUseCase()
+		setState(
+			currentState.copy(
+				forwardFrom = "",
+				forwardContent = ForwardContent.None,
+				forwardPhotoId = "",
+				forwardItems = emptyList(),
+			),
+		)
+	}
+
+	private fun handleForwardContent(items: List<ForwardItem>): ForwardContent {
+		if (items.isEmpty()) {
+			return ForwardContent.None
+		}
+
+		if (items.size > 1) {
+			return ForwardContent.Many(count = items.size)
+		}
+
+		val item = items.first()
+		val image = item.fileType.startsWith("image/") && item.fileId.isNotEmpty()
+		return when {
+			image                    -> ForwardContent.Photo
+			item.fileId.isNotEmpty() -> ForwardContent.File
+			else                     -> ForwardContent.Text(value = item.text)
+		}
 	}
 
 	private fun handleStartDiscussion(lineId: String) {
@@ -651,30 +861,30 @@ class ConversationViewModel @Inject constructor(
 	private fun handleStartSelection(lineId: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
 
-		setState(currentState.copy(menuLineId = null, selectedIds = setOf(lineId)))
+		setState(currentState.copy(menuLineId = null, selectedId = setOf(lineId)))
 	}
 
 	private fun handleToggleSelection(lineId: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
 
-		val next = if (lineId in currentState.selectedIds) {
-			currentState.selectedIds - lineId
+		val next = if (lineId in currentState.selectedId) {
+			currentState.selectedId - lineId
 		} else {
-			currentState.selectedIds + lineId
+			currentState.selectedId + lineId
 		}
 
-		setState(currentState.copy(selectedIds = next))
+		setState(currentState.copy(selectedId = next))
 	}
 
 	private fun handleClearSelection() {
 		val currentState = state.value as? ConversationState.Content ?: return
 
-		setState(currentState.copy(selectedIds = emptySet()))
+		setState(currentState.copy(selectedId = emptySet()))
 	}
 
 	private fun handleDeleteSelection() {
 		val currentState = state.value as? ConversationState.Content ?: return
-		val ids = currentState.selectedIds
+		val ids = currentState.selectedId
 
 		setState(currentState.without(ids))
 
@@ -764,7 +974,7 @@ class ConversationViewModel @Inject constructor(
 		setEvent(
 			when (recommended) {
 				DefaultErrorEvent.NoConnection -> ConversationEvent.NoConnection
-				DefaultErrorEvent.Default -> ConversationEvent.Error
+				DefaultErrorEvent.Default      -> ConversationEvent.Error
 			},
 		)
 	}
