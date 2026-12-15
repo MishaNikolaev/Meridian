@@ -108,6 +108,8 @@ class ChatRepositoryImplTest {
 		vote = null,
 		loudness = emptyList(),
 		authorPhoto = "",
+		forwardFrom = null,
+		forwardPhotoId = "",
 	)
 
 	private val chatThread = ChatThread(

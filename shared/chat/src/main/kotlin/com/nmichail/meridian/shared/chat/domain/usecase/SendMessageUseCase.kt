@@ -5,4 +5,33 @@ import javax.inject.Inject
 
 class SendMessageUseCase @Inject constructor(
 	private val repository: ChatRepository,
-) : suspend (String, String, String, String, String, String, String, String, List<String>) -> Unit by repository::sendMessage
+) {
+
+	suspend operator fun invoke(
+		chatId: String,
+		text: String,
+		replyAuthor: String,
+		replyText: String,
+		threadRoot: String,
+		fileId: String,
+		fileName: String,
+		fileType: String,
+		photoId: List<String>,
+		forwardFrom: String,
+		forwardPhotoId: String,
+	) {
+		repository.sendMessage(
+			chatId = chatId,
+			text = text,
+			replyAuthor = replyAuthor,
+			replyText = replyText,
+			threadRoot = threadRoot,
+			fileId = fileId,
+			fileName = fileName,
+			fileType = fileType,
+			photoId = photoId,
+			forwardFrom = forwardFrom,
+			forwardPhotoId = forwardPhotoId,
+		)
+	}
+}

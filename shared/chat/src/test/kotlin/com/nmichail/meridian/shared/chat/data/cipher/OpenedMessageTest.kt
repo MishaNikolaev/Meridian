@@ -12,6 +12,8 @@ class OpenedMessageTest {
 		fileId = "",
 		fileName = "",
 		fileType = "",
+		forwardFrom = "",
+		forwardPhotoId = "",
 	)
 
 	@Test
@@ -40,6 +42,8 @@ class OpenedMessageTest {
 			fileId = "blob",
 			fileName = "счёт.pdf",
 			fileType = "application/pdf",
+			forwardFrom = "",
+			forwardPhotoId = "",
 		)
 
 		assertEquals("счёт.pdf", decodeOpenedMessage(encoded).fileName)

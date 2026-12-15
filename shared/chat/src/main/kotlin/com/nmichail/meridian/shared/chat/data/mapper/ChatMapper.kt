@@ -148,6 +148,8 @@ internal fun MessageDto.toEntity(self: String?, author: String?): ChatLine {
 		deleted = false,
 		edited = false,
 		service = serviceText != null,
+		forwardFrom = opened?.forwardFrom?.takeIf { from -> from.isNotEmpty() },
+		forwardPhotoId = opened?.forwardPhotoId.orEmpty(),
 	)
 
 	return if (deleted) {
@@ -163,6 +165,8 @@ internal fun ChatLine.markDeleted(): ChatLine = copy(
 	edited = false,
 	replyAuthor = null,
 	replyText = null,
+	forwardFrom = null,
+	forwardPhotoId = "",
 )
 
 internal fun ReactionDto.toEntity(name: String, mine: Boolean, photoId: String): ChatReaction =

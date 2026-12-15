@@ -35,6 +35,8 @@ interface ChatRepository {
 		fileName: String,
 		fileType: String,
 		photoId: List<String>,
+		forwardFrom: String,
+		forwardPhotoId: String,
 	)
 
 	suspend fun markRead(messageId: String)

@@ -161,6 +161,8 @@ class ChatRepositoryImpl @Inject constructor(
 			fileName = "",
 			fileType = "",
 			photoId = emptyList(),
+			forwardFrom = "",
+			forwardPhotoId = "",
 		)
 	}
 
@@ -174,6 +176,8 @@ class ChatRepositoryImpl @Inject constructor(
 		fileName: String,
 		fileType: String,
 		photoId: List<String>,
+		forwardFrom: String,
+		forwardPhotoId: String,
 	) {
 		api.sendMessages(
 			chatId,
@@ -187,6 +191,8 @@ class ChatRepositoryImpl @Inject constructor(
 				fileName = fileName,
 				fileType = fileType,
 				photoId = photoId,
+				forwardFrom = forwardFrom,
+				forwardPhotoId = forwardPhotoId,
 			),
 		)
 	}
@@ -314,7 +320,7 @@ class ChatRepositoryImpl @Inject constructor(
 				reaction.toEntity(
 					name = names[reaction.userId].orEmpty(),
 					mine = reaction.userId == self,
-					photoId = photoLocalDataSource.readPersonPhoto(reaction.userId),
+					photoId = photoLocalDataSource.readPersonPhoto(reaction.userId) ?: "",
 				)
 			}
 		}.filterValues { reactions -> reactions.isNotEmpty() }
@@ -329,6 +335,8 @@ class ChatRepositoryImpl @Inject constructor(
 		fileName: String,
 		fileType: String,
 		photoId: List<String>,
+		forwardFrom: String,
+		forwardPhotoId: String,
 	): PostMessageDto {
 		val encryptedBody = ChatCipher.encrypt(
 			chatId = chatId,
@@ -339,6 +347,8 @@ class ChatRepositoryImpl @Inject constructor(
 				fileId = fileId,
 				fileName = fileName,
 				fileType = fileType,
+				forwardFrom = forwardFrom,
+				forwardPhotoId = forwardPhotoId,
 			),
 		)
 		val senderDeviceId = sessionRepository.getDeviceId() ?: throw GatewayException(code = GatewayCode.DEVICE_NOT_FOUND)
