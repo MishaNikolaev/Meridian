@@ -45,4 +45,6 @@ sealed interface ChatIntent {
 	data object NavigateBack : ChatIntent
 
 	data object SyncTitles : ChatIntent
+
+	data object CancelForward : ChatIntent
 }

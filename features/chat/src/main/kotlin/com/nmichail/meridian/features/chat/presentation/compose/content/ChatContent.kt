@@ -1,27 +1,36 @@
 package com.nmichail.meridian.features.chat.presentation.compose.content
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -37,6 +46,7 @@ import com.nmichail.meridian.component.ui.tab.MUiHeader
 import com.nmichail.meridian.component.ui.tab.MUiTab
 import com.nmichail.meridian.component.ui.tab.model.MUiTabModel
 import com.nmichail.meridian.component.ui.tab.model.MUiTitleSwitchModel
+import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.chat.presentation.ChatIntent
@@ -87,14 +97,14 @@ internal fun ChatContent(
 			)
 		}
 
-		if (state.section == ChatSection.ALL) {
+		if (state.section == ChatSection.ALL && !state.forwarding) {
 			MUiFab(
 				onClick = { onIntent(ChatIntent.ChangeCreate(open = true)) },
 			)
 		}
 
 		MUiSheet(
-			open = state.createOpen,
+			open = state.createOpen && !state.forwarding,
 			onDismiss = { onIntent(ChatIntent.ChangeCreate(open = false)) },
 		) {
 			CreateMenu(
@@ -109,6 +119,11 @@ private fun ChatBar(
 	state: ChatState.Content,
 	onIntent: (ChatIntent) -> Unit,
 ) {
+	if (state.forwarding) {
+		ForwardBar(onIntent = onIntent)
+		return
+	}
+
 	val corporateUnread = state.corporateChats.sumOf { chat -> chat.unread }
 	val externalUnread = state.externalTabChats.sumOf { chat -> chat.unread }
 
@@ -132,6 +147,40 @@ private fun ChatBar(
 		MUiIconButton(
 			icon = ChatR.drawable.ic_bell,
 			onClick = null,
+		)
+	}
+}
+
+@Composable
+private fun ForwardBar(onIntent: (ChatIntent) -> Unit) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 16.dp, vertical = 12.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		Image(
+			painter = painterResource(R.drawable.ic_back),
+			contentDescription = null,
+			modifier = Modifier
+				.size(20.dp)
+				.clickable {
+					onIntent(ChatIntent.CancelForward)
+				},
+			colorFilter = ColorFilter.tint(palette.textPrimary),
+		)
+
+		Text(
+			text = stringResource(ChatR.string.chat_forward_title),
+			style = MeridianType.titleCard,
+			color = palette.textPrimary,
+			modifier = Modifier.weight(1f),
+		)
+
+		MUiIconButton(
+			icon = R.drawable.ic_search,
+			onClick = { onIntent(ChatIntent.OpenSearch) },
 		)
 	}
 }
@@ -226,7 +275,7 @@ private fun SectionPage(
 	onIntent: (ChatIntent) -> Unit,
 ) {
 	when (section) {
-		ChatSection.ALL -> ChatList(
+		ChatSection.ALL         -> ChatList(
 			chats = if (state.corporate) {
 				state.corporateChats
 			} else {
@@ -238,11 +287,11 @@ private fun SectionPage(
 			modifier = Modifier.fillMaxSize(),
 		)
 
-		ChatSection.CATALOG -> CatalogList(
+		ChatSection.CATALOG     -> CatalogList(
 			modifier = Modifier.fillMaxSize(),
 		)
 
-		ChatSection.BOTS -> BotList(
+		ChatSection.BOTS        -> BotList(
 			onOpen = { id, title ->
 				onIntent(
 					ChatIntent.OpenBot(
@@ -294,9 +343,9 @@ private fun MeasureScope.placeSectionTabs(
 }
 
 private fun sectionLabel(section: ChatSection): Int = when (section) {
-	ChatSection.ALL -> ChatR.string.chat_section_all
-	ChatSection.CATALOG -> ChatR.string.chat_section_catalog
-	ChatSection.BOTS -> ChatR.string.chat_section_bots
+	ChatSection.ALL         -> ChatR.string.chat_section_all
+	ChatSection.CATALOG     -> ChatR.string.chat_section_catalog
+	ChatSection.BOTS        -> ChatR.string.chat_section_bots
 	ChatSection.DISCUSSIONS -> ChatR.string.chat_section_discussions
 }
 

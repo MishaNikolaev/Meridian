@@ -9,6 +9,8 @@ import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
+import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -22,6 +24,8 @@ class ChatViewModel @Inject constructor(
 	private val chatRealtime: ChatRealtime,
 	private val errorDelegate: ErrorDelegate,
 	private val router: ChatRouter,
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
+	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
 	private var updatesJob: Job? = null
 
@@ -49,6 +53,7 @@ class ChatViewModel @Inject constructor(
 			is ChatIntent.ChangeServer    -> handleNavigateToWorkspace()
 			is ChatIntent.NavigateBack    -> handleNavigateBack()
 			is ChatIntent.SyncTitles      -> handleSyncTitles()
+			is ChatIntent.CancelForward   -> handleCancelForward()
 		}
 	}
 
@@ -74,6 +79,10 @@ class ChatViewModel @Inject constructor(
 		val current = state.value as? ChatState.Content ?: return
 
 		if (current.section == section) {
+			return
+		}
+
+		if (current.forwarding && section == ChatSection.DISCUSSIONS) {
 			return
 		}
 
@@ -108,6 +117,10 @@ class ChatViewModel @Inject constructor(
 		corporate: Boolean,
 		personId: String,
 	) {
+		if (readForwardDraftUseCase() != null) {
+			return
+		}
+
 		router.navigateToDiscussion(
 			chatId = chatId,
 			title = title,
@@ -119,6 +132,9 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleNavigateToGroup() {
 		val current = state.value as? ChatState.Content ?: return
+		if (current.forwarding) {
+			return
+		}
 
 		setState(current.copy(createOpen = false))
 
@@ -126,12 +142,22 @@ class ChatViewModel @Inject constructor(
 	}
 
 	private fun handleOpenBot(id: String, title: String) {
+		if (readForwardDraftUseCase() != null) {
+			return
+		}
+
 		handleNavigateToConversation(
 			chatId = "bot:$id",
 			title = title,
 			corporate = false,
 			personId = "",
 		)
+	}
+
+	private fun handleCancelForward() {
+		clearForwardDraftUseCase()
+		val current = state.value as? ChatState.Content ?: return
+		setState(current.copy(forwarding = false))
 	}
 
 	private fun handleNavigateToConversation(
@@ -248,6 +274,7 @@ class ChatViewModel @Inject constructor(
 		val externalTabChats = chats.filter { chat -> !chat.isCorporate() }
 		val corporateDiscussions = discussions.filter { discussion -> discussion.isCorporate() }
 		val externalTabDiscussions = discussions.filter { discussion -> !discussion.isCorporate() }
+		val forwarding = readForwardDraftUseCase() != null
 
 		when (val current = state.value) {
 			is ChatState.Content -> setState(
@@ -256,6 +283,13 @@ class ChatViewModel @Inject constructor(
 					externalTabChats = externalTabChats,
 					corporateDiscussions = corporateDiscussions,
 					externalTabDiscussions = externalTabDiscussions,
+					forwarding = forwarding,
+					section = if (forwarding && current.section == ChatSection.DISCUSSIONS) {
+						ChatSection.ALL
+					} else {
+						current.section
+					},
+					createOpen = if (forwarding) false else current.createOpen,
 				),
 			)
 
@@ -268,6 +302,7 @@ class ChatViewModel @Inject constructor(
 					corporateDiscussions = corporateDiscussions,
 					externalTabDiscussions = externalTabDiscussions,
 					createOpen = false,
+					forwarding = forwarding,
 				),
 			)
 		}

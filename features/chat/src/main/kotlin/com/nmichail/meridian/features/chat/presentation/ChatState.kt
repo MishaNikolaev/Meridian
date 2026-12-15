@@ -24,6 +24,7 @@ sealed interface ChatState {
 		val corporateDiscussions: List<ChatDiscussion>,
 		val externalTabDiscussions: List<ChatDiscussion>,
 		val createOpen: Boolean,
+		val forwarding: Boolean,
 	) : ChatState
 
 	data object Error : ChatState
