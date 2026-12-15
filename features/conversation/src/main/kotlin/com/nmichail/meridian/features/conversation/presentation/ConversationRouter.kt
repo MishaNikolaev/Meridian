@@ -12,6 +12,15 @@ interface ConversationRouter {
 		personId: String,
 	)
 
+	fun navigateToConversation(
+		chatId: String,
+		title: String,
+		corporate: Boolean,
+		personId: String,
+	)
+
+	fun navigateToForward()
+
 	fun navigateToPerson(
 		userId: String,
 		corporate: Boolean,

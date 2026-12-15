@@ -17,5 +17,7 @@ interface GlobalRouter {
 
 	fun navigateBack()
 
+	fun navigateBackToMain()
+
 	fun openLink(url: String)
 }

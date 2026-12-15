@@ -2,6 +2,7 @@ package com.nmichail.meridian.core.navigation.router
 
 import com.github.terrakok.cicerone.Router
 import com.github.terrakok.cicerone.Screen
+import com.nmichail.meridian.core.navigation.screen.MainHostScreen
 
 class FullScreenRouter(private val router: Router) {
 
@@ -23,6 +24,17 @@ class FullScreenRouter(private val router: Router) {
 	fun navigateBack() {
 		router.exit()
 		screens.removeLastOrNull()
+	}
+
+	fun navigateBackToMain() {
+		while (screens.lastOrNull() !is MainHostScreen) {
+			if (screens.isEmpty()) {
+				return
+			}
+
+			router.exit()
+			screens.removeLastOrNull()
+		}
 	}
 
 	fun finishChain() {

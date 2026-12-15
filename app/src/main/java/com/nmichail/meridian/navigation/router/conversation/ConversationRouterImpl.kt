@@ -7,11 +7,13 @@ import com.nmichail.meridian.features.conversation.presentation.getConversationS
 import com.nmichail.meridian.features.groups.info.presentation.getGroupInfoScreen
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
 import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
+import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.ui.call.getConferenceScreen
 import javax.inject.Inject
 
 class ConversationRouterImpl @Inject constructor(
 	private val router: GlobalRouter,
+	private val mainHostRouter: MainHostRouter,
 ) : ConversationRouter {
 	override fun navigateToDiscussion(
 		chatId: String,
@@ -32,6 +34,31 @@ class ConversationRouterImpl @Inject constructor(
 				personId = personId,
 			),
 		)
+	}
+
+	override fun navigateToConversation(
+		chatId: String,
+		title: String,
+		corporate: Boolean,
+		personId: String,
+	) {
+		if (ChatSessionHolder.current() == null) {
+			return
+		}
+
+		router.navigateTo(
+			getConversationScreen(
+				chatId = chatId,
+				title = title,
+				corporate = corporate,
+				personId = personId,
+			),
+		)
+	}
+
+	override fun navigateToForward() {
+		router.navigateBackToMain()
+		mainHostRouter.openHome()
 	}
 
 	override fun navigateToPerson(userId: String, corporate: Boolean) {
