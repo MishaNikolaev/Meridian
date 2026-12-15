@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.field.MUiSearchField
-import com.nmichail.meridian.component.ui.text.MUiTitleScreenText
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
@@ -52,8 +51,9 @@ import com.nmichail.meridian.features.contacts.presentation.ContactsState
 
 @Composable
 internal fun ContactsBar() {
-	MUiTitleScreenText(
+	Text(
 		text = stringResource(R.string.contacts_title),
+		style = MeridianType.titleCard,
 		color = palette.textPrimary,
 		modifier = Modifier
 			.fillMaxWidth()
