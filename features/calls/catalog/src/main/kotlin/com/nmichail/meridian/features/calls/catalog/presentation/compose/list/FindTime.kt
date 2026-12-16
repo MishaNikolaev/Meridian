@@ -32,11 +32,6 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.calls.catalog.presentation.PLAN_DAYS
-import com.nmichail.meridian.features.calls.catalog.presentation.planLabel
-import com.nmichail.meridian.features.calls.catalog.presentation.planNumber
-import com.nmichail.meridian.features.calls.catalog.presentation.passedSlots
-import com.nmichail.meridian.features.calls.catalog.presentation.planSlotLabels
 import com.nmichail.meridian.features.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 

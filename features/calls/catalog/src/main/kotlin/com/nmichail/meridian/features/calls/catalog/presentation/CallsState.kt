@@ -22,6 +22,7 @@ sealed interface CallsState {
 		val day: Int,
 		val slot: Int?,
 		val busyPersons: List<BusyPerson>?,
+		val freeSlots: List<Int>,
 		val finished: List<FinishedConference>,
 		val planned: List<PlannedConference>,
 		val conferenceLink: String?,
