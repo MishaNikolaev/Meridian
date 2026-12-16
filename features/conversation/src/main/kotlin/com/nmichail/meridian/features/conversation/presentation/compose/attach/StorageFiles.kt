@@ -14,10 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -97,14 +94,13 @@ internal fun FilePlaces(
 	sheet: SheetHeight,
 	modifier: Modifier = Modifier,
 ) {
-	val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
 	val scroll = rememberPollScroll(fraction = sheet.fraction, onSlide = sheet.slide)
 
 	LazyColumn(
 		modifier = modifier
 			.fillMaxWidth()
 			.nestedScroll(scroll),
-		contentPadding = PaddingValues(bottom = bottom),
+		contentPadding = PaddingValues(bottom = 16.dp),
 	) {
 		item {
 			PlaceRow(

@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -56,9 +53,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.FileProvider
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import androidx.core.content.FileProvider
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.rememberSheetHeight
 import java.io.File
@@ -164,7 +161,7 @@ private fun AttachPanel(
 				.fillMaxSize()
 				.clickable(interactionSource = scrim, indication = null, onClick = onDismiss),
 		)
-		Box(
+		Column(
 			modifier = Modifier
 				.fillMaxWidth()
 				.fillMaxHeight(sheet.fraction)
@@ -174,23 +171,29 @@ private fun AttachPanel(
 				.focusProperties { canFocus = false }
 				.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
 		) {
-			when (tab) {
-				AttachTab.Gallery -> GalleryGrid(photos, chosen, onToggle, onCamera, onAllow, Modifier.fillMaxSize())
-				AttachTab.Files -> FilePlaces(docs, onBrowse, onImages, onPhoto, onAllow, sheet, Modifier.fillMaxSize())
-				AttachTab.Poll -> Unit
+			AttachHandle()
+			AttachHeader(
+				tab = tab,
+				onClose = onDismiss,
+			)
+			Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+				when (tab) {
+					AttachTab.Gallery -> GalleryGrid(photos, chosen, onToggle, onCamera, onAllow, Modifier.fillMaxSize())
+					AttachTab.Files -> FilePlaces(docs, onBrowse, onImages, onPhoto, onAllow, sheet, Modifier.fillMaxSize())
+					AttachTab.Poll -> Unit
+				}
 			}
 			if (captioning) {
-				CaptionBar(
-					onSend = onSend,
-					modifier = Modifier.align(Alignment.BottomCenter),
-				)
+				CaptionBar(onSend = onSend)
 			} else {
-				SheetTabs(
+				AttachNavBar(
 					tab = tab,
-					onTab = { tab = it },
-					onPoll = onPoll,
-					visible = sheet.fraction < 1f,
-					modifier = Modifier.align(Alignment.BottomCenter),
+					onTab = { next ->
+						when (next) {
+							AttachTab.Poll -> onPoll()
+							else -> tab = next
+						}
+					},
 				)
 			}
 		}
@@ -211,37 +214,37 @@ private fun GalleryGrid(
 		return
 	}
 
-	val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 88.dp
-
 	LazyVerticalGrid(
 		columns = GridCells.Fixed(count = 3),
 		modifier = modifier.fillMaxWidth(),
-		contentPadding = PaddingValues(start = 8.dp, top = 8.dp, end = 8.dp, bottom = bottom),
-		horizontalArrangement = Arrangement.spacedBy(4.dp),
-		verticalArrangement = Arrangement.spacedBy(4.dp),
+		contentPadding = PaddingValues(start = 2.dp, top = 2.dp, end = 2.dp, bottom = 8.dp),
+		horizontalArrangement = Arrangement.spacedBy(2.dp),
+		verticalArrangement = Arrangement.spacedBy(2.dp),
 	) {
 		item {
 			Box(
 				modifier = Modifier
 					.aspectRatio(1f)
-					.clip(RoundedCornerShape(8.dp))
-					.background(palette.textPrimary)
+					.background(palette.field)
 					.clickable(onClick = onCamera),
 				contentAlignment = Alignment.Center,
 			) {
 				Image(
 					painter = painterResource(R.drawable.ic_camera),
 					contentDescription = null,
+					colorFilter = ColorFilter.tint(palette.textSecondary),
 					modifier = Modifier.size(28.dp),
 				)
 			}
 		}
 		items(items = photos, key = { file -> file.uri.toString() }) { file ->
+			val index = chosen.indexOf(file.uri)
 			MarkedPhoto(
 				uri = file.uri,
 				name = file.name,
 				video = file.video,
-				marked = file.uri in chosen,
+				marked = index >= 0,
+				mark = if (index >= 0) (index + 1).toString() else "",
 				onClick = { onToggle(file.uri) },
 			)
 		}
@@ -262,57 +265,15 @@ private fun AllowLine(onAllow: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SheetTabs(
-	tab: AttachTab,
-	onTab: (AttachTab) -> Unit,
-	onPoll: () -> Unit,
-	visible: Boolean,
-	modifier: Modifier = Modifier,
-) {
-	if (!visible) {
-		return
-	}
-
-	Row(
-		modifier = modifier
-			.navigationBarsPadding()
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)
-			.clip(RoundedCornerShape(22.dp))
-			.background(palette.surface.copy(alpha = 0.75f))
-			.padding(horizontal = 8.dp, vertical = 6.dp),
-		horizontalArrangement = Arrangement.spacedBy(space = 12.dp, alignment = Alignment.CenterHorizontally),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		TabLabel(
-			icon = R.drawable.ic_gallery,
-			text = stringResource(R.string.conversation_attach_gallery),
-			selected = tab == AttachTab.Gallery,
-			onClick = { onTab(AttachTab.Gallery) },
-		)
-		TabLabel(
-			icon = R.drawable.ic_file,
-			text = stringResource(R.string.conversation_attach_file),
-			selected = tab == AttachTab.Files,
-			onClick = { onTab(AttachTab.Files) },
-		)
-		TabLabel(
-			icon = R.drawable.ic_poll,
-			text = stringResource(R.string.conversation_attach_poll),
-			selected = tab == AttachTab.Poll,
-			onClick = onPoll,
-		)
-	}
-}
-
-@Composable
 private fun CaptionBar(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
 	var text by remember { mutableStateOf("") }
 
 	Row(
 		modifier = modifier
+			.fillMaxWidth()
+			.background(palette.surface)
 			.navigationBarsPadding()
-			.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)
-			.fillMaxWidth(),
+			.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
@@ -324,7 +285,7 @@ private fun CaptionBar(onSend: (String) -> Unit, modifier: Modifier = Modifier) 
 			modifier = Modifier
 				.weight(1f)
 				.clip(RoundedCornerShape(22.dp))
-				.background(palette.surface.copy(alpha = 0.92f))
+				.background(palette.field)
 				.padding(horizontal = 16.dp, vertical = 12.dp),
 			decorationBox = { inner ->
 				Box {
@@ -354,33 +315,6 @@ private fun CaptionBar(onSend: (String) -> Unit, modifier: Modifier = Modifier) 
 				modifier = Modifier.size(width = 16.dp, height = 14.dp),
 			)
 		}
-	}
-}
-
-@Composable
-private fun TabLabel(icon: Int, text: String, selected: Boolean, onClick: () -> Unit) {
-	val tint = if (selected) palette.accentPrimary else palette.textSecondary
-
-	Column(
-		modifier = Modifier
-			.clip(RoundedCornerShape(16.dp))
-			.background(if (selected) palette.accentPrimarySoft.copy(alpha = 0.75f) else Color.Transparent)
-			.clickable(onClick = onClick)
-			.padding(horizontal = 14.dp, vertical = 8.dp),
-		horizontalAlignment = Alignment.CenterHorizontally,
-	) {
-		Image(
-			painter = painterResource(icon),
-			contentDescription = null,
-			colorFilter = ColorFilter.tint(tint),
-			modifier = Modifier.size(22.dp),
-		)
-		Text(
-			text = text,
-			style = MeridianType.chatMeta,
-			color = tint,
-			modifier = Modifier.padding(top = 4.dp),
-		)
 	}
 }
 

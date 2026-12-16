@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,11 +52,11 @@ internal fun MarkedPhoto(
 	marked: Boolean,
 	onClick: () -> Unit,
 	video: Boolean = false,
+	mark: String = "",
 ) {
 	Box(
 		modifier = Modifier
 			.aspectRatio(1f)
-			.clip(RoundedCornerShape(8.dp))
 			.clickable(onClick = onClick),
 	) {
 		if (video) {
@@ -68,17 +69,22 @@ internal fun MarkedPhoto(
 				modifier = Modifier.fillMaxSize(),
 			)
 		}
-		if (marked) {
-			Box(
-				modifier = Modifier
-					.align(Alignment.TopEnd)
-					.padding(4.dp)
-					.size(22.dp)
-					.clip(CircleShape)
-					.background(palette.accentPrimary),
-				contentAlignment = Alignment.Center,
-			) {
-				Text(text = "✓", color = Color.White, style = MeridianType.chatMeta)
+		Box(
+			modifier = Modifier
+				.align(Alignment.TopEnd)
+				.padding(6.dp)
+				.size(22.dp)
+				.clip(CircleShape)
+				.background(if (marked) palette.accentPrimary else Color.Black.copy(alpha = 0.22f))
+				.border(width = 1.5.dp, color = Color.White.copy(alpha = 0.9f), shape = CircleShape),
+			contentAlignment = Alignment.Center,
+		) {
+			if (marked) {
+				Text(
+					text = mark.ifEmpty { "✓" },
+					color = Color.White,
+					style = MeridianType.chatMeta,
+				)
 			}
 		}
 	}
