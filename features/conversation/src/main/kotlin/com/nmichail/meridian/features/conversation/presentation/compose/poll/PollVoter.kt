@@ -5,4 +5,5 @@ internal data class PollVoter(
 	val name: String,
 	val userId: String,
 	val photoId: String,
+	val sentAt: String = "",
 )

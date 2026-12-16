@@ -9,7 +9,13 @@ import kotlinx.coroutines.CoroutineScope
 
 internal val LocalTallies = staticCompositionLocalOf { emptyMap<String, PollVotes>() }
 
-internal val LocalPollVotes = staticCompositionLocalOf<(List<String>, List<PollVoter>) -> Unit> { { _, _ -> } }
+internal data class PollBallot(
+	val options: List<String>,
+	val counts: List<Int>,
+	val voters: List<PollVoter>,
+)
+
+internal val LocalPollVotes = staticCompositionLocalOf<(PollBallot) -> Unit> { { } }
 
 internal val LocalComposePoll = staticCompositionLocalOf { {} }
 
@@ -29,7 +35,13 @@ internal fun note(
 	publish(current.copy(sending = true))
 
 	run {
-		send(current.chatId, current.rootId.orEmpty(), note)
+		// Votes belong to the poll message, not the discussion thread.
+		val threadRoot = when (note) {
+			is ChatNote.VoteBody -> ""
+			else -> current.rootId.orEmpty()
+		}
+
+		send(current.chatId, threadRoot, note)
 
 		val content = read() as? ConversationState.Content ?: return@run
 
@@ -62,6 +74,7 @@ internal fun List<ChatLine>.tallies(): Map<String, PollVotes> {
 					name = who,
 					userId = line.authorId,
 					photoId = line.authorPhoto,
+					sentAt = line.sentAt.orEmpty(),
 				)
 			},
 		)

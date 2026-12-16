@@ -54,6 +54,7 @@ internal fun MessageWords(
 				solution = poll.solution,
 				voters = tally?.voters.orEmpty(),
 				anonymous = poll.anonymous,
+				revote = poll.revote,
 				onPick = { index ->
 					onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
 				},

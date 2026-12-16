@@ -59,7 +59,7 @@ import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.OpenPoll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollVoteSheet
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollVoter
+import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollBallot
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.tallies
 import com.nmichail.meridian.features.conversation.presentation.compose.component.EditBar
 import com.nmichail.meridian.features.conversation.presentation.compose.component.MentionList
@@ -204,10 +204,10 @@ private fun ConversationReady(
 	onDismissReactions: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
-	var ballots by remember { mutableStateOf<Pair<List<String>, List<PollVoter>>?>(null) }
+	var ballots by remember { mutableStateOf<PollBallot?>(null) }
 
 	CompositionLocalProvider(
-		LocalPollVotes provides { options, voters -> ballots = options to voters },
+		LocalPollVotes provides { ballot -> ballots = ballot },
 	) {
 		Box(modifier = Modifier.fillMaxSize()) {
 			Column(modifier = Modifier.fillMaxSize()) {
@@ -236,8 +236,7 @@ private fun ConversationReady(
 
 			PollVoteSheet(
 				open = ballots != null,
-				options = ballots?.first.orEmpty(),
-				voters = ballots?.second.orEmpty(),
+				ballot = ballots,
 				onDismiss = { ballots = null },
 			)
 		}

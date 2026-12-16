@@ -14,6 +14,9 @@ internal fun Poll.toText(): String {
 		if (anonymous) {
 			append("\nanon")
 		}
+		if (revote) {
+			append("\nrevote")
+		}
 		append("\n")
 		append(clean.joinToString(separator = "\n"))
 	}
@@ -59,6 +62,7 @@ internal fun String.toPoll(): Poll? {
 		""
 	}
 	val anonymous = body.removeAll { line -> line == "anon" }
+	val revote = body.removeAll { line -> line == "revote" }
 
 	if (body.size <= 2) {
 		return null
@@ -71,6 +75,7 @@ internal fun String.toPoll(): Poll? {
 		correct = quiz.getOrNull(1)?.toIntOrNull() ?: -1,
 		solution = quiz.drop(2).joinToString("\t"),
 		anonymous = anonymous,
+		revote = revote,
 	)
 }
 

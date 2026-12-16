@@ -50,6 +50,7 @@ sealed interface ConversationIntent {
 		val correct: Int,
 		val solution: String,
 		val anonymous: Boolean,
+		val revote: Boolean,
 	) : ConversationIntent
 
 	data class Vote(
