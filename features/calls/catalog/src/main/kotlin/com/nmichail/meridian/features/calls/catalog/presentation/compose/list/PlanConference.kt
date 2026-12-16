@@ -28,10 +28,6 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
-import com.nmichail.meridian.features.calls.catalog.presentation.planEndsAt
-import com.nmichail.meridian.features.calls.catalog.presentation.planStartsAt
-import com.nmichail.meridian.features.calls.catalog.presentation.planLabel
-import com.nmichail.meridian.features.calls.catalog.presentation.planSlotLabels
 import java.time.LocalDateTime
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 

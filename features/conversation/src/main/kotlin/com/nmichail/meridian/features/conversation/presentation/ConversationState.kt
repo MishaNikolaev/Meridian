@@ -15,6 +15,9 @@ sealed interface ConversationState {
 		val title: String,
 		val lines: List<ChatLine>,
 		val days: Map<String, List<DayLine>>,
+		val pollVotes: Map<String, PollVotes>,
+		val votesPollId: String?,
+		val composePoll: Boolean,
 		val members: Int,
 		val people: List<ChatPerson>,
 		val selfName: String,
@@ -64,3 +67,18 @@ sealed interface ForwardContent {
 	data object File : ForwardContent
 	data class Text(val value: String) : ForwardContent
 }
+
+data class PollVoter(
+	val option: Int,
+	val name: String,
+	val userId: String,
+	val photoId: String,
+	val sentAt: String,
+)
+
+data class PollVotes(
+	val counts: List<Int>,
+	val picked: Int,
+	val voters: List<PollVoter>,
+	val closed: Boolean,
+)

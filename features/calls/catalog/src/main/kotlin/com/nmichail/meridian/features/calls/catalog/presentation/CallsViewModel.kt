@@ -16,9 +16,6 @@ import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
-import com.nmichail.meridian.shared.calls.domain.entity.passed
-import com.nmichail.meridian.shared.calls.domain.entity.plusPassed
-import com.nmichail.meridian.shared.calls.domain.entity.upcoming
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadFinishedConferencesUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadPlannedConferencesUseCase
@@ -32,11 +29,13 @@ import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
+import java.time.LocalDate
 import java.time.LocalTime
 import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 
+@Suppress("MagicNumber")
 class CallsViewModel @Inject constructor(
 	private val loadBusyPeopleUseCase: LoadBusyPeopleUseCase,
 	private val loadCallsUseCase: LoadCallsUseCase,
@@ -87,9 +86,11 @@ class CallsViewModel @Inject constructor(
 		if (historyJob?.isActive == true) {
 			return
 		}
+
 		if (state.value !is CallsState.Content) {
 			setState(CallsState.Loading)
 		}
+
 		historyJob = launchTry {
 			val userId = getUserIdUseCase().orEmpty()
 			val calls = loadCallsUseCase()
@@ -99,38 +100,13 @@ class CallsViewModel @Inject constructor(
 				is CallsState.Content -> {
 					val codes = planned.map { conference -> conference.code }.toSet()
 					val merged = planned + current.planned.filter { conference -> conference.code !in codes }
-					val now = System.currentTimeMillis()
-					val currentFinished = current.finished.ifEmpty { finished }
-					val done = currentFinished.plusPassed(merged.passed(now))
-					if (done.size != currentFinished.size) {
-						saveFinishedConferencesUseCase(userId, done)
-					}
-					setState(current.copy(calls = calls, finished = done, planned = merged.upcoming(now)))
+					val (finished, planned) = handleHistory(userId, current.finished.ifEmpty { finished }, merged)
+					setState(current.copy(calls = calls, finished = finished, planned = planned))
 				}
 
-				else                  -> {
-					val now = System.currentTimeMillis()
-					val done = finished.plusPassed(planned.passed(now))
-					if (done.size != finished.size) {
-						saveFinishedConferencesUseCase(userId, done)
-					}
-					setState(
-						CallsState.Content(
-							page = CallPage.Conferences,
-							calls = calls,
-							screen = CallsDestination.List,
-							conferenceCode = null,
-							day = 0,
-							slot = null,
-							busyPersons = null,
-							finished = done,
-							planned = planned.upcoming(now),
-							conferenceLink = null, conferencePhoto = "", draftTitle = "",
-							lobbyTitle = "", lobbyOrganizer = "", lobbyHost = true,
-							guests = emptyList(), candidates = emptyList(), guestQuery = "",
-							openedTitle = "", destination = CallsDestination.Start, contactList = emptyList(),
-						),
-					)
+				else -> {
+					val (finished, planned) = handleHistory(userId, finished, planned)
+					handleOpened(calls = calls, finished = finished, planned = planned)
 				}
 			}
 			loadCallPhotos(calls)
@@ -141,6 +117,67 @@ class CallsViewModel @Inject constructor(
 			}
 			setState(CallsState.Error(message = error.userMessage()))
 		}
+	}
+
+	private suspend fun handleHistory(
+		userId: String,
+		finished: List<FinishedConference>,
+		planned: List<PlannedConference>,
+	): Pair<List<FinishedConference>, List<PlannedConference>> {
+		val now = System.currentTimeMillis()
+		val nextPlanned = planned.filter { conference -> handleFinishAt(conference) > now }
+		val passed = planned.filter { conference ->
+			handleFinishAt(conference) in 1L..now
+		}
+		val nextFinished = passed
+			.filter { conference ->
+				conference.code.isNotEmpty() && finished.none { item -> item.code == conference.code }
+			}
+			.map { conference ->
+				val finishAt = handleFinishAt(conference)
+				FinishedConference(
+					code = conference.code,
+					title = conference.title,
+					participants = conference.guests.size + 1,
+					startedAt = conference.startsAt.takeIf { start -> start in 1L until finishAt } ?: finishAt,
+					endedAt = finishAt,
+					photoId = conference.photoId,
+					faces = emptyList(),
+				)
+			} + finished
+		if (nextFinished.size != finished.size) {
+			saveFinishedConferencesUseCase(userId, nextFinished)
+		}
+		if (nextPlanned.size != planned.size) {
+			savePlannedConferencesUseCase(userId, nextPlanned)
+		}
+
+		return nextFinished to nextPlanned
+	}
+
+	private fun handleOpened(
+		calls: List<CallRecord>,
+		finished: List<FinishedConference>,
+		planned: List<PlannedConference>,
+	) {
+		setState(
+			CallsState.Content(
+				page = CallPage.Conferences,
+				calls = calls,
+				screen = CallsDestination.List,
+				conferenceCode = null,
+				day = 0,
+				slot = null,
+				busyPersons = null,
+				freeSlots = emptyList(),
+				finished = finished,
+				planned = planned,
+				conferenceLink = null, conferencePhoto = "", draftTitle = "",
+				lobbyTitle = "", lobbyOrganizer = "", lobbyHost = true,
+				guests = emptyList(), candidates = emptyList(), guestQuery = "",
+				openedTitle = "", destination = CallsDestination.Start, contactList = emptyList(),
+			),
+		)
 	}
 
 	private suspend fun loadCallPhotos(calls: List<CallRecord>) {
@@ -189,6 +226,7 @@ class CallsViewModel @Inject constructor(
 				day = 0,
 				slot = null,
 				busyPersons = null,
+				freeSlots = emptyList(),
 				guests = emptyList(),
 				candidates = emptyList(),
 				guestQuery = "",
@@ -203,6 +241,7 @@ class CallsViewModel @Inject constructor(
 			current.copy(
 				screen = CallsDestination.Find,
 				busyPersons = null,
+				freeSlots = emptyList(),
 			),
 		)
 		handleLoad(current.day)
@@ -239,7 +278,7 @@ class CallsViewModel @Inject constructor(
 	private fun handlePlan(title: String, details: String, startsAt: Long, endsAt: Long) {
 		val current = state.value as? CallsState.Content ?: return
 		val slot = current.slot
-		if (slot != null && slot in passedSlots(current.day, LocalTime.now())) {
+		if (slot != null && slot in handlePassedSlots(current.day)) {
 			return
 		}
 		val userId = getUserIdUseCase().orEmpty()
@@ -254,7 +293,10 @@ class CallsViewModel @Inject constructor(
 			endsAt = endsAt,
 		)
 
-		val next = (listOf(item) + current.planned).upcoming(System.currentTimeMillis())
+		val now = System.currentTimeMillis()
+		val next = (listOf(item) + current.planned).filter { conference ->
+			handleFinishAt(conference) > now
+		}
 		launchTry {
 			savePlannedConferencesUseCase(userId, next)
 			val latest = state.value as? CallsState.Content ?: return@launchTry
@@ -311,14 +353,14 @@ class CallsViewModel @Inject constructor(
 	}
 
 	private fun handleLoad(day: Int) {
-		if (day !in 0 until PLAN_DAYS) {
+		if (day !in 0 until 7) {
 			return
 		}
 		val current = state.value as? CallsState.Content ?: return
-		setState(current.copy(day = day, busyPersons = null))
+		setState(current.copy(day = day, busyPersons = null, freeSlots = emptyList()))
 
 		launchTry {
-			val busyPersons = loadBusyPeopleUseCase(planDate(day))
+			val busyPersons = loadBusyPeopleUseCase(LocalDate.now().plusDays(day.toLong()).toString())
 			val content = state.value as? CallsState.Content ?: return@launchTry
 			if (content.day != day) {
 				return@launchTry
@@ -330,10 +372,13 @@ class CallsViewModel @Inject constructor(
 			val guests = content.guests.filter { guest -> guest.userId != user }.map { guest ->
 				busyPersonsById[guest.userId] ?: BusyPerson(userId = guest.userId, name = guest.name, slots = emptySet())
 			}
-			val busyPersonIds = organizer.map { person -> person.userId } + guests.map { person -> person.userId }
+
+			val busyPersonId = organizer.map { person -> person.userId } + guests.map { person -> person.userId }
+			val people = organizer + guests + busyPersons.filter { person -> person.userId !in busyPersonId }
 			setState(
 				content.copy(
-					busyPersons = organizer + guests + busyPersons.filter { person -> person.userId !in busyPersonIds },
+					busyPersons = people,
+					freeSlots = handleFreeSlots(people),
 				),
 			)
 		} catch { error ->
@@ -348,7 +393,7 @@ class CallsViewModel @Inject constructor(
 
 	private fun handlePickSlot(index: Int) {
 		val current = state.value as? CallsState.Content ?: return
-		if (index !in planSlotLabels.indices || index in passedSlots(current.day, LocalTime.now())) {
+		if (index !in 0 until 10 || index in handlePassedSlots(current.day)) {
 			return
 		}
 
@@ -359,6 +404,25 @@ class CallsViewModel @Inject constructor(
 			)
 		)
 	}
+
+	private fun handleFinishAt(conference: PlannedConference): Long =
+		if (conference.endsAt > 0L) conference.endsAt else conference.startsAt
+
+	private fun handlePassedSlots(day: Int): Set<Int> {
+		if (day != 0) {
+			return emptySet()
+		}
+		
+		val now = LocalTime.now()
+		return (0 until 10).filter { index ->
+			!now.isBefore(LocalTime.of(9 + index, 0))
+		}.toSet()
+	}
+
+	private fun handleFreeSlots(busyPersons: List<BusyPerson>): List<Int> =
+		(0 until 10).filter { index ->
+			busyPersons.none { person -> index in person.slots }
+		}
 
 	private fun handleOpenPeople() {
 		val current = state.value as? CallsState.Content ?: return
@@ -491,16 +555,19 @@ class CallsViewModel @Inject constructor(
 
 	private fun handleArchive() {
 		val current = state.value as? CallsState.Content ?: return
-		val now = System.currentTimeMillis()
-		val done = current.finished.plusPassed(current.planned.passed(now))
-		if (done.size != current.finished.size) {
-			saveFinishedConferencesUseCase(getUserIdUseCase().orEmpty(), done)
+		val userId = getUserIdUseCase().orEmpty()
+		launchTry {
+			val (finished, planned) = handleHistory(userId, current.finished, current.planned)
+			if (planned.size == current.planned.size && finished.size == current.finished.size) {
+				return@launchTry
+			}
+
+			val latest = state.value as? CallsState.Content ?: return@launchTry
+
+			setState(latest.copy(finished = finished, planned = planned))
+		} catch { error ->
+			errorDelegate.processNonBlockingError(error)
 		}
-		val open = current.planned.upcoming(now)
-		if (open.size == current.planned.size && done.size == current.finished.size) {
-			return
-		}
-		setState(current.copy(finished = done, planned = open))
 	}
 
 	private fun handleFinished() {

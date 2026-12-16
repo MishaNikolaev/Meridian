@@ -114,7 +114,7 @@ internal fun Map<String, List<DayLine>>.quoteIndex(id: String): Int {
 
 	entries.reversed().forEach { (label, dayLines) ->
 		dayLines.asReversed().forEach { row ->
-			if (row.line.vote != null) {
+			if (row.line.vote != null || row.line.end != null) {
 				return@forEach
 			}
 

@@ -91,7 +91,7 @@ class ConferenceFormFragment : FullScreenFragment() {
 			slot = content.slot,
 			busyPersons = content.busyPersons,
 			contactList = content.contactList,
-			free = content.busyPersons?.let(::openSlots).orEmpty(),
+			free = content.freeSlots,
 			onDay = {
 				onIntent(CallsIntent.PickDay(it))
 			},

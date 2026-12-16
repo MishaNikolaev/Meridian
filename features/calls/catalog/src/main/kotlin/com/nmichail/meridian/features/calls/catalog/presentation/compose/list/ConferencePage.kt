@@ -39,7 +39,6 @@ import com.nmichail.meridian.features.calls.catalog.R
 import com.nmichail.meridian.features.calls.catalog.domain.entity.Meeting
 import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
-import com.nmichail.meridian.shared.calls.domain.entity.upcoming
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
@@ -111,12 +110,16 @@ private fun PlannedRows(
 	if (planned.isEmpty()) {
 		return
 	}
-	val upcoming = planned.upcoming(plannedNow(planned, onPassed))
-	if (upcoming.isEmpty()) {
+	val now = plannedNow(planned, onPassed)
+	val open = planned.filter { item ->
+		val finishAt = if (item.endsAt > 0L) item.endsAt else item.startsAt
+		finishAt > now
+	}
+	if (open.isEmpty()) {
 		return
 	}
 	SectionTitle(stringResource(R.string.calls_planned))
-	upcoming.forEach { item ->
+	open.forEach { item ->
 		val name = item.title.ifBlank { stringResource(R.string.calls_live_title) }
 		MeetingRow(
 			meeting = Meeting(
@@ -136,7 +139,10 @@ private fun plannedNow(planned: List<PlannedConference>, onPassed: () -> Unit): 
 	var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
 	LaunchedEffect(planned, now) {
-		val next = planned.map { conference -> conference.endsAt }.filter { end -> end > now }.minOrNull()
+		val next = planned
+			.map { conference -> if (conference.endsAt > 0L) conference.endsAt else conference.startsAt }
+			.filter { end -> end > now }
+			.minOrNull()
 			?: return@LaunchedEffect
 		delay(next - now)
 		now = System.currentTimeMillis()

@@ -18,6 +18,7 @@ data class ChatLine(
 	val fileType: String,
 	val poll: Poll?,
 	val vote: Vote?,
+	val end: PollEnd?,
 	val loudness: List<Float>,
 	val authorPhoto: String,
 	val forwardFrom: String?,

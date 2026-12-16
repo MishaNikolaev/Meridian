@@ -33,7 +33,9 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ReadCachedMessagesUseCas
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadReactionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveReactionUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendMessageUseCase
-import com.nmichail.meridian.shared.chat.domain.usecase.SendNoteUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendPollEndUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendPollUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendVoteUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveForwardDraftUseCase
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
@@ -80,7 +82,9 @@ class ConversationViewModelTest {
 		readCachedMessagesUseCase,
 		readChatsUseCase,
 		sendMessageUseCase,
-		mock<SendNoteUseCase>(),
+		mock<SendPollUseCase>(),
+		mock<SendVoteUseCase>(),
+		mock<SendPollEndUseCase>(),
 		markReadUseCase,
 		readReactionsUseCase,
 		saveReactionUseCase,
@@ -123,6 +127,7 @@ class ConversationViewModelTest {
 		fileType = "",
 		poll = null,
 		vote = null,
+		end = null,
 		loudness = emptyList(),
 		authorPhoto = "",
 		forwardFrom = null,

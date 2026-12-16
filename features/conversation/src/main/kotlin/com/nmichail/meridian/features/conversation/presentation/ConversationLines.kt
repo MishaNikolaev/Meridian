@@ -25,6 +25,7 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 			fileType = "",
 			poll = null,
 			vote = null,
+			end = null,
 			loudness = emptyList(),
 			authorPhoto = "",
 			forwardFrom = null,
@@ -62,6 +63,7 @@ internal fun ConversationState.Content.withBotMessage(
 		fileType = "",
 		poll = null,
 		vote = null,
+		end = null,
 		loudness = emptyList(),
 		authorPhoto = "",
 		forwardFrom = null,
@@ -89,6 +91,7 @@ internal fun ConversationState.Content.without(ids: Set<String>): ConversationSt
 	return copy(
 		lines = next,
 		days = next.days(),
+		pollVotes = pollVotes.filterKeys { id -> id !in ids },
 		selectedId = emptySet(),
 		menuLineId = null,
 		pinnedId = pinnedId.filter { id -> id !in ids },

@@ -106,6 +106,7 @@ class ChatRepositoryImplTest {
 		fileType = "",
 		poll = null,
 		vote = null,
+		end = null,
 		loudness = emptyList(),
 		authorPhoto = "",
 		forwardFrom = null,

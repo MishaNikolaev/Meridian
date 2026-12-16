@@ -13,8 +13,6 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.noticeText
-import com.nmichail.meridian.shared.chat.domain.entity.toPoll
-import com.nmichail.meridian.shared.chat.domain.entity.toVote
 
 internal fun ChatDto.toEntity(mentioned: Boolean): Chat {
 	val latest = lastMessage?.toEntity(
@@ -141,8 +139,9 @@ internal fun MessageDto.toEntity(self: String?, author: String?): ChatLine {
 		fileId = opened?.fileId.orEmpty(),
 		fileName = opened?.fileName.orEmpty(),
 		fileType = opened?.fileType.orEmpty(),
-		poll = text.toPoll(),
-		vote = text.toVote(),
+		poll = pollOf(text),
+		vote = voteOf(text),
+		end = pollEndOf(text),
 		loudness = emptyList(),
 		authorPhoto = "",
 		deleted = false,

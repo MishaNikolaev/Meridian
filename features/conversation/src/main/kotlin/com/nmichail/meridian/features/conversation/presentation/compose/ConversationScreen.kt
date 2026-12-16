@@ -52,15 +52,12 @@ import com.nmichail.meridian.features.conversation.presentation.compose.componen
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.compose.component.ConversationBar
 import com.nmichail.meridian.features.conversation.presentation.compose.message.DayPill
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalComposePoll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalPollVotes
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.OpenPoll
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollVoteSheet
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollBallot
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.tallies
+import com.nmichail.meridian.features.conversation.presentation.PollVotes
 import com.nmichail.meridian.features.conversation.presentation.compose.component.EditBar
 import com.nmichail.meridian.features.conversation.presentation.compose.component.MentionList
 import com.nmichail.meridian.features.conversation.presentation.compose.component.MessageBar
@@ -91,7 +88,6 @@ fun ConversationScreen(
 	val uiState by state.collectAsStateWithLifecycle()
 
 	var reactionsLine by remember { mutableStateOf<String?>(null) }
-	var composing by remember { mutableStateOf(false) }
 
 	val snackBarHostState = remember { SnackbarHostState() }
 
@@ -114,34 +110,35 @@ fun ConversationScreen(
 		snackBarHostState = snackBarHostState,
 	)
 
-	CompositionLocalProvider(LocalComposePoll provides { composing = true }) {
-		Box(
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.chatFoodBackground(),
+	) {
+		ConversationBody(
+			state = uiState,
+			title = title,
+			chatId = chatId,
+			personId = personId,
+			focusedMessageId = focusedMessageId,
+			reactionsLine = reactionsLine,
+			onReactions = { lineId -> reactionsLine = lineId },
+			onDismissReactions = { reactionsLine = null },
+			onIntent = onIntent,
+		)
+
+		MUiSnackbarHost(
+			snackBarHostState = snackBarHostState,
 			modifier = Modifier
-				.fillMaxSize()
-				.chatFoodBackground(),
-		) {
-			ConversationBody(
-				state = uiState,
-				title = title,
-				chatId = chatId,
-				personId = personId,
-				focusedMessageId = focusedMessageId,
-				reactionsLine = reactionsLine,
-				onReactions = { lineId -> reactionsLine = lineId },
-				onDismissReactions = { reactionsLine = null },
-				onIntent = onIntent,
-			)
+				.align(Alignment.BottomCenter)
+				.padding(horizontal = 16.dp, vertical = 24.dp),
+		)
 
-			MUiSnackbarHost(
-				snackBarHostState = snackBarHostState,
-				modifier = Modifier
-					.align(Alignment.BottomCenter)
-					.padding(horizontal = 16.dp, vertical = 24.dp),
-			)
-
+		val content = uiState as? ConversationState.Content
+		if (content != null) {
 			OpenPoll(
-				open = composing,
-				onClose = { composing = false },
+				open = content.composePoll,
+				onClose = { onIntent(ConversationIntent.DismissComposePoll) },
 				onIntent = onIntent,
 			)
 		}
@@ -204,42 +201,35 @@ private fun ConversationReady(
 	onDismissReactions: () -> Unit,
 	onIntent: (ConversationIntent) -> Unit,
 ) {
-	var ballots by remember { mutableStateOf<PollBallot?>(null) }
-
-	CompositionLocalProvider(
-		LocalPollVotes provides { ballot -> ballots = ballot },
-	) {
-		Box(modifier = Modifier.fillMaxSize()) {
-			Column(modifier = Modifier.fillMaxSize()) {
-				ConversationColumn(
-					state = state,
-					focusedMessageId = focusedMessageId,
-					onReactions = onReactions,
-					onIntent = onIntent,
-				)
-			}
-
-			MessageMenuHost(
-				lines = state.lines,
-				menuLineId = state.menuLineId,
-				pinnedId = state.pinnedId,
-				reactions = MessageReaction.entries,
-				selected = state.reactions[state.menuLineId].orEmpty(),
+	Box(modifier = Modifier.fillMaxSize()) {
+		Column(modifier = Modifier.fillMaxSize()) {
+			ConversationColumn(
+				state = state,
+				focusedMessageId = focusedMessageId,
+				onReactions = onReactions,
 				onIntent = onIntent,
 			)
-
-			ReactionSheet(
-				open = reactionsLine != null,
-				viewers = state.reactionViewers[reactionsLine].orEmpty(),
-				onDismiss = onDismissReactions,
-			)
-
-			PollVoteSheet(
-				open = ballots != null,
-				ballot = ballots,
-				onDismiss = { ballots = null },
-			)
 		}
+
+		MessageMenuHost(
+			lines = state.lines,
+			menuLineId = state.menuLineId,
+			pinnedId = state.pinnedId,
+			reactions = MessageReaction.entries,
+			selected = state.reactions[state.menuLineId].orEmpty(),
+			onIntent = onIntent,
+		)
+
+		ReactionSheet(
+			open = reactionsLine != null,
+			viewers = state.reactionViewers[reactionsLine].orEmpty(),
+			onDismiss = onDismissReactions,
+		)
+
+		PollVoteSheet(
+			state = state,
+			onIntent = onIntent,
+		)
 	}
 }
 
@@ -365,6 +355,7 @@ private fun ColumnScope.ConversationColumn(
 		voiceText = state.voiceText,
 		voiceReading = state.voiceReading,
 		days = state.days,
+		pollVotes = state.pollVotes,
 		focusedMessageId = highlightId,
 		focusLineId = focusLineId,
 		comments = lines.mapNotNull { line -> line.threadRoot }.groupingBy { root -> root }.eachCount(),
@@ -435,6 +426,7 @@ private fun MessageList(
 	voiceText: Map<String, String>,
 	voiceReading: Set<String>,
 	days: Map<String, List<DayLine>>,
+	pollVotes: Map<String, PollVotes>,
 	focusedMessageId: String?,
 	focusLineId: String?,
 	comments: Map<String, Int>,
@@ -447,7 +439,6 @@ private fun MessageList(
 	modifier: Modifier,
 ) {
 	val newest = days.values.lastOrNull()?.lastOrNull()?.line
-	val tallies = days.values.flatten().map { row -> row.line }.tallies()
 	val lines = days.values.flatten().map { row -> row.line }
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
@@ -457,7 +448,7 @@ private fun MessageList(
 	FollowMessages(listState, newest, focusedMessageId, focusedMessageId?.let(days::quoteIndex) ?: -1)
 	ScrollToPinned(listState, focusLineId, days)
 
-	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
+	CompositionLocalProvider(LocalPollVotes provides pollVotes, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 	LazyColumn(
 		state = listState,
 		modifier = modifier.fillMaxWidth(),
@@ -467,7 +458,7 @@ private fun MessageList(
 	) {
 		days.entries.reversed().forEach { (label, dayLines) ->
 			items(
-				items = dayLines.asReversed().filter { row -> row.line.vote == null },
+				items = dayLines.asReversed().filter { row -> row.line.vote == null && row.line.end == null },
 				key = { row -> row.line.id },
 			) { row ->
 				MessageRow(
