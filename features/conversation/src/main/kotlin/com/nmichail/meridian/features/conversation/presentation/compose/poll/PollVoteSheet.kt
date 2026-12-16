@@ -43,23 +43,29 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
+import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
+import com.nmichail.meridian.features.conversation.presentation.ConversationState
+import com.nmichail.meridian.features.conversation.presentation.PollVoter
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
 internal fun PollVoteSheet(
-	open: Boolean,
-	ballot: PollBallot?,
-	onDismiss: () -> Unit,
+	state: ConversationState.Content,
+	onIntent: (ConversationIntent) -> Unit,
 ) {
-	if (!open || ballot == null) {
-		return
-	}
+	val pollId = state.votesPollId ?: return
+	val line = state.lines.firstOrNull { item -> item.id == pollId } ?: return
+	val poll = line.poll ?: return
+	val votes = state.pollVotes[pollId]
+	val closed = votes?.closed == true
+	val canFinish = line.mine && !closed
+	val voters = votes?.voters.orEmpty()
 
-	var finishAsk by remember { mutableStateOf(false) }
+	var askFinish by remember { mutableStateOf(false) }
 
 	Dialog(
-		onDismissRequest = onDismiss,
+		onDismissRequest = { onIntent(ConversationIntent.DismissPollVotes) },
 		properties = DialogProperties(
 			usePlatformDefaultWidth = false,
 			decorFitsSystemWindows = false,
@@ -79,32 +85,38 @@ internal fun PollVoteSheet(
 				.statusBarsPadding()
 				.navigationBarsPadding(),
 		) {
-			PollVotesBar(total = ballot.voters.size, onClose = onDismiss)
+			PollVotesBar(
+				total = voters.size,
+				onClose = { onIntent(ConversationIntent.DismissPollVotes) },
+			)
 			PollVotesBody(
-				ballot = ballot,
+				options = poll.options,
+				voters = voters,
 				modifier = Modifier.weight(1f),
 			)
-			PollFinishButton(
-				onClick = { finishAsk = true },
-				modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-			)
+			if (canFinish) {
+				PollFinishButton(
+					onClick = { askFinish = true },
+					modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+				)
+			}
 		}
 	}
 
-	if (finishAsk) {
+	if (askFinish) {
 		PollFinishAsk(
 			onConfirm = {
-				finishAsk = false
-				onDismiss()
+				onIntent(ConversationIntent.FinishPoll(pollId = pollId))
 			},
-			onCancel = { finishAsk = false },
+			onCancel = { askFinish = false },
 		)
 	}
 }
 
 @Composable
 private fun PollVotesBody(
-	ballot: PollBallot,
+	options: List<String>,
+	voters: List<PollVoter>,
 	modifier: Modifier = Modifier,
 ) {
 	Column(
@@ -115,12 +127,12 @@ private fun PollVotesBody(
 			.padding(top = 16.dp, bottom = 12.dp),
 		verticalArrangement = Arrangement.spacedBy(20.dp),
 	) {
-		ballot.options.forEachIndexed { index, option ->
-			val voters = ballot.voters.filter { voter -> voter.option == index }
-			if (voters.isEmpty()) {
+		options.forEachIndexed { index, option ->
+			val optionVoters = voters.filter { voter -> voter.option == index }
+			if (optionVoters.isEmpty()) {
 				return@forEachIndexed
 			}
-			PollOptionVotes(option = option, voters = voters)
+			PollOptionVotes(option = option, voters = optionVoters)
 		}
 	}
 }

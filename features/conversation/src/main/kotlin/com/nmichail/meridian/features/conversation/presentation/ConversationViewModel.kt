@@ -20,9 +20,8 @@ import com.nmichail.meridian.shared.chat.presentation.markedFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.features.conversation.presentation.compose.component.days
 import com.nmichail.meridian.features.conversation.presentation.compose.message.faceIds
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.note
-import com.nmichail.meridian.shared.chat.domain.entity.ChatNote
 import com.nmichail.meridian.shared.chat.domain.entity.Poll
+import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
 import com.nmichail.meridian.shared.chat.domain.entity.Vote
 import com.nmichail.meridian.features.conversation.presentation.compose.component.keepingEdits
 import com.nmichail.meridian.features.conversation.presentation.compose.message.mergeViewers
@@ -46,7 +45,9 @@ import com.nmichail.meridian.shared.chat.domain.entity.ForwardItem
 import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendMessageUseCase
-import com.nmichail.meridian.shared.chat.domain.usecase.SendNoteUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendPollEndUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendPollUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.SendVoteUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveForwardDraftUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.time.Instant
@@ -58,7 +59,9 @@ class ConversationViewModel @Inject constructor(
 	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase,
 	private val readChatsUseCase: ReadChatsUseCase,
 	private val sendMessageUseCase: SendMessageUseCase,
-	private val sendNoteUseCase: SendNoteUseCase,
+	private val sendPollUseCase: SendPollUseCase,
+	private val sendVoteUseCase: SendVoteUseCase,
+	private val sendPollEndUseCase: SendPollEndUseCase,
 	private val markReadUseCase: MarkReadUseCase,
 	private val readReactionsUseCase: ReadReactionsUseCase,
 	private val saveReactionUseCase: SaveReactionUseCase,
@@ -97,30 +100,17 @@ class ConversationViewModel @Inject constructor(
 			is ConversationIntent.CancelReply        -> handleCancelReply()
 			is ConversationIntent.AttachFile         -> handleAttach(intent.name, intent.type, intent.bytes, intent.document)
 			is ConversationIntent.AttachPhotos       -> handleAttachPhotos(intent.files)
-			is ConversationIntent.SendPoll           -> handleSendNote(
-				ChatNote.PollBody(
-					Poll(
-						question = intent.question,
-						description = intent.description,
-						options = intent.options,
-						correct = intent.correct,
-						solution = intent.solution,
-						anonymous = intent.anonymous,
-						revote = intent.revote,
-					),
-				),
+			is ConversationIntent.SendPoll           -> handleSendPoll(intent)
+			is ConversationIntent.Vote               -> handleSendVote(
+				Vote(intent.pollId, intent.option, intent.question),
 			)
-
-			is ConversationIntent.Vote               -> handleSendNote(
-				ChatNote.VoteBody(
-					Vote(
-						pollId = intent.pollId,
-						option = intent.option,
-						question = intent.question,
-					),
-				),
+			is ConversationIntent.FinishPoll         -> handleSendPollEnd(
+				PollEnd(intent.pollId),
 			)
-
+			is ConversationIntent.OpenPollVotes      -> handleOpenPollVotes(intent.pollId)
+			is ConversationIntent.DismissPollVotes   -> handleDismissPollVotes()
+			is ConversationIntent.ComposePoll        -> handleComposePoll()
+			is ConversationIntent.DismissComposePoll -> handleDismissComposePoll()
 			is ConversationIntent.ClearFile          -> handleClearFile()
 			is ConversationIntent.OpenFile           -> handleOpenFile(intent.fileId, intent.fileName, intent.fileType)
 			is ConversationIntent.ReadVoice          -> handleReadVoice(intent.fileId)
@@ -158,6 +148,9 @@ class ConversationViewModel @Inject constructor(
 				title = load.title,
 				lines = emptyList(),
 				days = emptyMap(),
+				pollVotes = emptyMap(),
+				votesPollId = null,
+				composePoll = false,
 				members = 0,
 				people = emptyList(),
 				selfName = "",
@@ -935,6 +928,7 @@ class ConversationViewModel @Inject constructor(
 				editingText = "",
 				lines = lines,
 				days = lines.days(),
+				pollVotes = handlePollVotes(lines),
 			),
 		)
 
@@ -962,15 +956,72 @@ class ConversationViewModel @Inject constructor(
 		} catch ::handleRefreshFailure
 	}
 
-	private fun handleSendNote(note: ChatNote) = note(
-		current = state.value as? ConversationState.Content,
-		note = note,
-		send = sendNoteUseCase,
-		read = { state.value },
-		publish = ::setState,
-		reload = { handleLoadMessages() },
-	) { block ->
-		launchTry(block) catch ::handleSendFailure
+	private fun handleOpenPollVotes(pollId: String) {
+		val current = state.value as? ConversationState.Content ?: return
+		setState(current.copy(votesPollId = pollId))
+	}
+
+	private fun handleDismissPollVotes() {
+		val current = state.value as? ConversationState.Content ?: return
+		setState(current.copy(votesPollId = null))
+	}
+
+	private fun handleComposePoll() {
+		val current = state.value as? ConversationState.Content ?: return
+		setState(current.copy(composePoll = true))
+	}
+
+	private fun handleDismissComposePoll() {
+		val current = state.value as? ConversationState.Content ?: return
+		setState(current.copy(composePoll = false))
+	}
+
+	private fun handleSendPoll(intent: ConversationIntent.SendPoll) = handleSendNote {
+		sendPollUseCase(
+			it.chatId,
+			it.rootId.orEmpty(),
+			Poll(
+				question = intent.question,
+				description = intent.description,
+				options = intent.options,
+				correct = intent.correct,
+				solution = intent.solution,
+				anonymous = intent.anonymous,
+				revote = intent.revote,
+			),
+		)
+		val content = state.value as? ConversationState.Content
+		if (content != null) {
+			setState(content.copy(composePoll = false))
+		}
+	}
+
+	private fun handleSendVote(vote: Vote) = handleSendNote {
+		sendVoteUseCase(it.chatId, vote)
+	}
+
+	private fun handleSendPollEnd(end: PollEnd) = handleSendNote {
+		sendPollEndUseCase(it.chatId, end)
+		val content = state.value as? ConversationState.Content
+		if (content != null) {
+			setState(content.copy(votesPollId = null))
+		}
+	}
+
+	private fun handleSendNote(block: suspend (ConversationState.Content) -> Unit) {
+		val current = state.value as? ConversationState.Content ?: return
+		if (current.sending || current.bot) {
+			return
+		}
+
+		setState(current.copy(sending = true))
+
+		launchTry {
+			block(current)
+			val content = state.value as? ConversationState.Content ?: return@launchTry
+			setState(content.copy(sending = false))
+			handleLoadMessages()
+		} catch ::handleSendFailure
 	}
 
 	private fun handleSendFailure(error: Exception) {
@@ -1012,6 +1063,7 @@ class ConversationViewModel @Inject constructor(
 				barPhoto = barPhoto,
 				lines = lines,
 				days = lines.days(),
+				pollVotes = handlePollVotes(lines),
 				members = thread.members,
 				people = thread.people,
 				selfName = selfName,
@@ -1070,10 +1122,54 @@ class ConversationViewModel @Inject constructor(
 				barPhoto = personPhoto.ifEmpty { current.barPhoto },
 				lines = lines,
 				days = lines.days(),
+				pollVotes = handlePollVotes(lines),
 				people = people,
 				reactionViewers = reactionViewers,
 			),
 		)
+	}
+
+	private fun handlePollVotes(lines: List<ChatLine>): Map<String, PollVotes> {
+		val closed = lines.mapNotNull { line -> line.end?.pollId }.toSet()
+		val grouped = lines.mapNotNull { line ->
+			val vote = line.vote ?: return@mapNotNull null
+
+			vote.pollId to (vote.option to line)
+		}.groupBy { vote -> vote.first }
+
+		val voted = grouped.mapValues { (_, votes) ->
+			val latest = votes.map { vote -> vote.second }.groupBy { vote -> vote.second.authorId }.map { (_, items) -> items.last() }
+			val counts = MutableList(latest.maxOf { vote -> vote.first } + 1) { 0 }
+
+			latest.forEach { vote -> counts[vote.first] = counts[vote.first] + 1 }
+
+			PollVotes(
+				counts = counts,
+				picked = latest.lastOrNull { vote -> vote.second.mine }?.first ?: -1,
+				voters = latest.map { vote ->
+					val line = vote.second
+					val who = line.author?.takeIf { name -> name.isNotBlank() } ?: if (line.mine) "Вы" else ""
+					PollVoter(
+						option = vote.first,
+						name = who,
+						userId = line.authorId,
+						photoId = line.authorPhoto,
+						sentAt = line.sentAt.orEmpty(),
+					)
+				},
+				closed = false,
+			)
+		}
+
+		return (voted.keys + closed).associateWith { pollId ->
+			val votes = voted[pollId]
+			PollVotes(
+				counts = votes?.counts.orEmpty(),
+				picked = votes?.picked ?: -1,
+				voters = votes?.voters.orEmpty(),
+				closed = pollId in closed,
+			)
+		}
 	}
 
 	private suspend fun handleLoadVoiceLoudness(line: ChatLine): ChatLine {

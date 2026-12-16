@@ -56,7 +56,6 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.compose.attach.PhotoPreviews
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalComposePoll
 import com.nmichail.meridian.shared.voice.presentation.compose.RecordBar
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceButton
 import kotlinx.coroutines.flow.first
@@ -221,6 +220,7 @@ private fun BarRow(
 			RecordBar(level = level, modifier = Modifier.weight(1f))
 		} else {
 			AttachButton(onIntent = onIntent, onPicking = onPicking)
+
 			MessageField(
 				draft = draft,
 				placeholder = placeholder,
@@ -232,6 +232,7 @@ private fun BarRow(
 				modifier = Modifier.weight(1f),
 			)
 		}
+
 		VoiceButton(
 			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty() && !forwarding,
 			recording = recording,
@@ -342,7 +343,6 @@ private fun AttachButton(onIntent: (ConversationIntent) -> Unit, onPicking: (Boo
 	var sheet by remember { mutableStateOf(false) }
 	val focusManager = LocalFocusManager.current
 	val keyboard = LocalSoftwareKeyboardController.current
-	val compose = LocalComposePoll.current
 
 	if (sheet) {
 		AttachMenu(
@@ -351,7 +351,7 @@ private fun AttachButton(onIntent: (ConversationIntent) -> Unit, onPicking: (Boo
 				sheet = false
 				onPicking(false)
 			},
-			onPoll = compose,
+			onPoll = { onIntent(ConversationIntent.ComposePoll) },
 		)
 	}
 

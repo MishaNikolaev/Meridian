@@ -15,11 +15,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
+import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalPollVotes
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceNote
+
+@Composable
+private fun MessagePoll(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
+	val poll = line.poll ?: return
+	val votes = LocalPollVotes.current[line.id]
+	val closed = votes?.closed == true
+	PollCard(
+		question = poll.question,
+		description = poll.description,
+		options = poll.options,
+		counts = votes?.counts.orEmpty(),
+		picked = votes?.picked ?: -1,
+		correct = poll.correct,
+		solution = poll.solution,
+		voters = votes?.voters.orEmpty(),
+		anonymous = poll.anonymous,
+		revote = poll.revote,
+		closed = closed,
+		canFinish = line.mine && !closed,
+		onPick = { index ->
+			if (!closed) {
+				onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
+			}
+		},
+		onOpenVotes = { onIntent(ConversationIntent.OpenPollVotes(pollId = line.id)) },
+	)
+}
 
 @Composable
 internal fun MessageWords(
@@ -36,7 +63,6 @@ internal fun MessageWords(
 	photoFooter: (@Composable () -> Unit)? = null,
 ) {
 	val poll = if (line.deleted) null else line.poll
-	val tally = LocalTallies.current[line.id]
 	val caption = photo && withText
 	val voice = line.fileName.startsWith("voice") && line.fileType.mediaType().startsWith("audio/")
 
@@ -44,21 +70,7 @@ internal fun MessageWords(
 		modifier = Modifier.padding(end = if (photo || voice) 0.dp else reserve),
 	) {
 		if (poll != null) {
-			PollCard(
-				question = poll.question,
-				description = poll.description,
-				options = poll.options,
-				counts = tally?.counts.orEmpty(),
-				picked = tally?.mine ?: -1,
-				correct = poll.correct,
-				solution = poll.solution,
-				voters = tally?.voters.orEmpty(),
-				anonymous = poll.anonymous,
-				revote = poll.revote,
-				onPick = { index ->
-					onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
-				},
-			)
+			MessagePoll(line = line, onIntent = onIntent)
 		} else if (photo) {
 			PhotoBlock(
 				fileId = line.fileId,

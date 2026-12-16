@@ -50,13 +50,13 @@ import com.nmichail.meridian.features.conversation.presentation.ConversationInte
 import com.nmichail.meridian.features.conversation.presentation.ConversationState
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageReactions
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageWords
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalTallies
+import com.nmichail.meridian.features.conversation.presentation.compose.poll.LocalPollVotes
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceReading
 import com.nmichail.meridian.shared.voice.presentation.compose.LocalVoiceText
 import com.nmichail.meridian.features.conversation.presentation.compose.message.MessageRow
 import com.nmichail.meridian.features.conversation.presentation.compose.poll.PollCard
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quotedScroll
-import com.nmichail.meridian.features.conversation.presentation.compose.poll.tallies
+import com.nmichail.meridian.features.conversation.presentation.PollVotes
 import com.nmichail.meridian.features.conversation.presentation.compose.message.SelectionBar
 import com.nmichail.meridian.features.conversation.presentation.compose.component.PinnedLine
 import com.nmichail.meridian.features.conversation.presentation.compose.component.messageClock
@@ -106,6 +106,7 @@ internal fun ColumnScope.DiscussionColumn(
 		title = state.title,
 		lines = lines,
 		comments = comments,
+		pollVotes = state.pollVotes,
 		focusedMessageId = highlightId,
 		focusLineId = focusLineId,
 		selectedId = selectedId,
@@ -249,6 +250,7 @@ private fun CommentList(
 	title: String,
 	lines: List<ChatLine>,
 	comments: List<ChatLine>,
+	pollVotes: Map<String, PollVotes>,
 	focusedMessageId: String?,
 	focusLineId: String?,
 	selectedId: Set<String>,
@@ -260,17 +262,15 @@ private fun CommentList(
 	onIntent: (ConversationIntent) -> Unit,
 	modifier: Modifier,
 ) {
-	// Include main-chat votes — they are not discussion replies.
-	val tallies = lines.tallies()
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 	val you = stringResource(R.string.conversation_you)
 	val greeting = stringResource(R.string.conversation_greeting)
-	val messages = comments.filter { line -> line.vote == null }
+	val messages = comments.filter { line -> line.vote == null && line.end == null }
 	FollowComments(listState, messages, root, focusedMessageId)
 	ScrollToPinnedComment(listState, focusLineId, messages, root)
 
-	CompositionLocalProvider(LocalTallies provides tallies, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
+	CompositionLocalProvider(LocalPollVotes provides pollVotes, LocalVoiceText provides voiceText, LocalVoiceReading provides voiceReading) {
 		LazyColumn(
 			state = listState,
 			modifier = modifier.fillMaxWidth(),
@@ -399,25 +399,31 @@ private fun DiscussionPost(
 private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 	val text = if (line.id == "hello") stringResource(R.string.conversation_greeting) else line.text
 	val poll = if (line.deleted) null else line.poll
-	val tally = LocalTallies.current[line.id]
+	val votes = LocalPollVotes.current[line.id]
 	val photo = line.photoOnly() || line.photoWithText()
 	val withText = text.isNotEmpty() && text != line.fileName
 
 	if (poll != null) {
+		val closed = votes?.closed == true
 		PollCard(
 			question = poll.question,
 			description = poll.description,
 			options = poll.options,
-			counts = tally?.counts.orEmpty(),
-			picked = tally?.mine ?: -1,
+			counts = votes?.counts.orEmpty(),
+			picked = votes?.picked ?: -1,
 			correct = poll.correct,
 			solution = poll.solution,
-			voters = tally?.voters.orEmpty(),
+			voters = votes?.voters.orEmpty(),
 			anonymous = poll.anonymous,
 			revote = poll.revote,
+			closed = closed,
+			canFinish = line.mine && !closed,
 			onPick = { index ->
-				onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
+				if (!closed) {
+					onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
+				}
 			},
+			onOpenVotes = { onIntent(ConversationIntent.OpenPollVotes(pollId = line.id)) },
 		)
 		return
 	}

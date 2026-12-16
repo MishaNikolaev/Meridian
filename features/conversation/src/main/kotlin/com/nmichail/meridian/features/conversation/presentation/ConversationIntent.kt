@@ -59,6 +59,20 @@ sealed interface ConversationIntent {
 		val question: String,
 	) : ConversationIntent
 
+	data class FinishPoll(
+		val pollId: String,
+	) : ConversationIntent
+
+	data class OpenPollVotes(
+		val pollId: String,
+	) : ConversationIntent
+
+	data object DismissPollVotes : ConversationIntent
+
+	data object ComposePoll : ConversationIntent
+
+	data object DismissComposePoll : ConversationIntent
+
 	data object ClearFile : ConversationIntent
 
 	data class OpenFile(

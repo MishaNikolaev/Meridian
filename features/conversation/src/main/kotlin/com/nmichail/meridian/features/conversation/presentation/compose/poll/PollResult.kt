@@ -33,12 +33,7 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
-
-private const val FACE_LIMIT = 3
-private const val FACE_SIZE = 20
-private const val FACE_OVERLAP = 8
-private const val QUIZ_MIN_SHARE = 0.08f
-private const val BAR_MIN_SHARE = 0.04f
+import com.nmichail.meridian.features.conversation.presentation.PollVoter
 
 @Composable
 internal fun PollPickRow(label: String, selected: Boolean, onClick: () -> Unit) {
@@ -123,29 +118,30 @@ private fun PollResultHeadline(
 	}
 }
 
+@Suppress("MagicNumber")
 @Composable
 private fun PollFaceStack(faces: List<PollVoter>) {
-	val stack = faces.take(FACE_LIMIT)
-	val width = FACE_SIZE + (stack.size - 1) * (FACE_SIZE - FACE_OVERLAP)
+	val stack = faces.take(n = 3)
+	val width = 20 + (stack.size - 1) * 12
 
 	Box(
 		modifier = Modifier
 			.width(width.dp)
-			.height(FACE_SIZE.dp),
+			.height(20.dp),
 	) {
 		stack.forEachIndexed { index, voter ->
 			Box(
 				modifier = Modifier
-					.offset(x = (index * (FACE_SIZE - FACE_OVERLAP)).dp)
+					.offset(x = (index * 12).dp)
 					.zIndex(index.toFloat())
-					.size(FACE_SIZE.dp)
+					.size(20.dp)
 					.clip(CircleShape)
 					.border(width = 1.5.dp, color = palette.surface, shape = CircleShape),
 			) {
 				PhotoFace(
 					name = voter.name,
 					photoId = voter.photoId,
-					size = FACE_SIZE.dp,
+					size = 20.dp,
 					style = MeridianType.chatMeta,
 				)
 			}
@@ -153,6 +149,7 @@ private fun PollFaceStack(faces: List<PollVoter>) {
 	}
 }
 
+@Suppress("MagicNumber")
 @Composable
 private fun PollShareBar(share: Float, wash: Color, track: Color) {
 	Box(
@@ -165,7 +162,7 @@ private fun PollShareBar(share: Float, wash: Color, track: Color) {
 		if (share > 0f) {
 			Box(
 				modifier = Modifier
-					.fillMaxWidth(share.coerceIn(BAR_MIN_SHARE, 1f))
+					.fillMaxWidth(share.coerceIn(0.04f, 1f))
 					.fillMaxHeight()
 					.background(wash),
 			)
@@ -252,7 +249,8 @@ internal fun pollBarColor(
 	else -> accent
 }
 
+@Suppress("MagicNumber")
 internal fun pollBarShare(total: Int, count: Int, revealed: Boolean, index: Int, correct: Int): Float {
 	val raw = if (total == 0) 0f else count.toFloat() / total
-	return if (revealed && index == correct && raw == 0f) QUIZ_MIN_SHARE else raw
+	return if (revealed && index == correct && raw == 0f) 0.08f else raw
 }
