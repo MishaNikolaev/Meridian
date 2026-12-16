@@ -193,13 +193,17 @@ private fun Incoming(
 		val photoOnly = line.photoOnly()
 		val photoWithText = line.photoWithText()
 		val photo = photoOnly || photoWithText
+		val poll = line.poll != null
 		val forwarded = !line.forwardFrom.isNullOrBlank()
 		val wrapped = !photo || forwarded
 
 		DeletingBubble(
 			deletion = deletion,
 			modifier = Modifier
-				.widthIn(max = if (photo) 280.dp else 272.dp)
+				.widthIn(
+					min = if (poll) 240.dp else 0.dp,
+					max = if (photo) 280.dp else 272.dp,
+				)
 				.then(
 					if (photo) {
 						Modifier.width(280.dp)
@@ -290,13 +294,17 @@ private fun Outgoing(
 		val photoOnly = line.photoOnly()
 		val photoWithText = line.photoWithText()
 		val photo = photoOnly || photoWithText
+		val poll = line.poll != null
 		val forwarded = !line.forwardFrom.isNullOrBlank()
 		val wrapped = !photo || forwarded
 
 		DeletingBubble(
 			deletion = deletion,
 			modifier = Modifier
-				.widthIn(max = if (photo) 280.dp else 272.dp)
+				.widthIn(
+					min = if (poll) 240.dp else 0.dp,
+					max = if (photo) 280.dp else 272.dp,
+				)
 				.then(
 					if (photo) {
 						Modifier.width(280.dp)

@@ -104,6 +104,7 @@ internal fun ColumnScope.DiscussionColumn(
 		voiceReading = state.voiceReading,
 		root = root,
 		title = state.title,
+		lines = lines,
 		comments = comments,
 		focusedMessageId = highlightId,
 		focusLineId = focusLineId,
@@ -246,6 +247,7 @@ private fun CommentList(
 	voiceReading: Set<String>,
 	root: ChatLine?,
 	title: String,
+	lines: List<ChatLine>,
 	comments: List<ChatLine>,
 	focusedMessageId: String?,
 	focusLineId: String?,
@@ -258,7 +260,8 @@ private fun CommentList(
 	onIntent: (ConversationIntent) -> Unit,
 	modifier: Modifier,
 ) {
-	val tallies = (comments + listOfNotNull(root)).tallies()
+	// Include main-chat votes — they are not discussion replies.
+	val tallies = lines.tallies()
 	val listState = rememberLazyListState()
 	val scope = rememberCoroutineScope()
 	val you = stringResource(R.string.conversation_you)
@@ -358,13 +361,15 @@ private fun DiscussionPost(
 		title
 	}
 
+	val poll = !line.deleted && line.poll != null
+
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
 			.padding(horizontal = 10.dp)
 			.clip(RoundedCornerShape(18.dp))
 			.background(palette.surface)
-			.pressMessage(line.id, onIntent)
+			.then(if (poll) Modifier else Modifier.pressMessage(line.id, onIntent))
 			.padding(12.dp),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
@@ -372,6 +377,7 @@ private fun DiscussionPost(
 			name = name,
 			photoId = line.authorPhoto,
 			sentAt = line.sentAt,
+			modifier = if (poll) Modifier.pressMessage(line.id, onIntent) else Modifier,
 		)
 
 		PostBody(line = line, onIntent = onIntent)
@@ -408,6 +414,7 @@ private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 			solution = poll.solution,
 			voters = tally?.voters.orEmpty(),
 			anonymous = poll.anonymous,
+			revote = poll.revote,
 			onPick = { index ->
 				onIntent(ConversationIntent.Vote(pollId = line.id, option = index, question = poll.question))
 			},
@@ -437,8 +444,14 @@ private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 }
 
 @Composable
-private fun PostAuthor(name: String, photoId: String, sentAt: String?) {
+private fun PostAuthor(
+	name: String,
+	photoId: String,
+	sentAt: String?,
+	modifier: Modifier = Modifier,
+) {
 	Row(
+		modifier = modifier.fillMaxWidth(),
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {

@@ -1,31 +1,27 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.poll
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 
+private val PollMinWidth = 240.dp
+
 @Composable
-@Suppress("MagicNumber")
 internal fun PollCard(
 	question: String,
 	description: String,
@@ -36,93 +32,167 @@ internal fun PollCard(
 	solution: String,
 	voters: List<PollVoter>,
 	anonymous: Boolean,
+	revote: Boolean = false,
 	onPick: (Int) -> Unit,
 ) {
-	val total = counts.sum()
-	val revealed = picked >= 0 && correct >= 0
+	val padded = options.indices.map { index -> counts.getOrElse(index) { 0 } }
+	val total = padded.sum()
+	val voted = picked >= 0
+	val revealed = voted && correct >= 0
 	val openVotes = LocalPollVotes.current
+	var draft by remember { mutableIntStateOf(-1) }
+	val accent = palette.accentPrimary
+	val soft = palette.accentPrimarySoft
 
-	Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-		Text(text = question, style = MeridianType.chatMessage, color = palette.textPrimary)
-		if (description.isNotEmpty()) {
-			Text(text = description, style = MeridianType.chatMeta, color = palette.textSecondary)
-		}
-		options.forEachIndexed { index, option ->
-			PollChoice(
-				label = option,
-				count = counts.getOrElse(index) { 0 },
-				share = barShare(total, counts.getOrElse(index) { 0 }, revealed, index, correct),
-				wash = barColor(revealed, index, correct, picked),
-				onPick = { onPick(index) },
-			)
-		}
+	Column(
+		modifier = Modifier
+			.widthIn(min = PollMinWidth)
+			.fillMaxWidth(),
+		verticalArrangement = Arrangement.spacedBy(10.dp),
+	) {
+		PollHeader(question = question, description = description, voted = voted)
+		PollChoices(
+			options = options,
+			padded = padded,
+			voted = voted,
+			picked = picked,
+			revealed = revealed,
+			correct = correct,
+			anonymous = anonymous,
+			revote = revote,
+			voters = voters,
+			accent = accent,
+			soft = soft,
+			draft = draft,
+			onDraft = { draft = it },
+			onPick = onPick,
+		)
 		if (revealed && picked != correct && solution.isNotEmpty()) {
 			Text(
 				text = solution,
 				style = MeridianType.chatMeta,
 				color = palette.textSecondary,
-				modifier = Modifier.padding(horizontal = 4.dp),
+				modifier = Modifier.padding(horizontal = 2.dp),
 			)
 		}
-		if (total > 0) {
-			val open = !anonymous
-			Text(
-				text = stringResource(R.string.conversation_poll_votes, total),
-				style = MeridianType.bodyDefault,
-				color = if (open) palette.accentPrimary else palette.textSecondary,
-				textAlign = TextAlign.Center,
-				modifier = Modifier
-					.fillMaxWidth()
-					.then(if (open) Modifier.clickable { openVotes(options, voters) } else Modifier)
-					.padding(vertical = 6.dp),
-			)
-		}
+		PollFooter(
+			voted = voted,
+			draft = draft,
+			total = total,
+			anonymous = anonymous,
+			options = options,
+			padded = padded,
+			voters = voters,
+			onPick = onPick,
+			openVotes = openVotes,
+		)
 	}
-}
-
-@Suppress("MagicNumber")
-private fun barColor(revealed: Boolean, index: Int, correct: Int, picked: Int): Color = when {
-	revealed && index == correct -> Color(color = 0xFF3EBE5A)
-	revealed && index == picked -> Color(color = 0xFFE15B64)
-	else -> Color(color = 0xFFD5D8DE)
-}
-
-@Suppress("MagicNumber")
-private fun barShare(total: Int, count: Int, revealed: Boolean, index: Int, correct: Int): Float {
-	val raw = if (total == 0) 0f else count.toFloat() / total
-	return if (revealed && index == correct && raw == 0f) 0.08f else raw
 }
 
 @Composable
-private fun PollChoice(label: String, count: Int, share: Float, wash: Color, onPick: () -> Unit) {
-	Column(
-		modifier = Modifier
-			.fillMaxWidth()
-			.clickable(onClick = onPick)
-			.padding(horizontal = 4.dp, vertical = 4.dp),
-		verticalArrangement = Arrangement.spacedBy(6.dp),
-	) {
-		Row(
-			modifier = Modifier.fillMaxWidth(),
-			horizontalArrangement = Arrangement.SpaceBetween,
-			verticalAlignment = Alignment.CenterVertically,
-		) {
-			Text(text = label, style = MeridianType.bodyDefault, color = palette.textPrimary)
-			Text(text = count.toString(), style = MeridianType.chatMeta, color = palette.textSecondary)
-		}
-		Box(
-			modifier = Modifier
-				.fillMaxWidth()
-				.height(4.dp)
-				.clip(RoundedCornerShape(2.dp))
-				.background(Color(color = 0xFFE6E8EE)),
-		) {
-			Box(
-				modifier = Modifier
-					.fillMaxWidth(share)
-					.fillMaxHeight()
-					.background(wash),
+private fun PollHeader(question: String, description: String, voted: Boolean) {
+	Text(text = question, style = MeridianType.bodyName, color = palette.textPrimary)
+	if (description.isNotEmpty()) {
+		Text(text = description, style = MeridianType.chatMeta, color = palette.textSecondary)
+	}
+	if (!voted) {
+		Text(
+			text = stringResource(R.string.conversation_poll_pick_one),
+			style = MeridianType.captionDefault,
+			color = palette.textSecondary,
+		)
+	}
+}
+
+@Composable
+private fun PollChoices(
+	options: List<String>,
+	padded: List<Int>,
+	voted: Boolean,
+	picked: Int,
+	revealed: Boolean,
+	correct: Int,
+	anonymous: Boolean,
+	revote: Boolean,
+	voters: List<PollVoter>,
+	accent: Color,
+	soft: Color,
+	draft: Int,
+	onDraft: (Int) -> Unit,
+	onPick: (Int) -> Unit,
+) {
+	options.forEachIndexed { index, option ->
+		val count = padded[index]
+		if (voted) {
+			PollResultRow(
+				label = option,
+				count = count,
+				share = pollBarShare(padded.sum(), count, revealed, index, correct),
+				selected = picked == index,
+				faces = if (anonymous) {
+					emptyList()
+				} else {
+					voters.filter { voter -> voter.option == index }
+				},
+				wash = pollBarColor(revealed, index, correct, picked, accent),
+				track = soft,
+				onClick = if (revote && index != picked) {
+					{ onPick(index) }
+				} else {
+					null
+				},
+			)
+		} else {
+			PollPickRow(
+				label = option,
+				selected = draft == index,
+				onClick = { onDraft(index) },
 			)
 		}
 	}
+}
+
+@Composable
+private fun PollFooter(
+	voted: Boolean,
+	draft: Int,
+	total: Int,
+	anonymous: Boolean,
+	options: List<String>,
+	padded: List<Int>,
+	voters: List<PollVoter>,
+	onPick: (Int) -> Unit,
+	openVotes: (PollBallot) -> Unit,
+) {
+	if (!voted) {
+		PollAction(
+			text = stringResource(R.string.conversation_poll_vote),
+			enabled = draft >= 0,
+			onClick = { onPick(draft) },
+		)
+		return
+	}
+	if (total <= 0) {
+		return
+	}
+	PollVotesLink(
+		text = votesLabel(total),
+		enabled = !anonymous,
+		onClick = {
+			openVotes(
+				PollBallot(
+					options = options,
+					counts = padded,
+					voters = voters,
+				),
+			)
+		},
+	)
+}
+
+@Composable
+private fun votesLabel(total: Int): String = if (singularRu(total)) {
+	stringResource(R.string.conversation_poll_votes, total)
+} else {
+	stringResource(R.string.conversation_poll_votes_many, total)
 }
