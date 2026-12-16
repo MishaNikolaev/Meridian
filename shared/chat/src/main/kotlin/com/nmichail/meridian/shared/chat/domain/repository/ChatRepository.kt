@@ -1,11 +1,13 @@
 package com.nmichail.meridian.shared.chat.domain.repository
 
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
-import com.nmichail.meridian.shared.chat.domain.entity.ChatNote
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
+import com.nmichail.meridian.shared.chat.domain.entity.Poll
+import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
+import com.nmichail.meridian.shared.chat.domain.entity.Vote
 
 @Suppress("TooManyFunctions")
 interface ChatRepository {
@@ -23,7 +25,11 @@ interface ChatRepository {
 
 	suspend fun loadMessages(chatId: String): ChatThread
 
-	suspend fun sendNote(chatId: String, threadRoot: String, note: ChatNote)
+	suspend fun sendPoll(chatId: String, threadRoot: String, poll: Poll)
+
+	suspend fun sendVote(chatId: String, vote: Vote)
+
+	suspend fun sendPollEnd(chatId: String, end: PollEnd)
 
 	suspend fun sendMessage(
 		chatId: String,

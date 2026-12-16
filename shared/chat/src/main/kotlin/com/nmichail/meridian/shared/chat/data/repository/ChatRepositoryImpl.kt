@@ -24,18 +24,22 @@ import com.nmichail.meridian.shared.chat.data.dto.ReadKindDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadRequestDto
 import com.nmichail.meridian.shared.chat.data.dto.UserCardDto
 import com.nmichail.meridian.shared.chat.data.mapper.markDeleted
+import com.nmichail.meridian.shared.chat.data.mapper.pollEndText
+import com.nmichail.meridian.shared.chat.data.mapper.pollText
 import com.nmichail.meridian.shared.chat.data.mapper.toDto
 import com.nmichail.meridian.shared.chat.data.mapper.toEntity
+import com.nmichail.meridian.shared.chat.data.mapper.voteText
 import com.nmichail.meridian.shared.chat.data.mapper.withPhoto
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
-import com.nmichail.meridian.shared.chat.domain.entity.ChatNote
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
-import com.nmichail.meridian.shared.chat.domain.entity.toText
+import com.nmichail.meridian.shared.chat.domain.entity.Poll
+import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
+import com.nmichail.meridian.shared.chat.domain.entity.Vote
 import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -145,12 +149,19 @@ class ChatRepositoryImpl @Inject constructor(
 		).execute()
 	}
 
-	override suspend fun sendNote(chatId: String, threadRoot: String, note: ChatNote) {
-		val text = when (note) {
-			is ChatNote.PollBody -> note.poll.toText()
-			is ChatNote.VoteBody -> note.vote.toText()
-		}
+	override suspend fun sendPoll(chatId: String, threadRoot: String, poll: Poll) {
+		postNote(chatId = chatId, threadRoot = threadRoot, text = pollText(poll))
+	}
 
+	override suspend fun sendVote(chatId: String, vote: Vote) {
+		postNote(chatId = chatId, threadRoot = "", text = voteText(vote))
+	}
+
+	override suspend fun sendPollEnd(chatId: String, end: PollEnd) {
+		postNote(chatId = chatId, threadRoot = "", text = pollEndText(end))
+	}
+
+	private suspend fun postNote(chatId: String, threadRoot: String, text: String) {
 		sendMessage(
 			chatId = chatId,
 			text = text,

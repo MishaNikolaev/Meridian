@@ -1,9 +1,13 @@
-package com.nmichail.meridian.shared.chat.domain.entity
+package com.nmichail.meridian.shared.chat.data.mapper
 
-internal fun Poll.toText(): String {
-	val clean = options.map { option -> option.trim().replace("\n", " ") }.filter { option -> option.isNotEmpty() }
-	val asked = question.trim().replace("\n", " ")
-	val about = description.trim().replace("\n", " ").replace("\t", " ")
+import com.nmichail.meridian.shared.chat.domain.entity.Poll
+import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
+import com.nmichail.meridian.shared.chat.domain.entity.Vote
+
+internal fun pollText(poll: Poll): String {
+	val clean = poll.options.map { option -> option.trim().replace("\n", " ") }.filter { option -> option.isNotEmpty() }
+	val asked = poll.question.trim().replace("\n", " ")
+	val about = poll.description.trim().replace("\n", " ").replace("\t", " ")
 	val head = buildString {
 		append("poll\n")
 		append(asked)
@@ -11,28 +15,28 @@ internal fun Poll.toText(): String {
 			append("\ndesc\t")
 			append(about)
 		}
-		if (anonymous) {
+		if (poll.anonymous) {
 			append("\nanon")
 		}
-		if (revote) {
+		if (poll.revote) {
 			append("\nrevote")
 		}
 		append("\n")
 		append(clean.joinToString(separator = "\n"))
 	}
 
-	if (correct < 0) {
+	if (poll.correct < 0) {
 		return head
 	}
 
-	val note = solution.trim().replace("\n", " ").replace("\t", " ")
+	val note = poll.solution.trim().replace("\n", " ").replace("\t", " ")
 
-	return "$head\nquiz\t$correct\t$note"
+	return "$head\nquiz\t${poll.correct}\t$note"
 }
 
-internal fun Vote.toText(): String {
-	val asked = question.trim().replace("\n", " ")
-	val head = "vote\n$pollId\n$option"
+internal fun voteText(vote: Vote): String {
+	val asked = vote.question.trim().replace("\n", " ")
+	val head = "vote\n${vote.pollId}\n${vote.option}"
 
 	if (asked.isEmpty()) {
 		return head
@@ -41,12 +45,14 @@ internal fun Vote.toText(): String {
 	return "$head\n$asked"
 }
 
-internal fun String.toPoll(): Poll? {
-	if (!startsWith("poll\n")) {
+internal fun pollEndText(end: PollEnd): String = "end\n${end.pollId}"
+
+internal fun pollOf(text: String): Poll? {
+	if (!text.startsWith("poll\n")) {
 		return null
 	}
 
-	val raw = removePrefix("poll\n").lines()
+	val raw = text.removePrefix("poll\n").lines()
 	val marker = raw.indexOfFirst { line -> line.startsWith("quiz\t") }
 	val lines = (if (marker < 0) raw else raw.take(marker)).filter { line -> line.isNotBlank() }
 
@@ -79,12 +85,12 @@ internal fun String.toPoll(): Poll? {
 	)
 }
 
-internal fun String.toVote(): Vote? {
-	if (!startsWith("vote\n")) {
+internal fun voteOf(text: String): Vote? {
+	if (!text.startsWith("vote\n")) {
 		return null
 	}
 
-	val parts = removePrefix("vote\n").lines()
+	val parts = text.removePrefix("vote\n").lines()
 	val pollId = parts.firstOrNull().orEmpty()
 	val option = parts.getOrNull(1)?.toIntOrNull() ?: return null
 
@@ -97,4 +103,17 @@ internal fun String.toVote(): Vote? {
 		option = option,
 		question = parts.getOrNull(2).orEmpty(),
 	)
+}
+
+internal fun pollEndOf(text: String): PollEnd? {
+	if (!text.startsWith("end\n")) {
+		return null
+	}
+
+	val pollId = text.removePrefix("end\n").lines().firstOrNull().orEmpty()
+	if (pollId.isEmpty()) {
+		return null
+	}
+
+	return PollEnd(pollId = pollId)
 }

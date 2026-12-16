@@ -807,7 +807,7 @@ private fun findMessages(lines: List<ChatLine>, query: String): List<ChatLine> {
 	}
 
 	return lines.filter { line ->
-		!line.deleted && !line.service && line.vote == null &&
+		!line.deleted && !line.service && line.vote == null && line.end == null &&
 			(ContainsSearchValidator.contains(query, line.text) || ContainsSearchValidator.contains(query, line.fileName))
 	}
 }
