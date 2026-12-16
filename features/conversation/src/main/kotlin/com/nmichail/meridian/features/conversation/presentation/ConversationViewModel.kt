@@ -106,6 +106,7 @@ class ConversationViewModel @Inject constructor(
 						correct = intent.correct,
 						solution = intent.solution,
 						anonymous = intent.anonymous,
+						revote = intent.revote,
 					),
 				),
 			)

@@ -7,4 +7,5 @@ data class Poll(
 	val correct: Int,
 	val solution: String,
 	val anonymous: Boolean,
+	val revote: Boolean = false,
 )
