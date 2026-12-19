@@ -92,6 +92,7 @@ dependencies {
 	implementation(projects.features.groups)
 	implementation(projects.features.groups.info)
 	implementation(projects.features.search)
+	implementation(projects.features.notifications)
 	implementation(projects.features.conversation)
 	implementation(projects.features.contacts.list)
 	implementation(projects.features.contacts.unregistered)

@@ -44,6 +44,7 @@ import javax.inject.Singleton
 	includes = [
 		GroupRoutersModule::class,
 		SearchRoutersModule::class,
+		NotificationsRoutersModule::class,
 		SplashRoutersModule::class,
 		PersonRoutersModule::class,
 		ErrorRoutersModule::class,
