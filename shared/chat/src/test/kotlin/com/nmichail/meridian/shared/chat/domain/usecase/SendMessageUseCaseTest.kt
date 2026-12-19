@@ -28,6 +28,7 @@ class SendMessageUseCaseTest {
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = "привет",
 		)
 
 		verify(repository).sendMessage(
@@ -42,6 +43,7 @@ class SendMessageUseCaseTest {
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = "привет",
 		)
 	}
 }
