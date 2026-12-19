@@ -8,7 +8,7 @@
 	<string name="error_device_taken">Это устройство уже привязано к аккаунту</string>
 	<string name="error_user_not_found">Пользователь не зарегистрирован</string>
 	<string name="error_device_not_found">Устройство не зарегистрировано</string>
-	<string name="error_forbidden">Устройство отозвано</string>
+	<string name="error_forbidden">Нет доступа к этому действию. Возможно, нет прав или нужно выйти и войти в аккаунт заново</string>
 	<string name="error_phrase_expired">Проверочная строка истекла</string>
 	<string name="error_invalid_signature">Подпись не подошла</string>
 	<string name="error_phrase_not_found">Проверочная строка не найдена</string>
