@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.control.model.MUiRadioModel
 import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
@@ -24,13 +25,14 @@ fun MUiSwitch(
 	onClick: () -> Unit,
 	modifier: Modifier = Modifier,
 	compact: Boolean = false,
+	activeColor: Color = palette.accentPrimary,
 ) {
 	val width = if (compact) 34.dp else 46.dp
 	val height = if (compact) 20.dp else 28.dp
 	val thumb = if (compact) 14.dp else 22.dp
 	val track = select(
 		active = model.checked,
-		on = palette.accentPrimary,
+		on = activeColor,
 		off = palette.borderStrong,
 	)
 
