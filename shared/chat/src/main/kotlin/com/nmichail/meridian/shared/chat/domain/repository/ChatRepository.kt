@@ -43,6 +43,7 @@ interface ChatRepository {
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	)
 
 	suspend fun markRead(messageId: String)

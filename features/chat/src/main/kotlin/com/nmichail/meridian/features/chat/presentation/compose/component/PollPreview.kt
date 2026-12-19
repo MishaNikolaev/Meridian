@@ -80,7 +80,10 @@ private fun PreviewLine(text: String) {
 
 	Text(
 		text = if (text.voiceName()) stringResource(R.string.chat_voice) else text,
-		style = MeridianType.captionDefault,
+		style = MeridianType.captionDefault.copy(
+			fontSize = 15.sp,
+			lineHeight = 20.sp,
+		),
 		color = palette.textSecondary,
 		maxLines = 1,
 		overflow = TextOverflow.Ellipsis,

@@ -1,0 +1,140 @@
+package com.nmichail.meridian.features.push.presentation.ui
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import coil3.ImageLoader
+import com.nmichail.meridian.core.di.ApplicationContext
+import com.nmichail.meridian.features.push.R
+import com.nmichail.meridian.features.push.domain.entity.PushDataEntity
+import com.nmichail.meridian.features.push.domain.entity.PushType
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+interface PushView {
+
+	fun showChatPush(push: PushDataEntity)
+
+	fun showCallPush(push: PushDataEntity)
+
+	fun showGroupPush(push: PushDataEntity)
+}
+
+class PushViewImpl @Inject constructor(
+	@ApplicationContext private val context: Context,
+	private val imageLoader: ImageLoader,
+) : PushView {
+
+	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+	override fun showChatPush(push: PushDataEntity) {
+		showPush(
+			push = push,
+			channelId = PushChannels.CHAT_CHANNEL_ID,
+			groupKey = PushChannels.CHAT_CHANNEL_ID,
+			category = NotificationCompat.CATEGORY_MESSAGE,
+			notificationId = messageNotificationId(push),
+			intentRequestCode = 100,
+		)
+	}
+
+	override fun showCallPush(push: PushDataEntity) {
+		val notificationId = callNotificationId(push.callId)
+		val ringing = push.state.isBlank() || push.state == "RINGING"
+		if (!ringing) {
+			cancelCallPush(context, push.callId)
+			return
+		}
+
+		showPush(
+			push = push,
+			channelId = PushChannels.CALL_CHANNEL_ID,
+			groupKey = PushChannels.CALL_CHANNEL_ID,
+			category = NotificationCompat.CATEGORY_CALL,
+			notificationId = notificationId,
+			intentRequestCode = notificationId,
+			priority = NotificationCompat.PRIORITY_HIGH,
+		)
+	}
+
+	override fun showGroupPush(push: PushDataEntity) {
+		showPush(
+			push = push,
+			channelId = PushChannels.GROUP_CHANNEL_ID,
+			groupKey = PushChannels.GROUP_CHANNEL_ID,
+			category = NotificationCompat.CATEGORY_MESSAGE,
+			notificationId = messageNotificationId(push),
+			intentRequestCode = 300,
+		)
+	}
+
+	private fun showPush(
+		push: PushDataEntity,
+		groupKey: String,
+		channelId: String,
+		category: String,
+		notificationId: Int,
+		intentRequestCode: Int,
+		priority: Int = NotificationCompat.PRIORITY_DEFAULT,
+	) {
+		scope.launch {
+			val name = push.title.ifBlank { push.chatTitle }
+			val icon = loadPushAvatar(context, imageLoader, push.photoId, name)
+			val conversationTitle = push.chatTitle.takeIf { title ->
+				push.pushType == PushType.GROUP && title.isNotBlank()
+			}
+			withContext(Dispatchers.Main) {
+				createPush(
+					channelId = channelId,
+					id = notificationId,
+					title = push.title,
+					body = push.body,
+					groupKey = groupKey,
+					intent = pushIntent(push),
+					intentRequestCode = intentRequestCode,
+					context = context,
+					category = category,
+					priority = priority,
+					largeIcon = icon,
+					senderName = push.title,
+					conversationTitle = conversationTitle,
+				)
+				updateSummaryPush(
+					channelId = channelId,
+					context = context,
+					groupKey = groupKey,
+					category = category,
+					summaryPushText = context.getString(R.string.summary_push_text),
+				)
+			}
+		}
+	}
+
+	private fun pushIntent(push: PushDataEntity): Intent =
+		Intent(PushExtras.ACTION_PUSH_CLICK).apply {
+			putExtra(PushExtras.EXTRA_PUSH_TYPE, push.pushType.name)
+			putExtra(PushExtras.EXTRA_CHAT_ID, push.chatId)
+			putExtra(PushExtras.EXTRA_MESSAGE_ID, push.messageId)
+			putExtra(PushExtras.EXTRA_THREAD_ROOT, push.threadRoot)
+			putExtra(PushExtras.EXTRA_CALL_ID, push.callId)
+			putExtra(PushExtras.EXTRA_VIDEO, push.video)
+			putExtra(PushExtras.EXTRA_CORPORATE, push.corporate)
+			putExtra(PushExtras.EXTRA_PERSON_ID, push.personId)
+			putExtra(PushExtras.EXTRA_STATE, push.state)
+			putExtra(
+				PushExtras.EXTRA_CHAT_TITLE,
+				push.chatTitle.ifBlank { push.title },
+			)
+		}
+}
+
+private fun callNotificationId(callId: String): Int = callId.hashCode()
+
+private fun messageNotificationId(push: PushDataEntity): Int {
+	val key = push.messageId.ifBlank { "${push.chatId}:${push.body}:${push.title}" }
+	return key.hashCode()
+}

@@ -34,7 +34,10 @@ import com.nmichail.meridian.features.groups.info.presentation.GroupMate
 import com.nmichail.meridian.features.groups.info.presentation.canManageMembers
 
 @Composable
-internal fun DetailCard(onIntent: (GroupInfoIntent) -> Unit) {
+internal fun DetailCard(
+	notificationsEnabled: Boolean,
+	onIntent: (GroupInfoIntent) -> Unit,
+) {
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -51,7 +54,14 @@ internal fun DetailCard(onIntent: (GroupInfoIntent) -> Unit) {
 		DetailRow(
 			icon = R.drawable.ic_group_bell,
 			title = stringResource(R.string.group_notifications),
-			value = stringResource(R.string.group_notifications_on),
+			value = stringResource(
+				if (notificationsEnabled) {
+					R.string.group_notifications_on
+				} else {
+					R.string.group_notifications_off
+				},
+			),
+			onClick = { onIntent(GroupInfoIntent.OpenNotifications) },
 		)
 
 		DetailRow(

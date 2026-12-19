@@ -144,10 +144,23 @@ private fun ChatBar(
 			onClick = { onIntent(ChatIntent.OpenSearch) },
 		)
 
-		MUiIconButton(
-			icon = ChatR.drawable.ic_bell,
-			onClick = null,
-		)
+		Box {
+			MUiIconButton(
+				icon = ChatR.drawable.ic_bell,
+				onClick = { onIntent(ChatIntent.OpenNotifications) },
+			)
+
+			if (state.unreadNotifications > 0) {
+				Box(
+					modifier = Modifier
+						.align(Alignment.TopEnd)
+						.padding(top = 4.dp, end = 4.dp)
+						.size(8.dp)
+						.clip(RoundedCornerShape(4.dp))
+						.background(palette.accentPrimary),
+				)
+			}
+		}
 	}
 }
 

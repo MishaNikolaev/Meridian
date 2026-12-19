@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -66,6 +67,7 @@ import com.nmichail.meridian.features.conversation.presentation.file.photoOnly
 import com.nmichail.meridian.features.conversation.presentation.file.photoWithText
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -83,7 +85,14 @@ internal fun ColumnScope.DiscussionColumn(
 	val pinnedIds = alivePins(state.pinnedId, lines)
 	var focusLineId by remember { mutableStateOf<String?>(null) }
 	var pinIndex by remember(pinnedIds) { mutableIntStateOf(0) }
-	val highlightId = focusLineId ?: focusedMessageId
+	var flashId by remember { mutableStateOf<String?>(null) }
+	LaunchedEffect(focusedMessageId) {
+		flashId = focusedMessageId
+		if (focusedMessageId == null) return@LaunchedEffect
+		delay(FOCUS_FLASH_MS)
+		flashId = null
+	}
+	val highlightId = focusLineId ?: flashId
 	val activePin = pinnedIds.activeAt(pinIndex)
 
 	DiscussionTop(

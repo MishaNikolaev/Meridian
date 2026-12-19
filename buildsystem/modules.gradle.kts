@@ -19,6 +19,7 @@ include(
 	":features:groups",
 	":features:groups:info",
 	":features:search",
+	":features:notifications",
 	":features:conversation",
 	":features:contacts:list",
 	":features:contacts:unregistered",
@@ -44,4 +45,7 @@ include(
 	":shared:organization",
 	":shared:dateconverter",
 	":shared:voice",
+	":shared:push",
+
+	":features:push",
 )

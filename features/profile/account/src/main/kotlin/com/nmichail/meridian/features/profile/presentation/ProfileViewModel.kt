@@ -8,8 +8,12 @@ import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.profile.domain.usecase.LoadProfileUseCase
 import com.nmichail.meridian.features.profile.domain.usecase.SaveStatusUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.GetPushSettingsUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.UpdatePushSettingsUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.LogoutUseCase
 import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 class ProfileViewModel @Inject constructor(
 	private val loadProfileUseCase: LoadProfileUseCase,
@@ -17,11 +21,14 @@ class ProfileViewModel @Inject constructor(
 	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
 	private val saveStatusUseCase: SaveStatusUseCase,
 	private val logoutUseCase: LogoutUseCase,
+	private val getPushSettingsUseCase: GetPushSettingsUseCase,
+	private val updatePushSettingsUseCase: UpdatePushSettingsUseCase,
 	private val errorDelegate: ErrorDelegate,
 	private val router: ProfileRouter,
 ) : BaseViewModel<ProfileState, ProfileIntent, Nothing>() {
 
 	private companion object {
+
 		const val STATUS_LIMIT = 140
 	}
 
@@ -29,15 +36,16 @@ class ProfileViewModel @Inject constructor(
 
 	override fun applyIntent(intent: ProfileIntent) {
 		when (intent) {
-			is ProfileIntent.LoadInitialData  -> handleLoadInitialData()
-			is ProfileIntent.OpenAbout        -> handleOpenAbout()
-			is ProfileIntent.Logout           -> handleLogout()
-			is ProfileIntent.InstallPhoto     -> handleInstallPhoto(intent)
-			is ProfileIntent.StartStatus      -> handleStartStatus()
-			is ProfileIntent.ChangeStatus     -> handleChangeStatus(intent.value)
-			is ProfileIntent.SaveStatus       -> handleSaveStatus()
+			is ProfileIntent.LoadInitialData   -> handleLoadInitialData()
+			is ProfileIntent.OpenAbout         -> handleOpenAbout()
+			is ProfileIntent.Logout            -> handleLogout()
+			is ProfileIntent.InstallPhoto      -> handleInstallPhoto(intent)
+			is ProfileIntent.StartStatus       -> handleStartStatus()
+			is ProfileIntent.ChangeStatus      -> handleChangeStatus(intent.value)
+			is ProfileIntent.SaveStatus        -> handleSaveStatus()
 			is ProfileIntent.DismissPhotoSaved -> handleDismissPhotoSaved()
-			is ProfileIntent.OpenPlan         -> handleOpenPlan()
+			is ProfileIntent.OpenPlan          -> handleOpenPlan()
+			is ProfileIntent.TogglePushSetting -> handleTogglePushSetting(intent)
 		}
 	}
 
@@ -51,28 +59,82 @@ class ProfileViewModel @Inject constructor(
 		setState(ProfileState.Loading(loggingOut = current.loggingOut()))
 
 		launchTry {
-			val profile = loadProfileUseCase()
+			coroutineScope {
+				val profileDeferred = async { loadProfileUseCase() }
+				val settingsDeferred = async {
+					try {
+						getPushSettingsUseCase()
+					} catch (_: Exception) {
+						emptyList()
+					}
+				}
+				val profile = profileDeferred.await()
+				val settings = settingsDeferred.await()
 
-			savePersonPhotoUseCase(profile.userId, profile.photo)
+				savePersonPhotoUseCase(profile.userId, profile.photo)
+
+				setState(
+					ProfileState.Content(
+						name = profile.name,
+						email = profile.email,
+						status = profile.status,
+						statusDraft = null,
+						position = profile.position,
+						department = profile.department,
+						host = profile.host,
+						photo = profile.photo,
+						userId = profile.userId,
+						installing = false,
+						savingStatus = false,
+						photoSaved = false,
+						loggingOut = state.value.loggingOut(),
+						pushSettings = settings,
+						updatingPushId = null,
+					),
+				)
+			}
+		} catch ::handleLoadFailure
+	}
+
+	private fun handleTogglePushSetting(intent: ProfileIntent.TogglePushSetting) {
+		val current = state.value as? ProfileState.Content ?: return
+		if (current.updatingPushId != null) {
+			return
+		}
+
+		val updated = current.pushSettings.map { setting ->
+			if (setting.id == intent.id) setting.copy(enabled = intent.enabled) else setting
+		}
+
+		setState(current.copy(pushSettings = updated, updatingPushId = intent.id))
+
+		launchTry {
+			val saved = updatePushSettingsUseCase(updated)
+
+			val content = state.value as? ProfileState.Content ?: return@launchTry
 
 			setState(
-				ProfileState.Content(
-					name = profile.name,
-					email = profile.email,
-					status = profile.status,
-					statusDraft = null,
-					position = profile.position,
-					department = profile.department,
-					host = profile.host,
-					photo = profile.photo,
-					userId = profile.userId,
-					installing = false,
-					savingStatus = false,
-					photoSaved = false,
-					loggingOut = state.value.loggingOut(),
+				content.copy(
+					pushSettings = saved,
+					updatingPushId = null,
 				),
 			)
-		} catch ::handleLoadFailure
+		} catch ::handlePushFailure
+	}
+
+	private fun handlePushFailure(error: Exception) {
+		val current = state.value as? ProfileState.Content
+		if (current != null) {
+			setState(current.copy(updatingPushId = null))
+		}
+
+		errorDelegate.processNonBlockingError(error)
+
+		launchTry {
+			val settings = getPushSettingsUseCase()
+			val content = state.value as? ProfileState.Content ?: return@launchTry
+			setState(content.copy(pushSettings = settings))
+		} catch { _ -> }
 	}
 
 	private fun handleInstallPhoto(intent: ProfileIntent.InstallPhoto) {
@@ -208,18 +270,18 @@ class ProfileViewModel @Inject constructor(
 			)
 		}
 	}
-}
 
-private fun ProfileState.loggingOut(): Boolean = when (this) {
-	is ProfileState.Initial -> loggingOut
-	is ProfileState.Loading -> loggingOut
-	is ProfileState.Content -> loggingOut
-	is ProfileState.Error -> loggingOut
-}
+	private fun ProfileState.loggingOut(): Boolean = when (this) {
+		is ProfileState.Initial -> loggingOut
+		is ProfileState.Loading -> loggingOut
+		is ProfileState.Content -> loggingOut
+		is ProfileState.Error -> loggingOut
+	}
 
-private fun ProfileState.withLoggingOut(): ProfileState = when (this) {
-	is ProfileState.Initial -> copy(loggingOut = true)
-	is ProfileState.Loading -> copy(loggingOut = true)
-	is ProfileState.Content -> copy(loggingOut = true)
-	is ProfileState.Error -> copy(loggingOut = true)
+	private fun ProfileState.withLoggingOut(): ProfileState = when (this) {
+		is ProfileState.Initial -> copy(loggingOut = true)
+		is ProfileState.Loading -> copy(loggingOut = true)
+		is ProfileState.Content -> copy(loggingOut = true)
+		is ProfileState.Error -> copy(loggingOut = true)
+	}
 }

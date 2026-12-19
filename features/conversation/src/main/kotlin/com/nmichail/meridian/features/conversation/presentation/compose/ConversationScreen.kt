@@ -37,6 +37,7 @@ import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.network.R as NetworkR
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -324,7 +325,14 @@ private fun ColumnScope.ConversationColumn(
 	val pinnedIds = alivePins(state.pinnedId, lines)
 	var focusLineId by remember { mutableStateOf<String?>(null) }
 	var pinIndex by remember(pinnedIds) { mutableIntStateOf(0) }
-	val highlightId = focusLineId ?: focusedMessageId
+	var flashId by remember { mutableStateOf<String?>(null) }
+	LaunchedEffect(focusedMessageId) {
+		flashId = focusedMessageId
+		if (focusedMessageId == null) return@LaunchedEffect
+		delay(FOCUS_FLASH_MS)
+		flashId = null
+	}
+	val highlightId = focusLineId ?: flashId
 	val activePin = pinnedIds.activeAt(pinIndex)
 
 	if (state.rootId != null) {

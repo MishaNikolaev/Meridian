@@ -30,6 +30,8 @@ dependencies {
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.shared.session)
+	implementation(projects.shared.push)
+	implementation(libs.androidx.activity.compose)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

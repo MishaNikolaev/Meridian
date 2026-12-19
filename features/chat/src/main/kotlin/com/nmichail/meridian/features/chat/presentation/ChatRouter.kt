@@ -19,6 +19,8 @@ interface ChatRouter {
 
 	fun navigateToSearch()
 
+	fun navigateToNotifications()
+
 	fun navigateToGroup()
 
 	fun navigateToWorkspace()

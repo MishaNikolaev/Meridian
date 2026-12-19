@@ -27,6 +27,7 @@ dependencies {
 	implementation(projects.shared.chat)
 	implementation(projects.shared.groups)
 	implementation(projects.shared.organization)
+	implementation(projects.shared.push)
 	implementation(projects.shared.voice)
 
 	testImplementation(projects.testutils)

@@ -14,6 +14,7 @@ object GroupInfoComponentHolder : ComponentHolder<GroupInfoFeatureApi, GroupInfo
 			dependencies.core(),
 			dependencies.session(),
 			dependencies.groups(),
+			dependencies.push(),
 			dependencies.router(),
 		)
 	}

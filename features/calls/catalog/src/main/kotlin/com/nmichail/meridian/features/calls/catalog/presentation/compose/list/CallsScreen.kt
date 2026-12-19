@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -12,8 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.tab.MUiPagerTabs
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -36,12 +39,20 @@ fun CallsScreen(
 
 	when (state) {
 		CallsState.Initial, CallsState.Loading -> Unit
-		is CallsState.Error                    -> Text(
-			text = stringResource(state.message),
-			style = MeridianType.bodyDefault,
-			color = palette.textSecondary,
-			modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-		)
+		is CallsState.Error                    -> Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.background(palette.canvas)
+				.padding(horizontal = 24.dp),
+			contentAlignment = Alignment.Center,
+		) {
+			Text(
+				text = stringResource(state.message),
+				style = MeridianType.bodyDefault,
+				color = palette.textSecondary,
+				textAlign = TextAlign.Center,
+			)
+		}
 
 		is CallsState.Content                  -> CallsContent(state = state, onIntent = onIntent)
 	}

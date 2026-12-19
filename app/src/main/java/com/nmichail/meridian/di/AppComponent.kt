@@ -11,6 +11,10 @@ import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.core.network.di.NetworkModule
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.network.session.SessionListener
+import com.nmichail.meridian.features.push.di.PushFeatureApi
+import com.nmichail.meridian.features.push.di.PushFeatureModule
+import com.nmichail.meridian.shared.push.di.PushApi
+import com.nmichail.meridian.shared.push.di.PushDataModule
 import com.nmichail.meridian.shared.session.di.SessionDataModule
 import dagger.Binds
 import dagger.BindsInstance
@@ -36,9 +40,11 @@ interface AppModule {
 		NetworkModule::class,
 		RoutersModule::class,
 		SessionDataModule::class,
+		PushDataModule::class,
+		PushFeatureModule::class,
 	],
 )
-interface AppComponent : CoreApi {
+interface AppComponent : CoreApi, PushApi, PushFeatureApi {
 
 	fun imageLoader(): ImageLoader
 

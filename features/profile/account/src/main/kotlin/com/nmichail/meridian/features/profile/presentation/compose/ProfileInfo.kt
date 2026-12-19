@@ -123,6 +123,7 @@ internal fun AppearanceBlock(
 	version: String,
 	onPlan: () -> Unit,
 	onAbout: () -> Unit,
+	onNotifications: () -> Unit,
 ) {
 	var open by remember { mutableStateOf(false) }
 	val choice = themeChoice()
@@ -131,6 +132,7 @@ internal fun AppearanceBlock(
 		version = version,
 		theme = stringResource(choice.label()),
 		onAppearance = { open = true },
+		onNotifications = onNotifications,
 		onPlan = onPlan,
 		onAbout = onAbout,
 	)
@@ -146,6 +148,7 @@ internal fun MoreBlock(
 	version: String,
 	theme: String,
 	onAppearance: () -> Unit,
+	onNotifications: () -> Unit,
 	onPlan: () -> Unit,
 	onAbout: () -> Unit,
 ) {
@@ -164,6 +167,14 @@ internal fun MoreBlock(
 				title = R.string.profile_appearance,
 				value = theme,
 				onClick = onAppearance,
+			)
+
+			BoxDivider(start = 58.dp)
+
+			MoreLine(
+				icon = R.drawable.ic_profile_bell,
+				title = R.string.profile_notifications,
+				onClick = onNotifications,
 			)
 
 			BoxDivider(start = 58.dp)

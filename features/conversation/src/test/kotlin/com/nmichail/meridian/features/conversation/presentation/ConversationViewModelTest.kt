@@ -59,12 +59,7 @@ class ConversationViewModelTest {
 	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
 	private val sendMessageUseCase: SendMessageUseCase = mock()
 	private val markReadUseCase: MarkReadUseCase = mock()
-	private val readReactionsUseCase: ReadReactionsUseCase = mock {
-		on { invoke() } doReturn ReactionMemory(
-			chosen = emptyMap(),
-			used = emptyList(),
-		)
-	}
+	private val readReactionsUseCase: ReadReactionsUseCase = mock()
 	private val saveReactionUseCase: SaveReactionUseCase = mock()
 	private val reactUseCase: ReactUseCase = mock()
 	private val deleteMessageUseCase: DeleteMessageUseCase = mock()
@@ -72,9 +67,7 @@ class ConversationViewModelTest {
 		on { chatIds } doReturn MutableSharedFlow()
 	}
 	private val router: ConversationRouter = mock()
-	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock {
-		on { invoke() } doReturn null
-	}
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val saveForwardDraftUseCase: SaveForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val viewModel = ConversationViewModel(
@@ -182,6 +175,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `sync titles EXPECT renamed group`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatsUseCase.invoke()) doReturn listOf(
 			Chat(
@@ -222,6 +219,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `delete EXPECT tombstone sent to everyone`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(ownLine))
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -234,6 +235,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `pin EXPECT pinned message`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
@@ -244,6 +249,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `pin again EXPECT unpinned message`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		viewModel.applyIntent(ConversationIntent.Pin(lineId = "hello"))
@@ -255,6 +264,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load bot EXPECT bot chat`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
@@ -263,6 +276,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load bot EXPECT greeting author`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
@@ -274,6 +291,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load same chat EXPECT single load`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -285,6 +306,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `change draft EXPECT draft`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
@@ -295,6 +320,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `edit own line EXPECT edited mark`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(ownLine))
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -308,6 +337,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `edit incoming line EXPECT no editing`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		val line = (viewModel.state.value as ConversationState.Content).lines.first()
@@ -319,6 +352,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `send bot message EXPECT sent text`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
@@ -330,6 +367,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `send chat message EXPECT reloaded lines`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		val lines = listOf(ownLine.copy(mine = false, text = "ответ"))
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = lines, readUpTo = "m1")
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
@@ -343,6 +384,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `reply EXPECT quoted author`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(readChatPhotoUseCase.invoke("review")) doReturn ""
 		viewModel.applyIntent(openBot)
 
@@ -358,6 +403,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `send reply EXPECT quoted request`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -383,11 +432,16 @@ class ConversationViewModelTest {
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = "да",
 		)
 	}
 
 	@Test
 	fun `group header EXPECT group`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(
 			members = 3,
 			people = listOf(chief),
@@ -414,6 +468,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `start discussion EXPECT comments`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -431,6 +489,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `cached messages EXPECT stay when refresh fails`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		val line = ownLine.copy(mine = false)
 		whenever(readCachedMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(line))
 		whenever(loadMessagesUseCase.invoke("1")) doThrow IllegalStateException("down")
@@ -443,6 +505,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `at in draft EXPECT mention query`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
@@ -454,6 +520,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `matching name EXPECT mention`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
@@ -465,6 +535,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `pick mention EXPECT username in draft`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(people = listOf(chief))
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openPlatform)
@@ -477,6 +551,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `load EXPECT message marked read`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
 
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
@@ -486,7 +564,11 @@ class ConversationViewModelTest {
 	}
 
 	@Test
-	fun `same message EXPECT marked on each load`() = runTest {
+	fun `same message EXPECT marked once`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -494,11 +576,15 @@ class ConversationViewModelTest {
 
 		viewModel.applyIntent(ConversationIntent.Send)
 
-		verify(markReadUseCase, times(2)).invoke("m1")
+		verify(markReadUseCase, times(1)).invoke("m1")
 	}
 
 	@Test
 	fun `missing read marker EXPECT not marked`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
@@ -509,6 +595,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `failed mark EXPECT marked again`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(readUpTo = "m1")
 		whenever(markReadUseCase.invoke("m1")) doThrow IllegalStateException("down")
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
@@ -521,7 +611,29 @@ class ConversationViewModelTest {
 	}
 
 	@Test
+	fun `new read marker EXPECT marked again`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
+		whenever(loadMessagesUseCase.invoke("1"))
+			.doReturn(emptyThread.copy(readUpTo = "m1"))
+			.doReturn(emptyThread.copy(readUpTo = "m2"))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+		viewModel.applyIntent(ConversationIntent.ChangeDraft(draft = "привет"))
+
+		viewModel.applyIntent(ConversationIntent.Send)
+
+		verify(markReadUseCase).invoke("m2")
+	}
+
+	@Test
 	fun `open video EXPECT gallery`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -535,6 +647,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `open video sent as file EXPECT no gallery`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)
@@ -548,6 +664,10 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `open photo sent as file EXPECT no gallery`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
 		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		viewModel.applyIntent(openAnna)

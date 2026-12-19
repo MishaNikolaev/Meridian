@@ -19,6 +19,7 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.UnreadNotificationCountUseCase
 import java.io.IOException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
@@ -38,24 +39,20 @@ import org.mockito.kotlin.whenever
 class ChatViewModelTest {
 
 	private val loadChatsUseCase: LoadChatsUseCase = mock()
-	private val markChatMentionsUseCase: MarkChatMentionsUseCase = mock {
-		onBlocking { invoke(any()) } doAnswer { invocation ->
-			invocation.getArgument<List<Chat>>(0)
-		}
-	}
+	private val markChatMentionsUseCase: MarkChatMentionsUseCase = mock()
 	private val readChatsUseCase: ReadChatsUseCase = mock()
+	private val unreadNotificationCountUseCase: UnreadNotificationCountUseCase = mock()
 	private val chatRealtime: ChatRealtime = mock { on { chatIds } doReturn MutableSharedFlow() }
 	private val errorDelegate: ErrorDelegate = mock()
 	private val router: ChatRouter = mock()
-	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock {
-		on { invoke() } doReturn null
-	}
+	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val eventObserver: Observer<ChatEvent> = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
 		markChatMentionsUseCase,
 		readChatsUseCase,
+		unreadNotificationCountUseCase,
 		chatRealtime,
 		errorDelegate,
 		router,
@@ -107,6 +104,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `sync titles EXPECT renamed chat`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		val group = Chat(
 			id = "g",
 			type = ChatType.GROUP,
@@ -138,6 +138,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `sync titles EXPECT renamed discussion`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		val group = Chat(
 			id = "g",
 			type = ChatType.GROUP,
@@ -169,6 +172,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `load initial data EXPECT content`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
@@ -183,6 +189,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -190,6 +197,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `external direct chat EXPECT external list`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats + externalChat
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
@@ -204,6 +214,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -211,6 +222,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `cached chats EXPECT kept when reload fails`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(readChatsUseCase.invoke()) doReturn chats
 		whenever(loadChatsUseCase.invoke()).doThrowSafe(ioException)
 
@@ -226,6 +240,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -256,6 +271,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `refresh failure EXPECT no connection event`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()).doReturn(chats) doThrowSafe (ioException)
 		whenever(errorDelegate.processNonBlockingError(ioException)) doReturn NonBlockingErrorProcessResult.NotHandled(
 			recommended = DefaultErrorEvent.NoConnection,
@@ -270,6 +288,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `refresh failure EXPECT unknown event`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()).doReturn(chats) doThrowSafe (illegalStateException)
 		whenever(errorDelegate.processNonBlockingError(illegalStateException)) doReturn
 			NonBlockingErrorProcessResult.NotHandled(recommended = DefaultErrorEvent.Default)
@@ -283,6 +304,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `refresh failure EXPECT content`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()).doReturn(chats) doThrowSafe (ioException)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -298,6 +322,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -305,6 +330,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `retry EXPECT chats`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()).doThrowSafe(ioException).doReturn(chats)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -320,6 +348,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -334,6 +363,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `load again EXPECT single refresh`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -344,6 +376,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `change corporate EXPECT external space`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -359,6 +394,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -373,6 +409,9 @@ class ChatViewModelTest {
 
 	@Test
 	fun `open create EXPECT menu`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -388,6 +427,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = true,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)
@@ -432,6 +472,9 @@ class ChatViewModelTest {
 			discussionRoot = "root",
 			discussionText = "тема обсуждения",
 		)
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
 		whenever(loadChatsUseCase.invoke()) doReturn listOf(threadChat)
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
@@ -446,6 +489,7 @@ class ChatViewModelTest {
 				externalTabDiscussions = emptyList(),
 				createOpen = false,
 				forwarding = false,
+				unreadNotifications = 0,
 			),
 			viewModel.state.value,
 		)

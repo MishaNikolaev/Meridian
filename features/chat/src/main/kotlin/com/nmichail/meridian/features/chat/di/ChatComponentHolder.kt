@@ -14,6 +14,7 @@ object ChatComponentHolder : ComponentHolder<ChatFeatureApi, ChatFeatureDependen
 			dependencies.core(),
 			dependencies.chatRealtime(),
 			dependencies.session(),
+			dependencies.push(),
 			dependencies.router(),
 		)
 	}

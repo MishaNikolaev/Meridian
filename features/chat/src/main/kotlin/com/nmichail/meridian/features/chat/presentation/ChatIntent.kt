@@ -15,6 +15,8 @@ sealed interface ChatIntent {
 
 	data object OpenSearch : ChatIntent
 
+	data object OpenNotifications : ChatIntent
+
 	data class ChangeCreate(
 		val open: Boolean,
 	) : ChatIntent

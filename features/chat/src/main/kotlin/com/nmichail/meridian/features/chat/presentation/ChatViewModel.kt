@@ -14,32 +14,38 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.UnreadNotificationCountUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 
 class ChatViewModel @Inject constructor(
 	private val loadChatsUseCase: LoadChatsUseCase,
 	private val markChatMentionsUseCase: MarkChatMentionsUseCase,
 	private val readChatsUseCase: ReadChatsUseCase,
+	private val unreadNotificationCountUseCase: UnreadNotificationCountUseCase,
 	private val chatRealtime: ChatRealtime,
 	private val errorDelegate: ErrorDelegate,
 	private val router: ChatRouter,
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
+
 	private var updatesJob: Job? = null
+	private var notificationsJob: Job? = null
 
 	override fun initState(): ChatState = ChatState.Initial
 
 	override fun applyIntent(intent: ChatIntent) {
 		when (intent) {
-			is ChatIntent.LoadInitialData -> handleLoadInitialData()
-			is ChatIntent.ChangeCorporate -> handleChangeCorporate(intent.corporate)
-			is ChatIntent.ChangeSection   -> handleChangeSection(intent.section)
-			is ChatIntent.OpenSearch      -> handleNavigateToSearch()
-			is ChatIntent.ChangeCreate    -> handleChangeCreate(intent.open)
-			is ChatIntent.OpenChat        -> handleOpenChat(intent.chat)
-			is ChatIntent.OpenDiscussion  -> handleNavigateToDiscussion(
+			is ChatIntent.LoadInitialData   -> handleLoadInitialData()
+			is ChatIntent.ChangeCorporate   -> handleChangeCorporate(intent.corporate)
+			is ChatIntent.ChangeSection     -> handleChangeSection(intent.section)
+			is ChatIntent.OpenSearch        -> handleNavigateToSearch()
+			is ChatIntent.OpenNotifications -> handleNavigateToNotifications()
+			is ChatIntent.ChangeCreate      -> handleChangeCreate(intent.open)
+			is ChatIntent.OpenChat          -> handleOpenChat(intent.chat)
+			is ChatIntent.OpenDiscussion    -> handleNavigateToDiscussion(
 				chatId = intent.chatId,
 				messageId = intent.messageId,
 				title = intent.title,
@@ -47,13 +53,13 @@ class ChatViewModel @Inject constructor(
 				personId = intent.personId,
 			)
 
-			is ChatIntent.OpenBot         -> handleOpenBot(intent.id, intent.title)
-			is ChatIntent.OpenGroup       -> handleNavigateToGroup()
-			is ChatIntent.Retry           -> handleRetry()
-			is ChatIntent.ChangeServer    -> handleNavigateToWorkspace()
-			is ChatIntent.NavigateBack    -> handleNavigateBack()
-			is ChatIntent.SyncTitles      -> handleSyncTitles()
-			is ChatIntent.CancelForward   -> handleCancelForward()
+			is ChatIntent.OpenBot           -> handleOpenBot(intent.id, intent.title)
+			is ChatIntent.OpenGroup         -> handleNavigateToGroup()
+			is ChatIntent.Retry             -> handleRetry()
+			is ChatIntent.ChangeServer      -> handleNavigateToWorkspace()
+			is ChatIntent.NavigateBack      -> handleNavigateBack()
+			is ChatIntent.SyncTitles        -> handleSyncTitles()
+			is ChatIntent.CancelForward     -> handleCancelForward()
 		}
 	}
 
@@ -65,6 +71,7 @@ class ChatViewModel @Inject constructor(
 		handleRefresh()
 
 		handleListen()
+		handleListenNotifications()
 	}
 
 	private fun handleChangeCorporate(corporate: Boolean) {
@@ -91,6 +98,10 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleNavigateToSearch() {
 		router.navigateToSearch()
+	}
+
+	private fun handleNavigateToNotifications() {
+		router.navigateToNotifications()
 	}
 
 	private fun handleChangeCreate(open: Boolean) {
@@ -217,6 +228,23 @@ class ChatViewModel @Inject constructor(
 		} catch ::handleRefreshFailure
 	}
 
+	private fun handleListenNotifications() {
+		if (notificationsJob?.isActive == true) {
+			return
+		}
+
+		notificationsJob = launchTry {
+			unreadNotificationCountUseCase().collectLatest { count ->
+				val current = state.value as? ChatState.Content ?: return@collectLatest
+				if (current.unreadNotifications != count) {
+					setState(current.copy(unreadNotifications = count))
+				}
+			}
+		} catch { _ ->
+			// ignored
+		}
+	}
+
 	private fun handleRefresh() {
 		if (state.value is ChatState.Content) {
 			launchTry {
@@ -303,6 +331,7 @@ class ChatViewModel @Inject constructor(
 					externalTabDiscussions = externalTabDiscussions,
 					createOpen = false,
 					forwarding = forwarding,
+					unreadNotifications = 0,
 				),
 			)
 		}
@@ -335,6 +364,6 @@ class ChatViewModel @Inject constructor(
 	private fun DefaultErrorEvent.toEvent(): ChatEvent =
 		when (this) {
 			DefaultErrorEvent.NoConnection -> ChatEvent.NoConnection
-			DefaultErrorEvent.Default -> ChatEvent.Error
+			DefaultErrorEvent.Default      -> ChatEvent.Error
 		}
 }

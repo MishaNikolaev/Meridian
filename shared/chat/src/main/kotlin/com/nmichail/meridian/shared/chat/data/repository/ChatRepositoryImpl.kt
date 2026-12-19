@@ -174,6 +174,7 @@ class ChatRepositoryImpl @Inject constructor(
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = null,
 		)
 	}
 
@@ -189,6 +190,7 @@ class ChatRepositoryImpl @Inject constructor(
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	) {
 		api.sendMessages(
 			chatId,
@@ -204,6 +206,7 @@ class ChatRepositoryImpl @Inject constructor(
 				photoId = photoId,
 				forwardFrom = forwardFrom,
 				forwardPhotoId = forwardPhotoId,
+				pushPreview = pushPreview,
 			),
 		)
 	}
@@ -348,6 +351,7 @@ class ChatRepositoryImpl @Inject constructor(
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	): PostMessageDto {
 		val encryptedBody = ChatCipher.encrypt(
 			chatId = chatId,
@@ -364,16 +368,11 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 		val senderDeviceId = sessionRepository.getDeviceId() ?: throw GatewayException(code = GatewayCode.DEVICE_NOT_FOUND)
 		val senderUserId = sessionRepository.getUserId()
-		val recipientDeviceIds = mutableListOf<String>()
-
-		for (member in api.getChat(chatId).members) {
-			if (member.userId == senderUserId) {
-				continue
-			}
-
-			for (device in memberDataSource.getKeys(member.userId).devices) {
-				recipientDeviceIds += device.deviceId
-			}
+		val recipientDeviceIds = coroutineScope {
+			val members = api.getChat(chatId).members.filter { member -> member.userId != senderUserId }
+			members
+				.map { member -> async { memberDataSource.getKeys(member.userId).devices.map { device -> device.deviceId } } }
+				.flatMap { deferred -> deferred.await() }
 		}
 
 		return PostMessageDto(
@@ -386,6 +385,7 @@ class ChatRepositoryImpl @Inject constructor(
 			},
 			threadRoot = threadRoot.takeIf { rootId -> rootId.isNotEmpty() },
 			photoId = photoId,
+			pushPreview = pushPreview,
 		)
 	}
 }

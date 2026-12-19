@@ -1,5 +1,6 @@
 package com.nmichail.meridian
 
+import android.app.Application
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
@@ -13,6 +14,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.github.terrakok.cicerone.NavigatorHolder
 import com.nmichail.meridian.core.navigation.di.FullScreen
 import com.nmichail.meridian.core.navigation.navigator.ScreenNavigator
+import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.core.network.session.SessionEvents
 import com.nmichail.meridian.di.ActivityComponent
 import com.nmichail.meridian.di.ChatSessionHolder
@@ -20,7 +22,11 @@ import com.nmichail.meridian.features.calls.ring.RingIncomingService
 import com.nmichail.meridian.features.calls.ring.presentation.RingIntent
 import com.nmichail.meridian.features.calls.ring.presentation.RingState
 import com.nmichail.meridian.features.calls.ring.presentation.RingViewModel
+import com.nmichail.meridian.features.push.di.PushFeatureHost
+import com.nmichail.meridian.features.push.domain.entity.PushType
+import com.nmichail.meridian.features.push.presentation.ui.PushExtras
 import com.nmichail.meridian.navigation.router.main.MainRouter
+import com.nmichail.meridian.push.applyPushDeepLink
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeHolder
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -32,6 +38,9 @@ class MainActivity : AppCompatActivity() {
 
 	@Inject
 	lateinit var router: MainRouter
+
+	@Inject
+	lateinit var globalRouter: GlobalRouter
 
 	@Inject
 	lateinit var sessionEvents: SessionEvents
@@ -52,7 +61,7 @@ class MainActivity : AppCompatActivity() {
 
 	private var rings: Job? = null
 
-	fun ring(): RingViewModel = ringModel
+	private var pendingIncoming: Intent? = null
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		val appComponent = (application as MeridianApplication).component
@@ -101,6 +110,10 @@ class MainActivity : AppCompatActivity() {
 			ChatSessionHolder.session.collectLatest { session ->
 				if (session == null) {
 					return@collectLatest
+				}
+				pendingIncoming?.let { pending ->
+					pendingIncoming = null
+					applyIncoming(pending)
 				}
 				val realtime = ChatRealtimeHolder.get(app.component).chatRealtime()
 				realtime.ensureStarted()
@@ -151,7 +164,7 @@ class MainActivity : AppCompatActivity() {
 			val content = state as? RingState.Content
 			if (content == null) {
 				if (ringingCallId != null) {
-					stopRing()
+					stopRing(ringingCallId)
 				}
 				ringingCallId = null
 				return@collect
@@ -160,7 +173,7 @@ class MainActivity : AppCompatActivity() {
 				return@collect
 			}
 			if (ringingCallId != null) {
-				stopRing()
+				stopRing(ringingCallId)
 			}
 			startForegroundService(
 				Intent(this, RingIncomingService::class.java)
@@ -175,52 +188,120 @@ class MainActivity : AppCompatActivity() {
 		}
 	}
 
-	private fun stopRing() {
+	private fun stopRing(callId: String? = null) {
 		startService(
 			Intent(this, RingIncomingService::class.java)
 				.setAction(RingIncomingService.STOP),
 		)
+		if (!callId.isNullOrBlank()) {
+			cancelCallNotification(application, callId)
+		}
 	}
 
 	private fun applyIncoming(intent: Intent?) {
+		if (intent == null) {
+			return
+		}
 		if (ChatSessionHolder.current() == null) {
+			if (intent.action in DEFERRED_ACTIONS) {
+				pendingIncoming = intent
+			}
 			return
 		}
-		val callId = intent?.getStringExtra("callId").orEmpty()
-		if (callId.isEmpty()) {
+		if (intent.action == PushExtras.ACTION_PUSH_CLICK) {
+			val callId = intent.getStringExtra(PushExtras.EXTRA_CALL_ID).orEmpty()
+			val type = intent.getStringExtra(PushExtras.EXTRA_PUSH_TYPE).orEmpty()
+			if (type == PushType.CALL.name && callId.isNotEmpty() && callId == currentCallId()) {
+				cancelCallNotification(application, callId)
+				return
+			}
+			applyPushDeepLink(
+				intent = intent,
+				globalRouter = globalRouter,
+				ringModel = ringModel,
+				openedCallId = currentCallId(),
+			)
 			return
 		}
-		val chatId = intent?.getStringExtra("chatId").orEmpty()
-		val title = intent?.getStringExtra("title").orEmpty()
-		val personId = intent?.getStringExtra("personId").orEmpty()
-		val video = intent?.getBooleanExtra("video", false) == true
-		when (intent?.action) {
-			RingIncomingService.ANSWER  -> {
+		applyRingIncoming(
+			intent = intent,
+			ringModel = ringModel,
+			openedCallId = currentCallId(),
+			cancelCallPush = { id -> cancelCallNotification(application, id) },
+		)
+	}
+
+	private fun currentCallId(): String {
+		val fragment = supportFragmentManager.findFragmentById(R.id.container)
+		return fragment?.arguments?.getString("callId").orEmpty()
+	}
+
+	private companion object {
+
+		val DEFERRED_ACTIONS = setOf(
+			PushExtras.ACTION_PUSH_CLICK,
+			RingIncomingService.ANSWER,
+			RingIncomingService.DECLINE,
+			RingIncomingService.OPEN,
+		)
+	}
+}
+
+private fun cancelCallNotification(application: Application, callId: String) {
+	(application as PushFeatureHost).pushFeatureApi().pushController().cancelCall(callId)
+}
+
+private fun applyRingIncoming(
+	intent: Intent,
+	ringModel: RingViewModel,
+	openedCallId: String,
+	cancelCallPush: (String) -> Unit,
+) {
+	val callId = intent.getStringExtra("callId").orEmpty()
+	if (callId.isEmpty()) {
+		return
+	}
+	val chatId = intent.getStringExtra("chatId").orEmpty()
+	val title = intent.getStringExtra("title").orEmpty()
+	val personId = intent.getStringExtra("personId").orEmpty()
+	val video = intent.getBooleanExtra("video", false)
+	when (intent.action) {
+		RingIncomingService.ANSWER  -> {
+			cancelCallPush(callId)
+			ringModel.applyIntent(
+				RingIntent.Answer(
+					callId = callId,
+					chatId = chatId,
+					title = title,
+					personId = personId,
+					video = video,
+				),
+			)
+			if (openedCallId != callId) {
 				ringModel.applyIntent(
-					RingIntent.Answer(
+					RingIntent.Open(
 						callId = callId,
 						chatId = chatId,
 						title = title,
 						personId = personId,
 						video = video,
+						accepted = true,
 					),
 				)
-				if (currentCallId() != callId) {
-					ringModel.applyIntent(
-						RingIntent.Open(
-							callId = callId,
-							chatId = chatId,
-							title = title,
-							personId = personId,
-							video = video,
-							accepted = true,
-						),
-					)
-				}
 			}
+		}
 
-			RingIncomingService.DECLINE -> ringModel.applyIntent(RingIntent.Decline(callId))
-			RingIncomingService.OPEN    -> ringModel.applyIntent(
+		RingIncomingService.DECLINE -> {
+			cancelCallPush(callId)
+			ringModel.applyIntent(RingIntent.Decline(callId))
+		}
+
+		RingIncomingService.OPEN    -> {
+			if (openedCallId == callId) {
+				cancelCallPush(callId)
+				return
+			}
+			ringModel.applyIntent(
 				RingIntent.Open(
 					callId = callId,
 					chatId = chatId,
@@ -231,10 +312,5 @@ class MainActivity : AppCompatActivity() {
 				),
 			)
 		}
-	}
-
-	private fun currentCallId(): String {
-		val fragment = supportFragmentManager.findFragmentById(R.id.container)
-		return fragment?.arguments?.getString("callId").orEmpty()
 	}
 }

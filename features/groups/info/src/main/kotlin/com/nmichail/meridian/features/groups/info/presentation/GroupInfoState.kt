@@ -38,6 +38,8 @@ sealed interface GroupInfoState {
 		val searchLoading: Boolean,
 		val searchError: Int?,
 		val openedMediaId: String?,
+		val notificationsEnabled: Boolean,
+		val notificationsDialog: Boolean,
 	) : GroupInfoState
 
 	data class Error(

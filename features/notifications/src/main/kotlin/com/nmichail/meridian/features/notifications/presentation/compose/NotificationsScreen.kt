@@ -1,0 +1,197 @@
+package com.nmichail.meridian.features.notifications.presentation.compose
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
+import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.palette
+import com.nmichail.meridian.features.notifications.R
+import com.nmichail.meridian.features.notifications.presentation.NotificationsIntent
+import com.nmichail.meridian.features.notifications.presentation.NotificationsState
+import com.nmichail.meridian.shared.push.domain.entity.NotificationEvent
+import com.nmichail.meridian.shared.push.domain.entity.NotificationKind
+import com.nmichail.meridian.component.ui.R as UiR
+import kotlinx.coroutines.flow.StateFlow
+
+@Composable
+fun NotificationsScreen(
+	state: StateFlow<NotificationsState>,
+	onIntent: (NotificationsIntent) -> Unit,
+) {
+	val uiState by state.collectAsStateWithLifecycle()
+	LaunchedEffect(Unit) {
+		onIntent(NotificationsIntent.Load)
+	}
+
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page),
+	) {
+		Text(
+			text = stringResource(R.string.notifications_title),
+			style = MeridianType.titleCard,
+			color = palette.textPrimary,
+			modifier = Modifier
+				.fillMaxWidth()
+				.padding(horizontal = 16.dp, vertical = 16.dp),
+		)
+
+		when (val current = uiState) {
+			NotificationsState.Initial,
+			NotificationsState.Loading,
+			-> Box(
+				modifier = Modifier.fillMaxSize(),
+				contentAlignment = Alignment.Center,
+			) {
+				CircularProgressIndicator(color = palette.accentPrimary)
+			}
+
+			is NotificationsState.Error -> Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.padding(horizontal = 24.dp),
+				contentAlignment = Alignment.Center,
+			) {
+				MUiErrorInPlace(
+					message = stringResource(current.message),
+					retry = stringResource(UiR.string.error_retry),
+					onRetry = { onIntent(NotificationsIntent.Load) },
+				)
+			}
+
+			is NotificationsState.Content -> if (current.items.isEmpty()) {
+				NotificationsEmpty()
+			} else {
+				LazyColumn(
+					modifier = Modifier.fillMaxSize(),
+					contentPadding = PaddingValues(bottom = 24.dp),
+				) {
+					items(current.items, key = { item -> item.event.id }) { item ->
+						NotificationRow(
+							event = item.event,
+							timeLabel = item.timeLabel,
+							onClick = { onIntent(NotificationsIntent.Open(item.event)) },
+						)
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun NotificationsEmpty() {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.padding(horizontal = 40.dp),
+		contentAlignment = Alignment.Center,
+	) {
+		Text(
+			text = stringResource(R.string.notifications_empty),
+			style = MeridianType.bodyDefault,
+			color = palette.textSecondary,
+		)
+	}
+}
+
+@Composable
+private fun NotificationRow(
+	event: NotificationEvent,
+	timeLabel: String,
+	onClick: () -> Unit,
+) {
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable(onClick = onClick)
+			.padding(horizontal = 16.dp, vertical = 12.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		PhotoFace(
+			name = event.chatTitle.ifBlank { event.title },
+			photoId = event.photoId,
+			size = 48.dp,
+		)
+
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				text = event.title,
+				style = MeridianType.bodyDefault,
+				color = palette.textPrimary,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
+			)
+
+			Text(
+				text = notificationBody(event),
+				style = MeridianType.captionSmall,
+				color = palette.textSecondary,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+			)
+		}
+
+		Column(horizontalAlignment = Alignment.End) {
+			Text(
+				text = timeLabel,
+				style = MeridianType.captionSmall,
+				color = palette.textSecondary,
+			)
+
+			if (!event.read) {
+				Box(
+					modifier = Modifier
+						.padding(top = 6.dp)
+						.size(8.dp)
+						.clip(CircleShape)
+						.background(palette.accentPrimary),
+				)
+			}
+		}
+	}
+}
+
+@Composable
+private fun notificationBody(event: NotificationEvent): String = when (event.kind) {
+	NotificationKind.MESSAGE -> event.body.withVoiceLabel(stringResource(R.string.notifications_voice))
+	NotificationKind.CALL -> stringResource(R.string.notifications_incoming_call)
+	NotificationKind.MISSED -> stringResource(R.string.notifications_missed_call)
+}
+
+private fun String.withVoiceLabel(label: String): String {
+	val preview = substringAfter(": ").takeIf { this != it } ?: this
+	if (!preview.startsWith("voice-") || !preview.endsWith(".m4a")) {
+		return this
+	}
+
+	val author = substringBefore(": ").takeIf { value -> value != this && value.isNotBlank() }
+	return if (author == null) label else "$author: $label"
+}

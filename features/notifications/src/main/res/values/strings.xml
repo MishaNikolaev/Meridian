@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="notifications_title">Уведомления</string>
+	<string name="notifications_empty">Пока нет уведомлений</string>
+	<string name="notifications_missed_call">Пропущенный звонок</string>
+	<string name="notifications_incoming_call">Входящий звонок</string>
+	<string name="notifications_voice">Голосовое сообщение</string>
+</resources>

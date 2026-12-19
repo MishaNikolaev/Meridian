@@ -81,4 +81,12 @@ sealed interface GroupInfoIntent {
 		val title: String,
 		val description: String,
 	) : GroupInfoIntent
+
+	data object OpenNotifications : GroupInfoIntent
+
+	data object CloseNotifications : GroupInfoIntent
+
+	data class ToggleNotifications(
+		val enabled: Boolean,
+	) : GroupInfoIntent
 }

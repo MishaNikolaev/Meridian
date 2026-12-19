@@ -6,12 +6,13 @@ import com.nmichail.meridian.core.presentation.di.ViewModelModule
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeComponent
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
+import com.nmichail.meridian.shared.push.di.PushApi
 import dagger.BindsInstance
 import dagger.Component
 
 @PerFeature
 @Component(
-	dependencies = [CoreApi::class, ChatRealtimeComponent::class, ChatSessionApi::class],
+	dependencies = [CoreApi::class, ChatRealtimeComponent::class, ChatSessionApi::class, PushApi::class],
 	modules = [ChatFeatureModule::class, ViewModelModule::class],
 )
 internal interface ChatComponent : ChatFeatureApi {
@@ -23,6 +24,7 @@ internal interface ChatComponent : ChatFeatureApi {
 			core: CoreApi,
 			chatRealtime: ChatRealtimeComponent,
 			session: ChatSessionApi,
+			push: PushApi,
 			@BindsInstance router: ChatRouter,
 		): ChatComponent
 	}

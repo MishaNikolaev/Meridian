@@ -30,6 +30,9 @@ import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.search.di.SearchComponentHolder
 import com.nmichail.meridian.features.search.di.searchFeatureDependencies
 import com.nmichail.meridian.features.search.presentation.SearchRouter
+import com.nmichail.meridian.features.notifications.di.NotificationsComponentHolder
+import com.nmichail.meridian.features.notifications.di.notificationsFeatureDependencies
+import com.nmichail.meridian.features.notifications.presentation.NotificationsRouter
 import com.nmichail.meridian.features.registration.di.RegistrationComponentHolder
 import com.nmichail.meridian.features.registration.di.registrationFeatureDependencies
 import com.nmichail.meridian.features.registration.presentation.RegistrationRouter
@@ -57,6 +60,7 @@ import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.features.profile.presentation.ProfileRouter
 import com.nmichail.meridian.navigation.router.host.MainHostRouterHolder
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeHolder
+import com.nmichail.meridian.shared.push.di.PushApi
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -68,6 +72,7 @@ class FeatureComponents @Inject constructor(
 	private val groupRouter: GroupRouter,
 	private val groupInfoRouter: GroupInfoRouter,
 	private val searchRouter: SearchRouter,
+	private val notificationsRouter: NotificationsRouter,
 	private val conversationRouter: ConversationRouter,
 	private val registrationRouter: RegistrationRouter,
 	private val signInRouter: SignInRouter,
@@ -83,15 +88,17 @@ class FeatureComponents @Inject constructor(
 ) {
 
 	private lateinit var core: CoreApi
+	private lateinit var push: PushApi
 
-	fun install(core: CoreApi) {
+	fun install(core: CoreApi, push: PushApi) {
 		this.core = core
+		this.push = push
 		ChatSessionHolder.install(core)
 		RegistrationComponentHolder.dependencyProvider = { registrationFeatureDependencies(core, registrationRouter) }
 		WorkspaceComponentHolder.dependencyProvider = { workspaceFeatureDependencies(core, workspaceRouter) }
 		SignInComponentHolder.dependencyProvider = { signInFeatureDependencies(core, signInRouter) }
 		SplashComponentHolder.dependencyProvider = { splashFeatureDependencies(core, splashRouter) }
-		ProfileComponentHolder.dependencyProvider = { profileFeatureDependencies(core, profileRouter) }
+		ProfileComponentHolder.dependencyProvider = { profileFeatureDependencies(core, push, profileRouter) }
 		AboutComponentHolder.dependencyProvider = { aboutFeatureDependencies(core, aboutRouter) }
 		BusyComponentHolder.dependencyProvider = { busyFeatureDependencies(core, busyRouter) }
 		MainHostRouterHolder.init(mainHostRouter)
@@ -126,7 +133,10 @@ class FeatureComponents @Inject constructor(
 		val session = checkNotNull(ChatSessionHolder.current())
 		val realtime = ChatRealtimeHolder.get(core)
 		ChatComponentHolder.dependencyProvider = {
-			chatFeatureDependencies(core, realtime, session, chatRouter)
+			chatFeatureDependencies(core, realtime, session, push, chatRouter)
+		}
+		NotificationsComponentHolder.dependencyProvider = {
+			notificationsFeatureDependencies(core, push, notificationsRouter)
 		}
 		ConversationComponentHolder.dependencyProvider = {
 			conversationFeatureDependencies(core, realtime, session, conversationRouter)
@@ -135,7 +145,7 @@ class FeatureComponents @Inject constructor(
 			groupFeatureDependencies(core, session, session, groupRouter)
 		}
 		GroupInfoComponentHolder.dependencyProvider = {
-			groupInfoFeatureDependencies(core, session, session, groupInfoRouter)
+			groupInfoFeatureDependencies(core, session, session, push, groupInfoRouter)
 		}
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(core, session, personRouter)
@@ -158,6 +168,7 @@ class FeatureComponents @Inject constructor(
 		PersonComponentHolder.clear()
 		ContactsComponentHolder.clear()
 		SearchComponentHolder.clear()
+		NotificationsComponentHolder.clear()
 		UnregisteredAccountComponentHolder.clear()
 		CallsComponentHolder.clear()
 		PersonalComponentHolder.clear()

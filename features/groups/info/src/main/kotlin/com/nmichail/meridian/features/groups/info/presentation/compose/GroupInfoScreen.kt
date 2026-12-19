@@ -57,6 +57,7 @@ import com.nmichail.meridian.features.groups.info.presentation.compose.component
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupActions
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupGallery
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupMedia
+import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupNotificationsDialog
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupSearch
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.MemberCard
 import com.nmichail.meridian.features.groups.info.presentation.openSaved
@@ -188,6 +189,7 @@ private fun GroupInfoLoaded(
 				expanded = current.expanded,
 				canEdit = current.canEdit,
 				corporate = corporate,
+				notificationsEnabled = current.notificationsEnabled,
 				onIntent = onIntent,
 			)
 		}
@@ -196,6 +198,12 @@ private fun GroupInfoLoaded(
 			refused = current.refused,
 			failed = current.failed,
 			denied = current.denied,
+		)
+
+		GroupNotificationsDialog(
+			open = current.notificationsDialog,
+			enabled = current.notificationsEnabled,
+			onIntent = onIntent,
 		)
 
 		val openedMediaId = current.openedMediaId
@@ -272,6 +280,7 @@ private fun GroupInfoBody(
 	expanded: Boolean,
 	canEdit: Boolean,
 	corporate: Boolean,
+	notificationsEnabled: Boolean,
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	Column(
@@ -307,7 +316,10 @@ private fun GroupInfoBody(
 				onIntent = onIntent,
 			)
 
-			DetailCard(onIntent = onIntent)
+			DetailCard(
+				notificationsEnabled = notificationsEnabled,
+				onIntent = onIntent,
+			)
 
 			MemberCard(
 				mates = mates,

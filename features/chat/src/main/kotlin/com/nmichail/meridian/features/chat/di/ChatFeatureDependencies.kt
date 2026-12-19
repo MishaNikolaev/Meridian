@@ -7,6 +7,7 @@ import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeComponent
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
+import com.nmichail.meridian.shared.push.di.PushApi
 
 interface ChatFeatureDependencies : FeatureDependencies {
 
@@ -16,6 +17,8 @@ interface ChatFeatureDependencies : FeatureDependencies {
 
 	fun session(): ChatSessionApi
 
+	fun push(): PushApi
+
 	fun router(): ChatRouter
 }
 
@@ -23,6 +26,7 @@ fun chatFeatureDependencies(
 	core: CoreApi,
 	chatRealtime: ChatRealtimeComponent,
 	session: ChatSessionApi,
+	push: PushApi,
 	router: ChatRouter,
 ): ChatFeatureDependencies = object : DependencyHolder0<ChatFeatureDependencies>() {
 	override val block: (BaseDependencyHolder<ChatFeatureDependencies>) -> ChatFeatureDependencies = { holder ->
@@ -32,6 +36,8 @@ fun chatFeatureDependencies(
 			override fun chatRealtime(): ChatRealtimeComponent = chatRealtime
 
 			override fun session(): ChatSessionApi = session
+
+			override fun push(): PushApi = push
 
 			override fun router(): ChatRouter = router
 

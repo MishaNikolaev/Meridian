@@ -13,7 +13,6 @@
 	<string name="group_members_title">Участники</string>
 	<string name="group_owner">владелец</string>
 	<string name="group_admin">админ</string>
-	<string name="group_mute">Без звука</string>
 	<string name="group_search">Поиск</string>
 	<string name="group_search_placeholder">Поиск по сообщениям</string>
 	<string name="group_search_empty">Сообщения не найдены</string>
@@ -31,6 +30,9 @@
 	<string name="group_voice_pause">Приостановить</string>
 	<string name="group_notifications">Уведомления чата</string>
 	<string name="group_notifications_on">Включены</string>
+	<string name="group_notifications_off">Выключены</string>
+	<string name="group_notifications_switch">Уведомление</string>
+	<string name="group_notifications_done">Готово</string>
 	<string name="group_pinned">Закреплённые сообщения</string>
 	<string name="group_sprint">План спринта</string>
 	<string name="group_sprint_current">Спринт 38</string>

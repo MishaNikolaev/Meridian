@@ -76,8 +76,9 @@ class ConferencesRepositoryImpl @Inject constructor(
 
 	override suspend fun savePlanned(userId: String, items: List<PlannedConference>) {
 		writeLocal(userId, items)
-		val fresh = items.firstOrNull() ?: return
-		plannedApi.savePlanned(fresh.toDto(userId))
+		items
+			.filter { item -> item.organizerId.isBlank() || item.organizerId == userId }
+			.forEach { item -> plannedApi.savePlanned(item.toDto(userId)) }
 	}
 
 	private fun readLocal(userId: String): List<PlannedConference> {
