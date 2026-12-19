@@ -19,4 +19,6 @@
 	<string name="profile_plan">Планирование встреч</string>
 	<string name="profile_appearance">Оформление</string>
 	<string name="profile_photo_saved">Фотография успешно обновлена</string>
+	<string name="profile_notifications">Уведомления</string>
+	<string name="profile_notifications_done">Готово</string>
 </resources>
