@@ -57,6 +57,7 @@ import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.features.profile.presentation.ProfileRouter
 import com.nmichail.meridian.navigation.router.host.MainHostRouterHolder
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeHolder
+import com.nmichail.meridian.shared.push.di.PushApi
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -83,9 +84,11 @@ class FeatureComponents @Inject constructor(
 ) {
 
 	private lateinit var core: CoreApi
+	private lateinit var push: PushApi
 
-	fun install(core: CoreApi) {
+	fun install(core: CoreApi, push: PushApi) {
 		this.core = core
+		this.push = push
 		ChatSessionHolder.install(core)
 		RegistrationComponentHolder.dependencyProvider = { registrationFeatureDependencies(core, registrationRouter) }
 		WorkspaceComponentHolder.dependencyProvider = { workspaceFeatureDependencies(core, workspaceRouter) }

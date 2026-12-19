@@ -6,6 +6,7 @@ plugins {
 	id("org.jetbrains.kotlin.plugin.compose")
 	id("org.jetbrains.kotlin.kapt")
 	id("meridian-detekt")
+	alias(libs.plugins.google.services)
 }
 
 android {
@@ -78,6 +79,11 @@ dependencies {
 	implementation(projects.shared.chat)
 	implementation(projects.shared.groups)
 	implementation(projects.shared.calls)
+	implementation(projects.shared.push)
+	implementation(platform(libs.firebase.bom))
+	implementation(libs.firebase.messaging)
+	implementation(libs.firebase.installations)
+	implementation(libs.work.runtime.ktx)
 	implementation(projects.features.calls.signal)
 	implementation(projects.features.calls.ring)
 	implementation(projects.features.mainhost)
