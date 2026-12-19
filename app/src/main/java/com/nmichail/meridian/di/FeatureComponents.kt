@@ -133,7 +133,7 @@ class FeatureComponents @Inject constructor(
 		val session = checkNotNull(ChatSessionHolder.current())
 		val realtime = ChatRealtimeHolder.get(core)
 		ChatComponentHolder.dependencyProvider = {
-			chatFeatureDependencies(core, realtime, session, chatRouter)
+			chatFeatureDependencies(core, realtime, session, push, chatRouter)
 		}
 		NotificationsComponentHolder.dependencyProvider = {
 			notificationsFeatureDependencies(core, push, notificationsRouter)

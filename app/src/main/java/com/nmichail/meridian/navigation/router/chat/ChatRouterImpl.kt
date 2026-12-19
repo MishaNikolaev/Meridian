@@ -6,6 +6,7 @@ import com.nmichail.meridian.di.ChatSessionHolder
 import com.nmichail.meridian.features.authorization.workspace.presentation.getWorkspaceScreen
 import com.nmichail.meridian.features.groups.presentation.getGroupScreen
 import com.nmichail.meridian.features.search.presentation.getSearchScreen
+import com.nmichail.meridian.features.notifications.presentation.getNotificationsScreen
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import javax.inject.Inject
 
@@ -55,6 +56,10 @@ class ChatRouterImpl @Inject constructor(
 
 	override fun navigateToSearch() {
 		router.navigateTo(getSearchScreen())
+	}
+
+	override fun navigateToNotifications() {
+		router.navigateTo(getNotificationsScreen())
 	}
 
 	override fun navigateToGroup() {

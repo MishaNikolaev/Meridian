@@ -95,6 +95,7 @@ internal val previewContent = ChatState.Content(
 	externalTabDiscussions = emptyList(),
 	createOpen = false,
 	forwarding = false,
+	unreadNotifications = 0,
 )
 
 internal val previewEmptyContent = ChatState.Content(
@@ -106,6 +107,7 @@ internal val previewEmptyContent = ChatState.Content(
 	externalTabDiscussions = emptyList(),
 	createOpen = false,
 	forwarding = false,
+	unreadNotifications = 0,
 )
 
 internal val previewDiscussionsContent = ChatState.Content(
@@ -117,6 +119,7 @@ internal val previewDiscussionsContent = ChatState.Content(
 	externalTabDiscussions = emptyList(),
 	createOpen = false,
 	forwarding = false,
+	unreadNotifications = 0,
 )
 
 internal val previewExternalContent = ChatState.Content(
@@ -128,6 +131,7 @@ internal val previewExternalContent = ChatState.Content(
 	externalTabDiscussions = emptyList(),
 	createOpen = false,
 	forwarding = false,
+	unreadNotifications = 0,
 )
 
 internal val previewCreateContent = ChatState.Content(
@@ -139,4 +143,5 @@ internal val previewCreateContent = ChatState.Content(
 	externalTabDiscussions = emptyList(),
 	createOpen = true,
 	forwarding = false,
+	unreadNotifications = 0,
 )

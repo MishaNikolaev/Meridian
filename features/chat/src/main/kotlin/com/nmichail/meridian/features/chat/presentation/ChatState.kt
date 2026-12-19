@@ -25,6 +25,7 @@ sealed interface ChatState {
 		val externalTabDiscussions: List<ChatDiscussion>,
 		val createOpen: Boolean,
 		val forwarding: Boolean,
+		val unreadNotifications: Int,
 	) : ChatState
 
 	data object Error : ChatState
