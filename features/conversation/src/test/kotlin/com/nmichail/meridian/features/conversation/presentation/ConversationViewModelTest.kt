@@ -432,6 +432,7 @@ class ConversationViewModelTest {
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = "да",
 		)
 	}
 

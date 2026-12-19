@@ -509,6 +509,7 @@ class ConversationViewModel @Inject constructor(
 					photoId = photos,
 					forwardFrom = forwardFrom,
 					forwardPhotoId = forwardPhotoId,
+					pushPreview = handlePushPreview(item.text, photos, item.fileId, item.fileName),
 				)
 			}
 
@@ -586,8 +587,8 @@ class ConversationViewModel @Inject constructor(
 				photoId = emptyList(),
 				forwardFrom = "",
 				forwardPhotoId = "",
+				pushPreview = handlePushPreview(text, emptyList(), "", ""),
 			)
-
 			return
 		}
 
@@ -602,6 +603,8 @@ class ConversationViewModel @Inject constructor(
 			}
 			val sentAsFile = file.document || file.type.startsWith("video/")
 			val fileType = if (sentAsFile) file.type.markedFile(file.bytes.size) else file.type
+			val photos = listOf(photoId)
+
 			sendMessageUseCase(
 				chatId = chatId,
 				text = caption,
@@ -611,12 +614,30 @@ class ConversationViewModel @Inject constructor(
 				fileId = photoId,
 				fileName = file.name,
 				fileType = fileType,
-				photoId = listOf(photoId),
+				photoId = photos,
 				forwardFrom = "",
 				forwardPhotoId = "",
+				pushPreview = handlePushPreview(caption, photos, photoId, file.name),
 			)
 		}
 	}
+
+	private fun handlePushPreview(
+		text: String,
+		photoId: List<String>,
+		fileId: String,
+		fileName: String,
+	): String? = when {
+		handleVoiceFileName(text) || handleVoiceFileName(fileName) -> "Голосовое сообщение"
+
+		text.isNotBlank() -> text.take(PREVIEW_LIMIT)
+		photoId.isNotEmpty() -> "Фото"
+		fileId.isNotBlank() -> fileName.ifBlank { "Файл" }
+		else -> null
+	}
+
+	private fun handleVoiceFileName(value: String): Boolean =
+		value.startsWith("voice-") && value.endsWith(".m4a")
 
 	private fun handleSendBot(text: String, replyAuthor: String, replyText: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
@@ -1215,5 +1236,9 @@ class ConversationViewModel @Inject constructor(
 				mentionEveryone = query != null && everyoneMentionUseCase(query),
 			),
 		)
+	}
+
+	private companion object {
+		const val PREVIEW_LIMIT = 140
 	}
 }

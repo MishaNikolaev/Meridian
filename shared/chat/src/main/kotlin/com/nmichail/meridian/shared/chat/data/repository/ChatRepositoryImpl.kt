@@ -174,6 +174,7 @@ class ChatRepositoryImpl @Inject constructor(
 			photoId = emptyList(),
 			forwardFrom = "",
 			forwardPhotoId = "",
+			pushPreview = null,
 		)
 	}
 
@@ -189,6 +190,7 @@ class ChatRepositoryImpl @Inject constructor(
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	) {
 		api.sendMessages(
 			chatId,
@@ -204,6 +206,7 @@ class ChatRepositoryImpl @Inject constructor(
 				photoId = photoId,
 				forwardFrom = forwardFrom,
 				forwardPhotoId = forwardPhotoId,
+				pushPreview = pushPreview,
 			),
 		)
 	}
@@ -348,6 +351,7 @@ class ChatRepositoryImpl @Inject constructor(
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	): PostMessageDto {
 		val encryptedBody = ChatCipher.encrypt(
 			chatId = chatId,
@@ -381,6 +385,7 @@ class ChatRepositoryImpl @Inject constructor(
 			},
 			threadRoot = threadRoot.takeIf { rootId -> rootId.isNotEmpty() },
 			photoId = photoId,
+			pushPreview = pushPreview,
 		)
 	}
 }

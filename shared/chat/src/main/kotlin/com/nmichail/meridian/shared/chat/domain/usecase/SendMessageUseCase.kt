@@ -19,6 +19,7 @@ class SendMessageUseCase @Inject constructor(
 		photoId: List<String>,
 		forwardFrom: String,
 		forwardPhotoId: String,
+		pushPreview: String?,
 	) {
 		repository.sendMessage(
 			chatId = chatId,
@@ -32,6 +33,7 @@ class SendMessageUseCase @Inject constructor(
 			photoId = photoId,
 			forwardFrom = forwardFrom,
 			forwardPhotoId = forwardPhotoId,
+			pushPreview = pushPreview,
 		)
 	}
 }

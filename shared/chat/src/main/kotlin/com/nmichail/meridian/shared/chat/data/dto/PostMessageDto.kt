@@ -8,4 +8,5 @@ data class PostMessageDto(
 	val deviceMessages: List<DeviceMessageDto>,
 	val threadRoot: String?,
 	val photoId: List<String>,
+	val pushPreview: String?,
 )
