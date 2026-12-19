@@ -1,0 +1,92 @@
+package com.nmichail.meridian.features.push.presentation.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
+import android.graphics.Typeface
+import androidx.core.graphics.createBitmap
+import coil3.ImageLoader
+import coil3.request.SuccessResult
+import coil3.toBitmap
+import com.nmichail.meridian.component.photopicker.photoRequest
+import com.nmichail.meridian.component.ui.initials.initials
+import kotlin.coroutines.cancellation.CancellationException
+
+internal suspend fun loadPushAvatar(
+	context: Context,
+	imageLoader: ImageLoader,
+	photoId: String,
+	name: String,
+): Bitmap {
+	val photo = loadIcon(context, imageLoader, photoId)?.asCircle()
+
+	return photo ?: initialsAvatar(name)
+}
+
+private suspend fun loadIcon(
+	context: Context,
+	imageLoader: ImageLoader,
+	photoId: String,
+): Bitmap? {
+	if (photoId.isBlank()) {
+		return null
+	}
+
+	return try {
+		val result = imageLoader.execute(photoRequest(context, photoId, AVATAR_SIZE))
+		(result as? SuccessResult)?.image?.toBitmap()
+	} catch (error: CancellationException) {
+		throw error
+	} catch (_: Exception) {
+		null
+	}
+}
+
+internal fun Bitmap.asCircle(): Bitmap {
+	val size = minOf(width, height)
+	val output = createBitmap(size, size)
+	val canvas = Canvas(output)
+	val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+	val rect = Rect(0, 0, size, size)
+	canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+	paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+	val left = (width - size) / 2
+	val top = (height - size) / 2
+	canvas.drawBitmap(this, Rect(left, top, left + size, top + size), rect, paint)
+	return output
+}
+
+internal fun initialsAvatar(name: String, size: Int = AVATAR_SIZE): Bitmap {
+	val output = createBitmap(size, size)
+	val canvas = Canvas(output)
+	val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = avatarColor(name)
+		style = Paint.Style.FILL
+	}
+
+	canvas.drawCircle(size / 2f, size / 2f, size / 2f, background)
+	val label = initials(name).ifBlank { "?" }
+	val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = 0xFFFFFFFF.toInt()
+		textAlign = Paint.Align.CENTER
+		typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+		textSize = size * TEXT_SIZE_RATIO
+	}
+
+	val y = size / 2f - (text.descent() + text.ascent()) / 2f
+	canvas.drawText(label, size / 2f, y, text)
+	return output
+}
+
+private fun avatarColor(name: String): Int {
+	val colors = intArrayOf(0xFF2E7D32.toInt(), 0xFF6A1B9A.toInt(), 0xFF1A73E8.toInt())
+
+	return colors[name.hashCode().mod(colors.size)]
+}
+
+private const val AVATAR_SIZE = 256
+private const val TEXT_SIZE_RATIO = 0.38f
