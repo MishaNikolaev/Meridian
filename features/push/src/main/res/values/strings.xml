@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="default_push_channel_id">chat_channel</string>
+	<string name="chat_channel">Сообщения</string>
+	<string name="call_channel">Звонки</string>
+	<string name="group_channel">Группы</string>
+	<string name="summary_push_text">Уведомления</string>
+</resources>

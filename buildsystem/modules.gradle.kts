@@ -45,4 +45,6 @@ include(
 	":shared:dateconverter",
 	":shared:voice",
 	":shared:push",
+
+	":features:push",
 )
