@@ -161,11 +161,28 @@ private fun ColumnScope.ProfileList(
 			)
 		}
 
+		var notificationsOpen by remember { mutableStateOf(false) }
+
 		AppearanceBlock(
 			version = appVersion(),
 			onPlan = { onIntent(ProfileIntent.OpenPlan) },
 			onAbout = { onIntent(ProfileIntent.OpenAbout) },
+			onNotifications = {
+				if (content != null && content.pushSettings.isNotEmpty()) {
+					notificationsOpen = true
+				}
+			},
 		)
+
+		if (content != null) {
+			NotificationsDialog(
+				open = notificationsOpen,
+				settings = content.pushSettings,
+				updatingId = content.updatingPushId,
+				onIntent = onIntent,
+				onDismiss = { notificationsOpen = false },
+			)
+		}
 
 		LogoutRow(onIntent = onIntent)
 	}

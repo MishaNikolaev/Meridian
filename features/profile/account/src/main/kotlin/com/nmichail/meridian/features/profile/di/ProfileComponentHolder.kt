@@ -10,7 +10,11 @@ object ProfileComponentHolder : ComponentHolder<ProfileFeatureApi, ProfileFeatur
 		ProfileFeatureDependencies,
 		ProfileComponent,
 		> { dependencies ->
-		DaggerProfileComponent.factory().create(dependencies.core(), dependencies.router())
+		DaggerProfileComponent.factory().create(
+			dependencies.core(),
+			dependencies.push(),
+			dependencies.router(),
+		)
 	}
 
 	override var dependencyProvider: (() -> ProfileFeatureDependencies)? by componentHolderDelegate::dependencyProvider

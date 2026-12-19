@@ -11,6 +11,8 @@ import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.features.profile.domain.entity.ProfileAccount
 import com.nmichail.meridian.features.profile.domain.usecase.LoadProfileUseCase
 import com.nmichail.meridian.features.profile.domain.usecase.SaveStatusUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.GetPushSettingsUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.UpdatePushSettingsUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.LogoutUseCase
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
@@ -32,6 +34,8 @@ class ProfileViewModelTest {
 	private val savePersonPhotoUseCase: SavePersonPhotoUseCase = mock()
 	private val saveStatusUseCase: SaveStatusUseCase = mock()
 	private val logoutUseCase: LogoutUseCase = mock()
+	private val getPushSettingsUseCase: GetPushSettingsUseCase = mock()
+	private val updatePushSettingsUseCase: UpdatePushSettingsUseCase = mock()
 	private val router: ProfileRouter = mock()
 	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = ProfileViewModel(
@@ -40,6 +44,8 @@ class ProfileViewModelTest {
 		savePersonPhotoUseCase = savePersonPhotoUseCase,
 		saveStatusUseCase = saveStatusUseCase,
 		logoutUseCase = logoutUseCase,
+		getPushSettingsUseCase = getPushSettingsUseCase,
+		updatePushSettingsUseCase = updatePushSettingsUseCase,
 		errorDelegate = errorDelegate,
 		router = router,
 	)
@@ -57,6 +63,7 @@ class ProfileViewModelTest {
 	@Test
 	fun `load profile EXPECT profile`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 
@@ -75,6 +82,8 @@ class ProfileViewModelTest {
 				savingStatus = false,
 				photoSaved = false,
 				loggingOut = false,
+				pushSettings = emptyList(),
+				updatingPushId = null,
 			),
 			viewModel.state.value,
 		)
@@ -104,6 +113,7 @@ class ProfileViewModelTest {
 	fun `install photo EXPECT uploaded photo`() = runTest {
 		val photoId = "photo-1"
 		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doReturn photoId
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 
@@ -115,6 +125,7 @@ class ProfileViewModelTest {
 	@Test
 	fun `install photo EXPECT photo saved`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doReturn "photo-1"
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 
@@ -126,6 +137,7 @@ class ProfileViewModelTest {
 	@Test
 	fun `install photo failure EXPECT photo unchanged`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doThrowSafe IOException()
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 
@@ -138,6 +150,7 @@ class ProfileViewModelTest {
 	fun `save status EXPECT status saved`() = runTest {
 		val status = "На смене"
 		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(saveStatusUseCase.invoke(status)) doReturn status
 		viewModel.applyIntent(ProfileIntent.LoadInitialData)
 		viewModel.applyIntent(ProfileIntent.StartStatus)

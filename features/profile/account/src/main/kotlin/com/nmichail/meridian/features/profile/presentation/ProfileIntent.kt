@@ -12,7 +12,7 @@ sealed interface ProfileIntent {
 	data class ChangeStatus(val value: String) : ProfileIntent
 
 	data object SaveStatus : ProfileIntent
-	
+
 	class InstallPhoto(
 		val bytes: ByteArray,
 		val type: String,
@@ -21,4 +21,9 @@ sealed interface ProfileIntent {
 	data object DismissPhotoSaved : ProfileIntent
 
 	data object OpenPlan : ProfileIntent
+
+	data class TogglePushSetting(
+		val id: Int,
+		val enabled: Boolean,
+	) : ProfileIntent
 }

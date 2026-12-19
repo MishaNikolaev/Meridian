@@ -1,5 +1,7 @@
 package com.nmichail.meridian.features.profile.presentation
 
+import com.nmichail.meridian.shared.push.domain.entity.PushSettings
+
 sealed interface ProfileState {
 	data class Initial(
 		val loggingOut: Boolean,
@@ -23,6 +25,8 @@ sealed interface ProfileState {
 		val savingStatus: Boolean,
 		val photoSaved: Boolean,
 		val loggingOut: Boolean,
+		val pushSettings: List<PushSettings>,
+		val updatingPushId: Int?,
 	) : ProfileState
 
 	data class Error(

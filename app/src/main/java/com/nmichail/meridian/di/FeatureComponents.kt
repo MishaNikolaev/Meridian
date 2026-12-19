@@ -98,7 +98,7 @@ class FeatureComponents @Inject constructor(
 		WorkspaceComponentHolder.dependencyProvider = { workspaceFeatureDependencies(core, workspaceRouter) }
 		SignInComponentHolder.dependencyProvider = { signInFeatureDependencies(core, signInRouter) }
 		SplashComponentHolder.dependencyProvider = { splashFeatureDependencies(core, splashRouter) }
-		ProfileComponentHolder.dependencyProvider = { profileFeatureDependencies(core, profileRouter) }
+		ProfileComponentHolder.dependencyProvider = { profileFeatureDependencies(core, push, profileRouter) }
 		AboutComponentHolder.dependencyProvider = { aboutFeatureDependencies(core, aboutRouter) }
 		BusyComponentHolder.dependencyProvider = { busyFeatureDependencies(core, busyRouter) }
 		MainHostRouterHolder.init(mainHostRouter)
