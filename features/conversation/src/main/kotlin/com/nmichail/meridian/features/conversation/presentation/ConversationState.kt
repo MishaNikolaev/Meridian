@@ -53,6 +53,7 @@ sealed interface ConversationState {
 		val photo: String,
 		val voiceText: Map<String, String>,
 		val voiceReading: Set<String>,
+		val markedReadId: String?,
 	) : ConversationState
 
 	data class Error(

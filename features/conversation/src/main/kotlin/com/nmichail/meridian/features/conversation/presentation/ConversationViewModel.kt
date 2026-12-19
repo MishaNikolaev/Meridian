@@ -85,7 +85,7 @@ class ConversationViewModel @Inject constructor(
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val saveForwardDraftUseCase: SaveForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
-) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
+	) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
 
 	override fun initState(): ConversationState = ConversationState.Initial
 
@@ -142,52 +142,7 @@ class ConversationViewModel @Inject constructor(
 		}
 
 		val bot = load.chatId.startsWith("bot:")
-
-		setState(
-			ConversationState.Content(
-				title = load.title,
-				lines = emptyList(),
-				days = emptyMap(),
-				pollVotes = emptyMap(),
-				votesPollId = null,
-				composePoll = false,
-				members = 0,
-				people = emptyList(),
-				selfName = "",
-				chatId = load.chatId.removePrefix("bot:"),
-				bot = bot,
-				draft = "",
-				mentionQuery = null,
-				mentions = emptyList(),
-				mentionEveryone = false,
-				editingId = null,
-				editingText = "",
-				sending = false,
-				menuLineId = null,
-				pinnedId = emptyList(),
-				selectedId = emptySet(),
-				forwardFrom = "",
-				forwardContent = ForwardContent.None,
-				forwardPhotoId = "",
-				forwardItems = emptyList(),
-				reactions = emptyMap(),
-				reactionViewers = emptyMap(),
-				usedReactions = emptyList(),
-				corporate = load.corporate,
-				replyAuthor = "",
-				replyName = "",
-				replyText = "",
-				rootId = load.rootId,
-				personId = load.personId,
-				barPhoto = "",
-				files = emptyList(),
-				fileName = "",
-				previews = emptyList(),
-				photo = "",
-				voiceText = emptyMap(),
-				voiceReading = emptySet(),
-			),
-		)
+		setState(initialContent(load, bot))
 
 		if (readForwardDraftUseCase() != null) {
 			handleApplyForward()
@@ -199,6 +154,54 @@ class ConversationViewModel @Inject constructor(
 			handleOpenChat()
 		}
 	}
+
+	private fun initialContent(
+		load: ConversationIntent.LoadInitialData,
+		bot: Boolean,
+	) = ConversationState.Content(
+		title = load.title,
+		lines = emptyList(),
+		days = emptyMap(),
+		pollVotes = emptyMap(),
+		votesPollId = null,
+		composePoll = false,
+		members = 0,
+		people = emptyList(),
+		selfName = "",
+		chatId = load.chatId.removePrefix("bot:"),
+		bot = bot,
+		draft = "",
+		mentionQuery = null,
+		mentions = emptyList(),
+		mentionEveryone = false,
+		editingId = null,
+		editingText = "",
+		sending = false,
+		menuLineId = null,
+		pinnedId = emptyList(),
+		selectedId = emptySet(),
+		forwardFrom = "",
+		forwardContent = ForwardContent.None,
+		forwardPhotoId = "",
+		forwardItems = emptyList(),
+		reactions = emptyMap(),
+		reactionViewers = emptyMap(),
+		usedReactions = emptyList(),
+		corporate = load.corporate,
+		replyAuthor = "",
+		replyName = "",
+		replyText = "",
+		rootId = load.rootId,
+		personId = load.personId,
+		barPhoto = "",
+		files = emptyList(),
+		fileName = "",
+		previews = emptyList(),
+		photo = "",
+		voiceText = emptyMap(),
+		voiceReading = emptySet(),
+		markedReadId = null,
+	)
 
 	private fun handleOpenBot() {
 		val current = state.value as? ConversationState.Content ?: return
@@ -599,7 +602,6 @@ class ConversationViewModel @Inject constructor(
 			}
 			val sentAsFile = file.document || file.type.startsWith("video/")
 			val fileType = if (sentAsFile) file.type.markedFile(file.bytes.size) else file.type
-
 			sendMessageUseCase(
 				chatId = chatId,
 				text = caption,
@@ -947,13 +949,21 @@ class ConversationViewModel @Inject constructor(
 	}
 
 	private fun handleMarkRead(messageId: String?) {
-		if (messageId == null) {
+		val current = state.value as? ConversationState.Content ?: return
+		if (messageId == null || messageId == current.markedReadId) {
 			return
 		}
 
+		setState(current.copy(markedReadId = messageId))
 		launchTry {
 			markReadUseCase(messageId)
-		} catch ::handleRefreshFailure
+		} catch { error ->
+			val content = state.value as? ConversationState.Content
+			if (content != null) {
+				setState(content.copy(markedReadId = null))
+			}
+			handleRefreshFailure(error)
+		}
 	}
 
 	private fun handleOpenPollVotes(pollId: String) {
