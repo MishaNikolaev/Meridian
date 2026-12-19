@@ -23,12 +23,16 @@ import com.nmichail.meridian.shared.group.domain.usecase.RemoveChatMemberUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.SearchPeopleUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.TransferChatUseCase
 import com.nmichail.meridian.features.groups.info.domain.MatchGroupMembersUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.IsChatNotificationsEnabledUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.ObserveChatNotificationsEnabledUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.SetChatNotificationsEnabledUseCase
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -55,6 +59,9 @@ class GroupInfoViewModelTest {
 	private val loadMessagesUseCase: LoadMessagesUseCase = mock()
 	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase = mock()
 	private val downloadPhotoUseCase: DownloadPhotoUseCase = mock()
+	private val isChatNotificationsEnabledUseCase: IsChatNotificationsEnabledUseCase = mock()
+	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase = mock()
+	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase = mock()
 	private val router: GroupInfoRouter = mock()
 	private val viewModel = GroupInfoViewModel(
 		readChatProfileUseCase,
@@ -75,6 +82,9 @@ class GroupInfoViewModelTest {
 		readCachedMessagesUseCase,
 		downloadPhotoUseCase,
 		MatchGroupMembersUseCase(),
+		isChatNotificationsEnabledUseCase,
+		observeChatNotificationsEnabledUseCase,
+		setChatNotificationsEnabledUseCase,
 		router,
 	)
 

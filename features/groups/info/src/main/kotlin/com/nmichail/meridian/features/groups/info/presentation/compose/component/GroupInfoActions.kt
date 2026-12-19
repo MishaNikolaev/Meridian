@@ -41,13 +41,6 @@ internal fun GroupActions(
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		ActionTile(
-			icon = R.drawable.ic_group_bell,
-			label = R.string.group_mute,
-			onClick = null,
-			menu = null,
-		)
-
-		ActionTile(
 			icon = UiR.drawable.ic_search,
 			label = R.string.group_search,
 			onClick = { onIntent(GroupInfoIntent.OpenSearch) },

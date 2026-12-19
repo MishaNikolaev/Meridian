@@ -27,8 +27,12 @@ import com.nmichail.meridian.shared.group.domain.usecase.ReadChatProfileUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.RemoveChatMemberUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.SearchPeopleUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.TransferChatUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.IsChatNotificationsEnabledUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.ObserveChatNotificationsEnabledUseCase
+import com.nmichail.meridian.shared.push.domain.usecase.SetChatNotificationsEnabledUseCase
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
 
 @Suppress("LargeClass")
 class GroupInfoViewModel @Inject constructor(
@@ -50,6 +54,9 @@ class GroupInfoViewModel @Inject constructor(
 	private val readCachedMessagesUseCase: ReadCachedMessagesUseCase,
 	private val downloadPhotoUseCase: DownloadPhotoUseCase,
 	private val matchGroupMembersUseCase: MatchGroupMembersUseCase,
+	private val isChatNotificationsEnabledUseCase: IsChatNotificationsEnabledUseCase,
+	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase,
+	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase,
 	private val router: GroupInfoRouter,
 ) : BaseViewModel<GroupInfoState, GroupInfoIntent, GroupInfoEvent>() {
 
@@ -57,6 +64,7 @@ class GroupInfoViewModel @Inject constructor(
 	private var loadProfileJob: Job? = null
 	private var searchJob: Job? = null
 	private var voicePlaybackJob: Job? = null
+	private var notificationsJob: Job? = null
 
 	override fun initState(): GroupInfoState = GroupInfoState.Initial
 
@@ -91,6 +99,9 @@ class GroupInfoViewModel @Inject constructor(
 			is GroupInfoIntent.PlaySaved         -> handleDownloadFile(intent.file)
 			is GroupInfoIntent.PlayVoice         -> handlePlayVoice(intent.fileId)
 			is GroupInfoIntent.Apply             -> handleApply(intent.title, intent.description)
+			is GroupInfoIntent.OpenNotifications   -> handleOpenNotifications()
+			is GroupInfoIntent.CloseNotifications  -> handleCloseNotifications()
+			is GroupInfoIntent.ToggleNotifications -> handleToggleNotifications(intent.enabled)
 		}
 	}
 
@@ -129,6 +140,8 @@ class GroupInfoViewModel @Inject constructor(
 			searchLoading = false,
 			searchError = null,
 			openedMediaId = null,
+			notificationsEnabled = isChatNotificationsEnabledUseCase(load.chatId),
+			notificationsDialog = false,
 		)
 	}
 
@@ -138,6 +151,7 @@ class GroupInfoViewModel @Inject constructor(
 		}
 
 		val content = handleLoadInitial(load)
+		handleObserveNotifications(content.chatId)
 
 		if (load.chatId.isEmpty()) {
 			setState(content)
@@ -798,6 +812,46 @@ class GroupInfoViewModel @Inject constructor(
 			title = current.title,
 			description = current.description,
 		)
+	}
+
+	private fun handleObserveNotifications(chatId: String) {
+		if (chatId.isBlank() || notificationsJob?.isActive == true) {
+			return
+		}
+		notificationsJob = launchTry {
+			observeChatNotificationsEnabledUseCase(chatId).collectLatest { enabled ->
+				val current = state.value as? GroupInfoState.Content ?: return@collectLatest
+				if (current.notificationsEnabled != enabled) {
+					setState(current.copy(notificationsEnabled = enabled))
+				}
+			}
+		} catch { _ ->
+			// ignored
+		}
+	}
+
+	private fun handleOpenNotifications() {
+		val current = state.value as? GroupInfoState.Content ?: return
+		setState(current.copy(notificationsDialog = true, menu = null, more = false))
+	}
+
+	private fun handleCloseNotifications() {
+		val current = state.value as? GroupInfoState.Content ?: return
+		setState(current.copy(notificationsDialog = false))
+	}
+
+	private fun handleToggleNotifications(enabled: Boolean) {
+		val current = state.value as? GroupInfoState.Content ?: return
+		if (current.chatId.isBlank()) {
+			return
+		}
+		setState(current.copy(notificationsEnabled = enabled))
+		launchTry {
+			setChatNotificationsEnabledUseCase(current.chatId, enabled)
+		} catch { _ ->
+			val latest = state.value as? GroupInfoState.Content ?: return@catch
+			setState(latest.copy(notificationsEnabled = !enabled))
+		}
 	}
 }
 

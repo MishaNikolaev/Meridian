@@ -145,7 +145,7 @@ class FeatureComponents @Inject constructor(
 			groupFeatureDependencies(core, session, session, groupRouter)
 		}
 		GroupInfoComponentHolder.dependencyProvider = {
-			groupInfoFeatureDependencies(core, session, session, groupInfoRouter)
+			groupInfoFeatureDependencies(core, session, session, push, groupInfoRouter)
 		}
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(core, session, personRouter)
