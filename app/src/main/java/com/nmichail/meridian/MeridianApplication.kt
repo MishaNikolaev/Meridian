@@ -9,10 +9,13 @@ import com.nmichail.meridian.core.network.session.SessionListener
 import com.nmichail.meridian.di.AppComponent
 import com.nmichail.meridian.di.DaggerAppComponent
 import com.nmichail.meridian.di.FeatureComponents
+import com.nmichail.meridian.features.push.di.PushFeatureApi
+import com.nmichail.meridian.features.push.di.PushFeatureHost
+import com.nmichail.meridian.features.push.presentation.ui.PushChannelsInitializer
 import com.nmichail.meridian.shared.push.worker.PushWorkerFactory
 import javax.inject.Inject
 
-class MeridianApplication : Application(), Configuration.Provider {
+class MeridianApplication : Application(), Configuration.Provider, PushFeatureHost {
 	lateinit var component: AppComponent
 		private set
 
@@ -26,6 +29,9 @@ class MeridianApplication : Application(), Configuration.Provider {
 	lateinit var sessionListener: SessionListener
 
 	@Inject
+	lateinit var pushChannelsInitializer: PushChannelsInitializer
+
+	@Inject
 	lateinit var pushWorkerFactory: PushWorkerFactory
 
 	override fun onCreate() {
@@ -36,6 +42,7 @@ class MeridianApplication : Application(), Configuration.Provider {
 		SingletonImageLoader.setSafe { component.imageLoader() }
 		loadTheme(this)
 		featureComponents.install(core = component, push = component)
+		pushChannelsInitializer.createChannels()
 		openSignedInSession()
 		check(networkConfig.baseUrl.isNotBlank())
 	}
@@ -44,6 +51,8 @@ class MeridianApplication : Application(), Configuration.Provider {
 		get() = Configuration.Builder()
 			.setWorkerFactory(pushWorkerFactory)
 			.build()
+
+	override fun pushFeatureApi(): PushFeatureApi = component
 
 	private fun openSignedInSession() {
 		val session = component.sessionRepository()

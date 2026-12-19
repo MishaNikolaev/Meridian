@@ -80,6 +80,7 @@ dependencies {
 	implementation(projects.shared.groups)
 	implementation(projects.shared.calls)
 	implementation(projects.shared.push)
+	implementation(projects.features.push)
 	implementation(platform(libs.firebase.bom))
 	implementation(libs.firebase.messaging)
 	implementation(libs.firebase.installations)
