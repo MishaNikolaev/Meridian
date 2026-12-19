@@ -90,7 +90,6 @@ internal fun MessageRow(
 	}
 
 	MUiSwipeReply(
-		modifier = if (focused) Modifier.background(palette.accentPrimarySoft) else Modifier,
 		enabled = !line.deleted,
 		onReply = {
 			onIntent(
@@ -108,6 +107,7 @@ internal fun MessageRow(
 				line = deletion.line,
 				deletion = deletion,
 				selected = selected,
+				focused = focused,
 				reactions = reactions,
 				viewers = viewers,
 				corporate = corporate,
@@ -122,6 +122,7 @@ internal fun MessageRow(
 				deletion = deletion,
 				continued = continued,
 				selected = selected,
+				focused = focused,
 				reactions = reactions,
 				viewers = viewers,
 				corporate = corporate,
@@ -162,6 +163,7 @@ private fun Incoming(
 	deletion: PixelDeletion,
 	continued: Boolean,
 	selected: Boolean,
+	focused: Boolean,
 	reactions: Set<String>,
 	viewers: List<ChatReaction>,
 	corporate: Boolean,
@@ -175,7 +177,7 @@ private fun Incoming(
 			.fillMaxWidth()
 			.background(
 				select(
-					active = selected,
+					active = selected || focused,
 					on = palette.accentPrimary.copy(alpha = 0.14f),
 					off = Color.Transparent,
 				),
@@ -263,6 +265,7 @@ private fun Outgoing(
 	line: ChatLine,
 	deletion: PixelDeletion,
 	selected: Boolean,
+	focused: Boolean,
 	reactions: Set<String>,
 	viewers: List<ChatReaction>,
 	corporate: Boolean,
@@ -276,7 +279,7 @@ private fun Outgoing(
 			.fillMaxWidth()
 			.background(
 				select(
-					active = selected,
+					active = selected || focused,
 					on = palette.accentPrimary.copy(alpha = 0.14f),
 					off = Color.Transparent,
 				),

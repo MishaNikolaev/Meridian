@@ -11,6 +11,8 @@ import com.nmichail.meridian.features.conversation.presentation.compose.componen
 import com.nmichail.meridian.features.conversation.presentation.compose.message.quoteIndex
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 
+internal const val FOCUS_FLASH_MS = 1_500L
+
 @Composable
 internal fun FollowMessages(listState: LazyListState, newest: ChatLine?, messageId: String?, index: Int) {
 	val focusPending = FocusMessage(listState, messageId, index)
@@ -78,7 +80,6 @@ private fun FocusMessage(listState: LazyListState, messageId: String?, index: In
 	LaunchedEffect(messageId, index) {
 		if (pending && index >= 0) {
 			listState.scrollToItem(index)
-			focused = true
 		}
 	}
 	return pending
