@@ -63,17 +63,25 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 
 	override suspend fun markRead(id: String) {
 		mutex.withLock {
-			val updated = feed.value.map { item ->
-				if (item.id == id) item.copy(read = true) else item
+			val current = feed.value
+			if (current.none { item -> item.id == id && !item.read }) {
+				return
 			}
-			persist(updated)
+			persist(
+				current.map { item ->
+					if (item.id == id) item.copy(read = true) else item
+				},
+			)
 		}
 	}
 
 	override suspend fun markAllRead() {
 		mutex.withLock {
-			val updated = feed.value.map { item -> item.copy(read = true) }
-			persist(updated)
+			val current = feed.value
+			if (current.none { item -> !item.read }) {
+				return
+			}
+			persist(current.map { item -> item.copy(read = true) })
 		}
 	}
 
