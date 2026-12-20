@@ -121,26 +121,30 @@ private fun VideoFrame(uri: Uri, name: String) {
 }
 
 @Suppress("MagicNumber")
-private fun Context.frame(uri: Uri): ImageBitmap? = runCatching {
-	val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-		contentResolver.loadThumbnail(uri, Size(256, 256), null)
-	} else {
-		@Suppress("DEPRECATION")
-		MediaStore.Video.Thumbnails.getThumbnail(
-			contentResolver,
-			ContentUris.parseId(uri),
-			MediaStore.Video.Thumbnails.MINI_KIND,
-			null,
-		)
-	}
+private fun Context.frame(uri: Uri): ImageBitmap? {
+	return try {
+		val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+			contentResolver.loadThumbnail(uri, Size(256, 256), null)
+		} else {
+			@Suppress("DEPRECATION")
+			MediaStore.Video.Thumbnails.getThumbnail(
+				contentResolver,
+				ContentUris.parseId(uri),
+				MediaStore.Video.Thumbnails.MINI_KIND,
+				null,
+			)
+		}
 
-	val safe = if (bitmap != null && bitmap.config == Bitmap.Config.HARDWARE) {
-		bitmap.copy(Bitmap.Config.ARGB_8888, false)
-	} else {
-		bitmap
+		val safe = if (bitmap != null && bitmap.config == Bitmap.Config.HARDWARE) {
+			bitmap.copy(Bitmap.Config.ARGB_8888, false)
+		} else {
+			bitmap
+		}
+		safe?.asImageBitmap()
+	} catch (_: Exception) {
+		null
 	}
-	safe?.asImageBitmap()
-}.getOrNull()
+}
 
 @Composable
 internal fun PhotoSend(count: Int, onSend: () -> Unit, modifier: Modifier = Modifier) {
