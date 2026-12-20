@@ -136,7 +136,7 @@ class FeatureComponents @Inject constructor(
 			chatFeatureDependencies(core, realtime, session, push, chatRouter)
 		}
 		NotificationsComponentHolder.dependencyProvider = {
-			notificationsFeatureDependencies(core, push, notificationsRouter)
+			notificationsFeatureDependencies(core, push, session, notificationsRouter)
 		}
 		ConversationComponentHolder.dependencyProvider = {
 			conversationFeatureDependencies(core, realtime, session, conversationRouter)

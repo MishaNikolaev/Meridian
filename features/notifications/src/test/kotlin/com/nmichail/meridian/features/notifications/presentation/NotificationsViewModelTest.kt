@@ -1,5 +1,8 @@
 package com.nmichail.meridian.features.notifications.presentation
 
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
+import com.nmichail.meridian.shared.calls.domain.entity.PlacedCall
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
 import com.nmichail.meridian.shared.push.domain.entity.NotificationEvent
 import com.nmichail.meridian.shared.push.domain.entity.NotificationKind
 import com.nmichail.meridian.shared.push.domain.usecase.MarkAllNotificationsReadUseCase
@@ -41,14 +44,42 @@ class NotificationsViewModelTest {
 			),
 		),
 	)
+
+	private val callEvent = NotificationEvent(
+		id = "2",
+		kind = NotificationKind.CALL,
+		title = "Анна",
+		body = "",
+		chatId = "chat",
+		messageId = "",
+		threadRoot = "",
+		callId = "call-1",
+		personId = "p1",
+		chatTitle = "Анна",
+		corporate = false,
+		video = false,
+		photoId = "",
+		createdAt = 1L,
+		read = true,
+	)
+
+	private val placed = PlacedCall(
+		callId = "call-1",
+		chatId = "chat",
+		initiatorUserId = "p1",
+		state = CallPhase.RINGING,
+	)
+
 	private val observeNotificationFeedUseCase: ObserveNotificationFeedUseCase = mock()
 	private val markNotificationReadUseCase: MarkNotificationReadUseCase = mock()
 	private val markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase = mock()
+	private val loadCallUseCase: LoadCallUseCase = mock()
 	private val router: NotificationsRouter = mock()
 	private val viewModel = NotificationsViewModel(
 		observeNotificationFeedUseCase,
 		markNotificationReadUseCase,
 		markAllNotificationsReadUseCase,
+		loadCallUseCase,
 		router,
 	)
 
@@ -79,6 +110,43 @@ class NotificationsViewModelTest {
 			personId = "p1",
 			rootMessageId = "root",
 			focusedMessageId = "m1",
+		)
+	}
+
+	@Test
+	fun `open ringing call EXPECT incoming`() = runTest {
+		whenever(observeNotificationFeedUseCase.invoke()) doReturn MutableStateFlow(listOf(callEvent))
+		whenever(loadCallUseCase.invoke("call-1")) doReturn placed
+		viewModel.applyIntent(NotificationsIntent.Load)
+		val item = (viewModel.state.value as NotificationsState.Content).items.single()
+
+		viewModel.applyIntent(NotificationsIntent.Open(item.event))
+
+		verify(router).openIncomingCall(
+			chatId = "chat",
+			title = "Анна",
+			personId = "p1",
+			callId = "call-1",
+			video = false,
+		)
+	}
+
+	@Test
+	fun `open finished call EXPECT conversation`() = runTest {
+		whenever(observeNotificationFeedUseCase.invoke()) doReturn MutableStateFlow(listOf(callEvent))
+		whenever(loadCallUseCase.invoke("call-1")) doReturn placed.copy(state = CallPhase.ENDED)
+		viewModel.applyIntent(NotificationsIntent.Load)
+		val item = (viewModel.state.value as NotificationsState.Content).items.single()
+
+		viewModel.applyIntent(NotificationsIntent.Open(item.event))
+
+		verify(router).openConversation(
+			chatId = "chat",
+			title = "Анна",
+			corporate = false,
+			personId = "p1",
+			rootMessageId = null,
+			focusedMessageId = null,
 		)
 	}
 }
