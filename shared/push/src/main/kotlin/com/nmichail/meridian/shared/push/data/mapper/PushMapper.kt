@@ -14,7 +14,6 @@ private fun PushSettings.toModel(): PushSettingDto =
 	PushSettingDto(
 		id = id,
 		isEnabled = enabled,
-		notifyBeforeMinutes = notifyBeforeMinutes,
 	)
 
 private fun PushSettingResultDto.toEntity(): PushSettings =
@@ -22,5 +21,4 @@ private fun PushSettingResultDto.toEntity(): PushSettings =
 		id = id,
 		description = description,
 		enabled = isEnabled,
-		notifyBeforeMinutes = notifyBeforeMinutes,
 	)

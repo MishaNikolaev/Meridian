@@ -6,5 +6,4 @@ import kotlinx.serialization.Serializable
 data class PushSettingDto(
 	val id: Int,
 	val isEnabled: Boolean,
-	val notifyBeforeMinutes: Int?,
 )
