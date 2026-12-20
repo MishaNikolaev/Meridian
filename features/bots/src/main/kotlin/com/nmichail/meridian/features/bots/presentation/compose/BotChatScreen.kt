@@ -194,7 +194,7 @@ private fun BotBubble(
 
 				if (message.title.isNotEmpty()) {
 					Text(
-						text = message.title,
+						text = message.title.replace(MR_TITLE, "$1 "),
 						style = if (message.title == "Справка") {
 							MeridianType.bodyDefault.copy(fontWeight = FontWeight.Bold)
 						} else {
@@ -418,3 +418,5 @@ private fun clock(sentAt: String): String {
 }
 
 private val DIFF = Regex("""[+−-]\d+""")
+
+private val MR_TITLE = Regex("""^(MR !\d+) · """)
