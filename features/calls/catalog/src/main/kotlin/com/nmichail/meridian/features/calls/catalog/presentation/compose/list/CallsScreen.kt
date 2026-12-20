@@ -126,10 +126,12 @@ private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (Call
 			CallPage.History     -> HistoryPage(
 				rows = state.calls,
 				emptyMessage = R.string.calls_history_empty,
+				onCall = { call -> onIntent(CallsIntent.OpenCall(call)) },
 			)
 			CallPage.Missed      -> HistoryPage(
 				rows = state.calls.filter { call -> !call.outgoing && call.phase == CallPhase.MISSED },
 				emptyMessage = R.string.calls_missed_empty,
+				onCall = { call -> onIntent(CallsIntent.OpenCall(call)) },
 			)
 		}
 	}

@@ -395,6 +395,22 @@ class CallsViewModelTest {
 	}
 
 	@Test
+	fun `history call EXPECT redial`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(CallsIntent.OpenCall(records.first()))
+
+		verify(router).navigateToCall(
+			chatId = "chat-1",
+			title = "Алиса",
+			personId = "peer-1",
+			video = false,
+		)
+	}
+
+	@Test
 	fun `missed tab EXPECT missed page`() = runTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
