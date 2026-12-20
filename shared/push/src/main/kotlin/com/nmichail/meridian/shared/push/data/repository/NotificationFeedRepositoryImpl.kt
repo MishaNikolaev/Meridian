@@ -1,11 +1,6 @@
 package com.nmichail.meridian.shared.push.data.repository
 
-import android.content.Context
-import androidx.core.content.edit
-import com.nmichail.meridian.core.di.ApplicationContext
-import com.nmichail.meridian.shared.push.data.mapper.toDto
-import com.nmichail.meridian.shared.push.data.mapper.toEntity
-import com.nmichail.meridian.shared.push.data.model.NotificationFeedDto
+import com.nmichail.meridian.shared.push.data.datasource.NotificationFeedDataSource
 import com.nmichail.meridian.shared.push.domain.entity.NotificationEvent
 import com.nmichail.meridian.shared.push.domain.repository.NotificationFeedRepository
 import javax.inject.Inject
@@ -15,24 +10,19 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 
 @Singleton
 class NotificationFeedRepositoryImpl @Inject constructor(
-	@ApplicationContext context: Context,
+	private val dataSource: NotificationFeedDataSource,
 ) : NotificationFeedRepository {
 
 	private companion object {
-		const val PREFS = "meridian_notifications"
-		const val KEY = "feed"
 		const val LIMIT = 100
+		const val BOT_CHAT = "bot:review"
 	}
 
-	private val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-	private val json = Json { ignoreUnknownKeys = true }
 	private val mutex = Mutex()
-	private val feed = MutableStateFlow(load())
+	private val feed = MutableStateFlow(dataSource.loadNotificationFeed())
 
 	override fun observe(): Flow<List<NotificationEvent>> = feed
 
@@ -41,17 +31,18 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 
 	override suspend fun append(event: NotificationEvent) {
 		mutex.withLock {
+			val incoming = event.withBotPhoto()
 			val current = feed.value.toMutableList()
-			val index = current.indexOfFirst { item -> matches(item, event) }
+			val index = current.indexOfFirst { item -> matches(item, incoming) }
 			if (index >= 0) {
 				val previous = current[index]
-				current[index] = event.copy(
+				current[index] = incoming.copy(
 					id = previous.id,
-					createdAt = event.createdAt,
+					createdAt = incoming.createdAt,
 					read = false,
 				)
 			} else {
-				current.add(0, event)
+				current.add(0, incoming)
 			}
 
 			val trimmed = current
@@ -95,18 +86,15 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 		return false
 	}
 
-	private fun load(): List<NotificationEvent> {
-		val raw = preferences.getString(KEY, null) ?: return emptyList()
-		return try {
-			json.decodeFromString<NotificationFeedDto>(raw).items.mapNotNull { item -> item.toEntity() }
-		} catch (_: SerializationException) {
-			emptyList()
-		}
+	private fun persist(items: List<NotificationEvent>) {
+		dataSource.saveNotificationFeed(items)
+		feed.value = items
 	}
 
-	private fun persist(items: List<NotificationEvent>) {
-		val raw = json.encodeToString(NotificationFeedDto(items = items.map { item -> item.toDto() }))
-		preferences.edit { putString(KEY, raw) }
-		feed.value = items
+	private fun NotificationEvent.withBotPhoto(): NotificationEvent {
+		if (chatId != BOT_CHAT || photoId.isNotBlank()) {
+			return this
+		}
+		return copy(photoId = BOT_CHAT)
 	}
 }
