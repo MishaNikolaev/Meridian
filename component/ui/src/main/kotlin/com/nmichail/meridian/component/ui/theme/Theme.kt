@@ -43,7 +43,10 @@ fun MeridianTheme(
 		colors.lightScheme()
 	}
 
-	SystemBarsEffect(color = colors.page, darkTheme = darkTheme)
+	MeridianSystemBars(
+		color = colors.page,
+		lightIcons = !darkTheme,
+	)
 
 	CompositionLocalProvider(LocalMeridianPalette provides colors) {
 		MaterialTheme(
@@ -83,10 +86,12 @@ private fun MeridianPalette.darkScheme() = darkColorScheme(
 )
 
 @Composable
-private fun SystemBarsEffect(color: Color, darkTheme: Boolean) {
+fun MeridianSystemBars(
+	color: Color,
+	lightIcons: Boolean,
+) {
 	val view = LocalView.current
 	val bar = color.toArgb()
-	val lightIcons = !darkTheme
 
 	SideEffect {
 		if (view.isInEditMode) {
