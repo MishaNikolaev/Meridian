@@ -353,10 +353,10 @@ private fun BotComposer(
 			onValueChange = { onIntent(BotChatIntent.Draft(it)) },
 			modifier = Modifier
 				.weight(1f)
-				.fillMaxWidth()
 				.onFocusChanged { focused = it.isFocused },
 			textStyle = MeridianType.chatMessage.copy(color = palette.textPrimary),
 			cursorBrush = SolidColor(palette.accentPrimary),
+			maxLines = COMPOSER_LINES,
 			decorationBox = { inner ->
 				Box(
 					modifier = Modifier
@@ -416,6 +416,8 @@ private fun clock(sentAt: String): String {
 		""
 	}
 }
+
+private const val COMPOSER_LINES = 6
 
 private val DIFF = Regex("""[+−-]\d+""")
 
