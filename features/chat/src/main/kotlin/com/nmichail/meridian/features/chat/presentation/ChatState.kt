@@ -26,6 +26,9 @@ sealed interface ChatState {
 		val createOpen: Boolean,
 		val forwarding: Boolean,
 		val unreadNotifications: Int,
+		val reviewPreview: String,
+		val reviewSentAt: String,
+		val reviewUnread: Int,
 	) : ChatState
 
 	data object Error : ChatState

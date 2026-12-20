@@ -5,6 +5,7 @@ import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEvent
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.shared.bots.domain.repository.BotRepository
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
@@ -16,7 +17,9 @@ import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.UnreadNotificationCountUseCase
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 class ChatViewModel @Inject constructor(
@@ -29,10 +32,16 @@ class ChatViewModel @Inject constructor(
 	private val router: ChatRouter,
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
+	private val botRepository: BotRepository,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
+
+	private companion object {
+		const val REVIEW_POLL_MS = 3_000L
+	}
 
 	private var updatesJob: Job? = null
 	private var notificationsJob: Job? = null
+	private var reviewJob: Job? = null
 
 	override fun initState(): ChatState = ChatState.Initial
 
@@ -94,6 +103,12 @@ class ChatViewModel @Inject constructor(
 		}
 
 		setState(current.copy(section = section))
+
+		if (section == ChatSection.BOTS) {
+			handleReviewListen()
+		} else {
+			handleReviewStop()
+		}
 	}
 
 	private fun handleNavigateToSearch() {
@@ -157,6 +172,11 @@ class ChatViewModel @Inject constructor(
 			return
 		}
 
+		if (id == "review") {
+			router.navigateToBotChat()
+			return
+		}
+
 		handleNavigateToConversation(
 			chatId = "bot:$id",
 			title = title,
@@ -201,6 +221,7 @@ class ChatViewModel @Inject constructor(
 				chats = cached,
 				discussions = cached.discussions(),
 			)
+			handleLoadReview()
 		} catch ::handleRefreshFailure
 	}
 
@@ -295,6 +316,7 @@ class ChatViewModel @Inject constructor(
 			chats = chats,
 			discussions = chats.discussions(),
 		)
+		handleLoadReview()
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
@@ -332,6 +354,9 @@ class ChatViewModel @Inject constructor(
 					createOpen = false,
 					forwarding = forwarding,
 					unreadNotifications = 0,
+					reviewPreview = "",
+					reviewSentAt = "",
+					reviewUnread = 0,
 				),
 			)
 		}
@@ -355,6 +380,52 @@ class ChatViewModel @Inject constructor(
 		val recommended = (result as? NonBlockingErrorProcessResult.NotHandled)?.recommended ?: return
 
 		setEvent(recommended.toEvent())
+	}
+
+	private suspend fun handleLoadReview() {
+		val card = try {
+			botRepository.getBotCard()
+		} catch (error: CancellationException) {
+			throw error
+		} catch (_: Exception) {
+			return
+		}
+		val current = state.value as? ChatState.Content ?: return
+		if (
+			current.reviewPreview == card.preview &&
+			current.reviewSentAt == card.sentAt &&
+			current.reviewUnread == card.unread
+		) {
+			return
+		}
+
+		setState(
+			current.copy(
+				reviewPreview = card.preview,
+				reviewSentAt = card.sentAt,
+				reviewUnread = card.unread,
+			),
+		)
+	}
+
+	private fun handleReviewListen() {
+		if (reviewJob?.isActive == true) {
+			return
+		}
+
+		reviewJob = launchTry {
+			while (true) {
+				handleLoadReview()
+				delay(REVIEW_POLL_MS)
+			}
+		} catch { _ ->
+			// ignored
+		}
+	}
+
+	private fun handleReviewStop() {
+		reviewJob?.cancel()
+		reviewJob = null
 	}
 
 	private fun Chat.isCorporate(): Boolean = type != ChatType.DIRECT || corporate

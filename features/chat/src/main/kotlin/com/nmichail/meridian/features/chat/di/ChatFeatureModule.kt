@@ -7,11 +7,12 @@ import com.nmichail.meridian.features.chat.data.datasource.ChatLocalDataSourceIm
 import com.nmichail.meridian.features.chat.data.repository.ChatRepositoryImpl
 import com.nmichail.meridian.features.chat.domain.repository.ChatRepository
 import com.nmichail.meridian.features.chat.presentation.ChatViewModel
+import com.nmichail.meridian.shared.bots.di.BotsModule
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoMap
 
-@Module
+@Module(includes = [BotsModule::class])
 abstract class ChatFeatureModule {
 
 	@Binds
