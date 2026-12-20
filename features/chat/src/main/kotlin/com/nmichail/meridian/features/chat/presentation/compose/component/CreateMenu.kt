@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -76,19 +75,17 @@ private fun CreateRow(
 		horizontalArrangement = Arrangement.spacedBy(14.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		val dark = SelectedTheme.isDarkTheme()
-
 		Box(
 			modifier = Modifier
 				.size(44.dp)
 				.clip(RoundedCornerShape(13.dp))
-				.background(if (dark) Color.White.copy(alpha = 0.08f) else palette.accentPrimarySoft),
+				.background(palette.field),
 			contentAlignment = Alignment.Center,
 		) {
 			Image(
 				painter = painterResource(R.drawable.ic_create_group),
 				contentDescription = null,
-				colorFilter = if (dark) ColorFilter.tint(Color.White) else null,
+				colorFilter = ColorFilter.tint(palette.textPrimary),
 				modifier = Modifier.size(22.dp),
 			)
 		}

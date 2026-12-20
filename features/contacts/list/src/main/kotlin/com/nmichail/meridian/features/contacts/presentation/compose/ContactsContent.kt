@@ -227,7 +227,7 @@ private fun InviteAction(phone: String) {
 	Image(
 		painter = painterResource(R.drawable.ic_contact_add),
 		contentDescription = stringResource(R.string.contacts_invite),
-		colorFilter = ColorFilter.tint(palette.accentPrimary),
+		colorFilter = ColorFilter.tint(palette.textPrimary),
 		modifier = Modifier
 			.size(20.dp)
 			.clickable { opened = true },

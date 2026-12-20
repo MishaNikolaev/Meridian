@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import androidx.core.content.ContextCompat
 import com.nmichail.meridian.component.ui.control.MUiSwitch
 import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.R
 import com.nmichail.meridian.features.profile.presentation.ProfileIntent
@@ -126,7 +128,7 @@ private fun NotificationsDialogCard(
 			Text(
 				text = stringResource(R.string.profile_notifications_done),
 				style = MeridianType.bodyDefault,
-				color = palette.accentPrimary,
+				color = palette.textPrimary,
 				modifier = Modifier
 					.clip(RoundedCornerShape(8.dp))
 					.clickable(onClick = onDismiss)
@@ -172,6 +174,8 @@ private fun PushSettingRow(
 			modifier = Modifier.weight(1f),
 		)
 
+		val dark = SelectedTheme.isDarkTheme()
+
 		MUiSwitch(
 			model = MUiSwitchModel(checked = item.enabled),
 			onClick = {
@@ -180,6 +184,8 @@ private fun PushSettingRow(
 				}
 			},
 			compact = true,
+			activeColor = if (dark) Color(color = 0xFFB8BDC6) else palette.textPrimary,
+			thumbColor = if (dark && item.enabled) Color.Black else palette.controlThumb,
 			modifier = Modifier.scale(scaleX = 0.85f, scaleY = 0.9f),
 		)
 	}

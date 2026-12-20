@@ -26,6 +26,7 @@ fun MUiSwitch(
 	modifier: Modifier = Modifier,
 	compact: Boolean = false,
 	activeColor: Color = palette.accentPrimary,
+	thumbColor: Color = palette.controlThumb,
 ) {
 	val width = if (compact) 34.dp else 46.dp
 	val height = if (compact) 20.dp else 28.dp
@@ -53,7 +54,7 @@ fun MUiSwitch(
 			modifier = Modifier
 				.size(thumb)
 				.clip(CircleShape)
-				.background(palette.controlThumb),
+				.background(thumbColor),
 		)
 	}
 }
