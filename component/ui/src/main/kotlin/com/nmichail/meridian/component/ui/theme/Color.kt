@@ -52,12 +52,7 @@ data class MeridianPalette(
 	val canvas: Color,
 	val outlinedFill: Color,
 	val outlinedBorder: Color,
-	val splashGradientTop: Color,
-	val splashGradientBottom: Color,
-	val splashGlowAlpha: Float,
-	val splashGlow2Alpha: Float,
-	val splashIcon: Color,
-	val splashIconBorder: Color,
+	val splashBackground: Color,
 	val splashMark: Color,
 	val splashTitle: Color,
 	val splashSubtitle: Color,
@@ -121,16 +116,11 @@ internal val LightPalette = MeridianPalette(
 	canvas = Color(color = 0xFFFFFFFF),
 	outlinedFill = Color(color = 0xFFFFFFFF),
 	outlinedBorder = Color(color = 0xFF000000),
-	splashGradientTop = Color(color = 0xFFFFFFFF),
-	splashGradientBottom = Color(color = 0xFFE3EDFF),
-	splashGlowAlpha = 0.16f,
-	splashGlow2Alpha = 0.12f,
-	splashIcon = Color(color = 0xFFD6E3FF),
-	splashIconBorder = Color(color = 0xFFE7EAF0),
-	splashMark = Color(color = 0xFF1F3F8F),
-	splashTitle = Color(color = 0xFF0B0F17),
-	splashSubtitle = Color(color = 0xFF5F6673),
-	splashVersion = Color(color = 0xFF5F6673),
+	splashBackground = Color(color = 0xFF000000),
+	splashMark = Color(color = 0xFFFFFFFF),
+	splashTitle = Color(color = 0xFFFFFFFF),
+	splashSubtitle = Color(color = 0xFFB3B3B3),
+	splashVersion = Color(color = 0xFF8A8A8A),
 )
 
 internal val DarkPalette = MeridianPalette(
@@ -190,20 +180,12 @@ internal val DarkPalette = MeridianPalette(
 	canvas = Color(color = 0xFF0A0E16),
 	outlinedFill = Color(color = 0xFF161D2B),
 	outlinedBorder = Color(color = 0xFF3A4458),
-	splashGradientTop = Color(color = 0xFF070B14),
-	splashGradientBottom = Color(color = 0xFF0B1E4A),
-	splashGlowAlpha = 0.32f,
-	splashGlow2Alpha = 0.22f,
-	splashIcon = Color(color = 0xFF1F2D52),
-	splashIconBorder = Color(color = 0xFF1F2D52),
-	splashMark = Color(color = 0xFFB9CCFF),
+	splashBackground = Color(color = 0xFF000000),
+	splashMark = Color(color = 0xFFFFFFFF),
 	splashTitle = Color(color = 0xFFFFFFFF),
-	splashSubtitle = Color(color = 0xFF9FB6E8),
-	splashVersion = Color(color = 0xFF6B7FA8),
+	splashSubtitle = Color(color = 0xFFB3B3B3),
+	splashVersion = Color(color = 0xFF8A8A8A),
 )
-
-val Glow = Color(color = 0xFF2F7BFF)
-val Glow2 = Color(color = 0xFF00B2FF)
 
 fun <T> select(active: Boolean, on: T, off: T): T = when (active) {
 	true -> on
