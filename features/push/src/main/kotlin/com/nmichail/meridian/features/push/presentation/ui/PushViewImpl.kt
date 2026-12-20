@@ -46,19 +46,28 @@ class PushViewImpl @Inject constructor(
 	override fun showCallPush(push: PushDataEntity) {
 		val notificationId = callNotificationId(push.callId)
 		val ringing = push.state.isBlank() || push.state == "RINGING"
-		if (!ringing) {
+		val missed = push.state == "MISSED"
+		if (!ringing && !missed) {
 			cancelCallPush(context, push.callId)
 			return
 		}
 
+		val shown = if (missed) {
+			push.copy(
+				title = push.chatTitle.ifBlank { push.body }.ifBlank { push.title },
+				body = context.getString(R.string.missed_call_push),
+			)
+		} else {
+			push
+		}
 		showPush(
-			push = push,
+			push = shown,
 			channelId = PushChannels.CALL_CHANNEL_ID,
 			groupKey = PushChannels.CALL_CHANNEL_ID,
 			category = NotificationCompat.CATEGORY_CALL,
 			notificationId = notificationId,
 			intentRequestCode = notificationId,
-			priority = NotificationCompat.PRIORITY_HIGH,
+			priority = if (ringing) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT,
 		)
 	}
 

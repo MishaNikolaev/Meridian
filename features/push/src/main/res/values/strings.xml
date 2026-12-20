@@ -5,4 +5,5 @@
 	<string name="call_channel">Звонки</string>
 	<string name="group_channel">Группы</string>
 	<string name="summary_push_text">Уведомления</string>
+	<string name="missed_call_push">Пропущенный звонок</string>
 </resources>
