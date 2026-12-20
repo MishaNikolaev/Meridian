@@ -20,6 +20,8 @@ class PhoneRepositoryImpl @Inject constructor(
 		CreateCallDto(chatId = chatId, media = media.toWire()),
 	).placed()
 
+	override suspend fun loadCall(callId: String): PlacedCall = api.loadCall(callId).placed()
+
 	override suspend fun updateCall(callId: String, phase: CallPhase): PlacedCall = api.updateCall(
 		callId = callId,
 		body = CallStateDto(state = phase.toWire()),
