@@ -1,5 +1,7 @@
 package com.nmichail.meridian.features.calls.ring.presentation
 
+import com.nmichail.meridian.core.network.error.GatewayCode
+import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.userMessage
@@ -115,7 +117,14 @@ class RingViewModel @Inject constructor(
 			updateCallUseCase(intent.callId, CallPhase.ACCEPTED)
 			handleHide(intent.callId)
 			setEvent(RingEvent.Accepted(intent.callId))
-		} catch ::handleFailure
+		} catch { error ->
+			if (error.finishedCall()) {
+				handleHide(intent.callId)
+				setEvent(RingEvent.Closed(intent.callId))
+			} else {
+				handleFailure(error)
+			}
+		}
 	}
 
 	private fun handleDecline(callId: String) {
@@ -123,7 +132,14 @@ class RingViewModel @Inject constructor(
 			updateCallUseCase(callId, CallPhase.DECLINED)
 			handleHide(callId)
 			setEvent(RingEvent.Closed(callId))
-		} catch ::handleFailure
+		} catch { error ->
+			if (error.finishedCall()) {
+				handleHide(callId)
+				setEvent(RingEvent.Closed(callId))
+			} else {
+				handleFailure(error)
+			}
+		}
 	}
 
 	private fun handleOpen(intent: RingIntent.Open) {
@@ -144,3 +160,6 @@ class RingViewModel @Inject constructor(
 		setState(RingState.Error(message = error.userMessage()))
 	}
 }
+
+private fun Exception.finishedCall(): Boolean =
+	this is GatewayException && code == GatewayCode.CALL_FINISHED
