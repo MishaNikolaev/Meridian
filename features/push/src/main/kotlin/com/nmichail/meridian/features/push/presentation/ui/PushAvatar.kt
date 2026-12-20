@@ -8,11 +8,13 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.Typeface
+import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
 import coil3.ImageLoader
 import coil3.request.SuccessResult
 import coil3.toBitmap
 import com.nmichail.meridian.component.photopicker.photoRequest
+import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.initials.initials
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -75,6 +77,34 @@ private fun Bitmap.softwareBitmap(): Bitmap {
 	return checkNotNull(copy(Bitmap.Config.ARGB_8888, false))
 }
 
+internal fun botAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
+	val output = createBitmap(size, size)
+	val canvas = Canvas(output)
+	val radius = size / 2f
+	val strokeWidth = size * BOT_BORDER_RATIO
+	val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = BOT_FILL
+		style = Paint.Style.FILL
+	}
+	val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = BOT_BORDER
+		style = Paint.Style.STROKE
+		this.strokeWidth = strokeWidth
+	}
+	canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, fill)
+	canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, stroke)
+	val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = BOT_INK
+		textAlign = Paint.Align.CENTER
+		typeface = ResourcesCompat.getFont(context, UiR.font.inter_bold)
+			?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+		textSize = size * BOT_TEXT_RATIO
+	}
+	val y = radius - (text.descent() + text.ascent()) / 2f
+	canvas.drawText(BOT_INITIALS, radius, y, text)
+	return output
+}
+
 internal fun initialsAvatar(name: String, size: Int = AVATAR_SIZE): Bitmap {
 	val output = createBitmap(size, size)
 	val canvas = Canvas(output)
@@ -103,5 +133,13 @@ private fun avatarColor(name: String): Int {
 	return colors[name.hashCode().mod(colors.size)]
 }
 
+internal const val BOT_REVIEW_CHAT = "bot:review"
+
 private const val AVATAR_SIZE = 256
 private const val TEXT_SIZE_RATIO = 0.38f
+private const val BOT_TEXT_RATIO = 0.42f
+private const val BOT_BORDER_RATIO = 0.02f
+private const val BOT_INITIALS = "CR"
+private const val BOT_FILL = 0xFFFFFFFF.toInt()
+private const val BOT_INK = 0xFF000000.toInt()
+private const val BOT_BORDER = 0xFFE7EAF0.toInt()

@@ -31,6 +31,7 @@ class PushController @Inject constructor(
 		const val RINGING = "RINGING"
 		const val MISSED = "MISSED"
 		const val VOICE_LABEL = "Голосовое сообщение"
+		const val BOT_CHAT = "bot:review"
 	}
 
 	private val dispatcher: CoroutineDispatcher = Dispatchers.Main
@@ -96,7 +97,7 @@ class PushController @Inject constructor(
 			chatTitle = chatTitle.ifBlank { title },
 			corporate = corporate && pushType != PushType.GROUP,
 			video = false,
-			photoId = photoId,
+			photoId = if (chatId == BOT_CHAT) BOT_CHAT else photoId,
 			createdAt = System.currentTimeMillis(),
 			read = false,
 		)

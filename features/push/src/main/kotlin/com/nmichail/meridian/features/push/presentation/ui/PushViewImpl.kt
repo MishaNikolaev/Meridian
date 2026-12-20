@@ -2,7 +2,13 @@ package com.nmichail.meridian.features.push.presentation.ui
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
+import android.util.Log
 import coil3.ImageLoader
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.features.push.R
@@ -94,18 +100,23 @@ class PushViewImpl @Inject constructor(
 		scope.launch {
 			try {
 				val name = push.title.ifBlank { push.chatTitle }
-				val icon = loadPushAvatar(context, imageLoader, push.photoId, name)
+				val bot = push.chatId == BOT_REVIEW_CHAT
+				val icon = if (bot) botAvatar(context) else loadPushAvatar(context, imageLoader, push.photoId, name)
 				val conversationTitle = push.chatTitle.takeIf { title ->
 					push.pushType == PushType.GROUP && title.isNotBlank()
 				}
+				val intent = pushIntent(push)
 				withContext(Dispatchers.Main) {
+					if (bot) {
+						publishBotShortcut(context, icon, intent, name)
+					}
 					createPush(
 						channelId = channelId,
 						id = notificationId,
 						title = push.title,
 						body = push.body,
 						groupKey = groupKey,
-						intent = pushIntent(push),
+						intent = intent,
 						intentRequestCode = intentRequestCode,
 						context = context,
 						category = category,
@@ -113,6 +124,7 @@ class PushViewImpl @Inject constructor(
 						largeIcon = icon,
 						senderName = push.title,
 						conversationTitle = conversationTitle,
+						shortcutId = push.chatId.takeIf { bot },
 					)
 					updateSummaryPush(
 						channelId = channelId,
@@ -124,13 +136,15 @@ class PushViewImpl @Inject constructor(
 				}
 			} catch (error: CancellationException) {
 				throw error
-			} catch (_: Exception) {
+			} catch (error: Exception) {
+				Log.e("MeridianPush", "showPush failed", error)
 			}
 		}
 	}
 
 	private fun pushIntent(push: PushDataEntity): Intent =
 		Intent(PushExtras.ACTION_PUSH_CLICK).apply {
+			setPackage(context.packageName)
 			putExtra(PushExtras.EXTRA_PUSH_TYPE, push.pushType.name)
 			putExtra(PushExtras.EXTRA_CHAT_ID, push.chatId)
 			putExtra(PushExtras.EXTRA_MESSAGE_ID, push.messageId)
@@ -145,6 +159,30 @@ class PushViewImpl @Inject constructor(
 				push.chatTitle.ifBlank { push.title },
 			)
 		}
+}
+
+private fun publishBotShortcut(
+	context: Context,
+	icon: Bitmap,
+	intent: Intent,
+	name: String,
+) {
+	val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+	launch.action = Intent.ACTION_MAIN
+	launch.addCategory(Intent.CATEGORY_LAUNCHER)
+	launch.putExtras(intent)
+	val person = Person.Builder()
+		.setName(name.ifBlank { "Code Review Bot" })
+		.setIcon(IconCompat.createWithBitmap(icon))
+		.build()
+	val shortcut = ShortcutInfoCompat.Builder(context, BOT_REVIEW_CHAT)
+		.setShortLabel(person.name ?: "Code Review Bot")
+		.setIcon(IconCompat.createWithBitmap(icon))
+		.setIntent(launch)
+		.setLongLived(true)
+		.setPerson(person)
+		.build()
+	ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
 }
 
 private fun callNotificationId(callId: String): Int = callId.hashCode()

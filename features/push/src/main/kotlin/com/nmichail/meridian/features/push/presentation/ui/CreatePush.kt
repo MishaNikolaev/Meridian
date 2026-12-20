@@ -31,7 +31,8 @@ fun createPush(
 	visibility: Int = NotificationCompat.VISIBILITY_PRIVATE,
 	largeIcon: Bitmap,
 	senderName: String = title,
-	conversationTitle: String? = null,
+	conversationTitle: String?,
+	shortcutId: String?,
 ) {
 	val notificationManager = NotificationManagerCompat.from(context)
 
@@ -47,7 +48,7 @@ fun createPush(
 			.setName(senderName.ifBlank { title })
 			.setIcon(IconCompat.createWithBitmap(largeIcon))
 			.build()
-		NotificationCompat.MessagingStyle(Person.Builder().setName("").build())
+		NotificationCompat.MessagingStyle(Person.Builder().setName("Я").build())
 			.addMessage(body, System.currentTimeMillis(), sender)
 			.also { messaging ->
 				if (!conversationTitle.isNullOrBlank()) {
@@ -71,6 +72,11 @@ fun createPush(
 		.setContentIntent(pendingIntent)
 		.setAutoCancel(true)
 		.setGroup(groupKey)
+		.apply {
+			if (!shortcutId.isNullOrBlank()) {
+				setShortcutId(shortcutId)
+			}
+		}
 
 	notificationManager.notify(id, builder.build())
 }
