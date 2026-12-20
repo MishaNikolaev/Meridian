@@ -208,7 +208,7 @@ private fun BotBubble(
 					BotMessageText(text = message.text, color = ink)
 				}
 				message.meta.forEach { line ->
-					Text(text = line, style = MeridianType.bodySmall, color = palette.textSecondary)
+					BotMetaLine(line)
 				}
 
 				Text(
@@ -271,6 +271,30 @@ private fun BotActionButton(
 			color = if (palette.page.luminance() < 0.5f) Color.White else Color.Black,
 		)
 	}
+}
+
+@Composable
+private fun BotMetaLine(line: String) {
+	val shown = line.replace(" · +", " +")
+	Text(
+		text = buildAnnotatedString {
+			var start = 0
+			DIFF.findAll(shown).forEach { match ->
+				append(shown.substring(start, match.range.first))
+				withStyle(
+					SpanStyle(
+						color = if (match.value.startsWith("+")) palette.statusSuccess else palette.statusError,
+					),
+				) {
+					append(match.value)
+				}
+				start = match.range.last + 1
+			}
+			append(shown.substring(start))
+		},
+		style = MeridianType.bodySmall,
+		color = palette.textSecondary,
+	)
 }
 
 @Composable
@@ -392,3 +416,5 @@ private fun clock(sentAt: String): String {
 		""
 	}
 }
+
+private val DIFF = Regex("""[+−-]\d+""")
