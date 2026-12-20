@@ -14,6 +14,9 @@ import com.nmichail.meridian.features.conversation.di.conversationFeatureDepende
 import com.nmichail.meridian.features.conversation.presentation.ConversationRouter
 import com.nmichail.meridian.features.chat.di.ChatComponentHolder
 import com.nmichail.meridian.features.chat.di.chatFeatureDependencies
+import com.nmichail.meridian.features.bots.di.BotsComponentHolder
+import com.nmichail.meridian.features.bots.di.botsFeatureDependencies
+import com.nmichail.meridian.features.bots.presentation.BotsRouter
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
 import com.nmichail.meridian.features.contacts.di.ContactsComponentHolder
 import com.nmichail.meridian.features.contacts.di.contactsFeatureDependencies
@@ -82,6 +85,7 @@ class FeatureComponents @Inject constructor(
 	private val aboutRouter: AboutRouter,
 	private val busyRouter: BusyRouter,
 	private val personRouter: PersonRouter,
+	private val botsRouter: BotsRouter,
 	private val mainHostRouter: MainHostRouter,
 	private val callsRouter: CallsRouter,
 	private val conferenceRouter: ConferenceRouter,
@@ -150,6 +154,9 @@ class FeatureComponents @Inject constructor(
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(core, session, personRouter)
 		}
+		BotsComponentHolder.dependencyProvider = {
+			botsFeatureDependencies(core, botsRouter)
+		}
 		ContactsComponentHolder.dependencyProvider = {
 			contactsFeatureDependencies(core, session, contactsRouter)
 		}
@@ -166,6 +173,7 @@ class FeatureComponents @Inject constructor(
 		GroupComponentHolder.clear()
 		GroupInfoComponentHolder.clear()
 		PersonComponentHolder.clear()
+		BotsComponentHolder.clear()
 		ContactsComponentHolder.clear()
 		SearchComponentHolder.clear()
 		NotificationsComponentHolder.clear()
