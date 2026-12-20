@@ -39,6 +39,7 @@ include(
 
 	":shared:session",
 	":shared:chat",
+	":shared:bots",
 	":shared:groups",
 	":shared:calls",
 	":shared:busy",
