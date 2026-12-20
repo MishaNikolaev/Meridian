@@ -1,5 +1,7 @@
 package com.nmichail.meridian.component.ui.snackbar
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -7,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -17,7 +20,9 @@ fun MUiSnackbarHost(
 ) {
 	SnackbarHost(
 		hostState = snackBarHostState,
-		modifier = modifier,
+		modifier = modifier
+			.navigationBarsPadding()
+			.padding(bottom = 12.dp),
 		snackbar = { data ->
 			val visuals = data.visuals as? MUiSnackbarVisuals
 
