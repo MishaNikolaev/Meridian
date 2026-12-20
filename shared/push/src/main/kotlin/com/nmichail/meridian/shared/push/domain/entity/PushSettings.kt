@@ -4,5 +4,4 @@ data class PushSettings(
 	val id: Int,
 	val description: String,
 	val enabled: Boolean,
-	val notifyBeforeMinutes: Int?,
 )

@@ -7,5 +7,4 @@ data class PushSettingResultDto(
 	val id: Int,
 	val description: String,
 	val isEnabled: Boolean,
-	val notifyBeforeMinutes: Int?,
 )
