@@ -27,6 +27,7 @@ import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIn
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import java.time.LocalDate
@@ -79,6 +80,7 @@ class CallsViewModel @Inject constructor(
 			is CallsIntent.PickSlot         -> handlePickSlot(intent.index)
 			is CallsIntent.Back             -> handleBack()
 			is CallsIntent.AddFinished      -> handleFinished()
+			is CallsIntent.OpenCall         -> handleOpenCall(intent.call)
 		}
 	}
 
@@ -200,6 +202,27 @@ class CallsViewModel @Inject constructor(
 			}
 		}
 		setState(current.copy(calls = updated))
+	}
+
+	private fun handleOpenCall(call: CallRecord) {
+		if (call.chatId.isEmpty()) {
+			return
+		}
+		if (call.phase == CallPhase.RINGING || call.phase == CallPhase.ACCEPTED) {
+			return
+		}
+
+		val userId = getUserIdUseCase().orEmpty()
+		if (call.personId.isNotEmpty() && call.personId == userId) {
+			return
+		}
+
+		router.navigateToCall(
+			chatId = call.chatId,
+			title = call.title,
+			personId = call.personId,
+			video = false,
+		)
 	}
 
 	private fun handlePage(next: CallPage) {

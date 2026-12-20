@@ -1,5 +1,7 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
+import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
+
 sealed interface CallsIntent {
 	data object LoadInitialData : CallsIntent
 
@@ -41,4 +43,6 @@ sealed interface CallsIntent {
 	data class PickSlot(val index: Int) : CallsIntent
 
 	data object AddFinished : CallsIntent
+
+	data class OpenCall(val call: CallRecord) : CallsIntent
 }

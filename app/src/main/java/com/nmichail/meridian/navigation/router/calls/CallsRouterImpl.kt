@@ -3,6 +3,7 @@ package com.nmichail.meridian.navigation.router.calls
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
 import com.nmichail.meridian.features.calls.catalog.presentation.getConferenceFormScreen
+import com.nmichail.meridian.features.calls.personal.presentation.getCallScreen
 import com.nmichail.meridian.ui.call.getConferenceScreen
 import javax.inject.Inject
 
@@ -24,5 +25,18 @@ class CallsRouterImpl @Inject constructor(
 
 	override fun navigateBack() {
 		router.navigateBack()
+	}
+
+	override fun navigateToCall(chatId: String, title: String, personId: String, video: Boolean) {
+		router.navigateTo(
+			getCallScreen(
+				chatId = chatId,
+				title = title,
+				personId = personId,
+				incoming = false,
+				callId = "",
+				video = video,
+			),
+		)
 	}
 }

@@ -304,6 +304,28 @@ class RingViewModelTest {
 	}
 
 	@Test
+	fun `decline finished call EXPECT closed`() = runTest {
+		whenever(readChatUseCase.invoke(any())) doReturn chat
+		whenever(updateCallUseCase.invoke("call-1", CallPhase.DECLINED))
+			.doThrowSafe(GatewayException(code = GatewayCode.CALL_FINISHED))
+
+		viewModel.applyIntent(
+			RingIntent.Update(
+				callId = "call-1",
+				chatId = "chat-1",
+				phase = CallPhase.RINGING,
+				actorUserId = "other",
+				media = CallMedia.AUDIO,
+			),
+		)
+
+		viewModel.event.observeForever(eventObserver)
+		viewModel.applyIntent(RingIntent.Decline("call-1"))
+
+		verify(eventObserver).onChanged(RingEvent.Closed("call-1"))
+	}
+
+	@Test
 	fun `open EXPECT incoming screen`() = runTest {
 		viewModel.applyIntent(
 			RingIntent.Open(

@@ -9,6 +9,7 @@ import com.nmichail.meridian.features.push.R
 import com.nmichail.meridian.features.push.domain.entity.PushDataEntity
 import com.nmichail.meridian.features.push.domain.entity.PushType
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -45,19 +46,28 @@ class PushViewImpl @Inject constructor(
 	override fun showCallPush(push: PushDataEntity) {
 		val notificationId = callNotificationId(push.callId)
 		val ringing = push.state.isBlank() || push.state == "RINGING"
-		if (!ringing) {
+		val missed = push.state == "MISSED"
+		if (!ringing && !missed) {
 			cancelCallPush(context, push.callId)
 			return
 		}
 
+		val shown = if (missed) {
+			push.copy(
+				title = push.chatTitle.ifBlank { push.body }.ifBlank { push.title },
+				body = context.getString(R.string.missed_call_push),
+			)
+		} else {
+			push
+		}
 		showPush(
-			push = push,
+			push = shown,
 			channelId = PushChannels.CALL_CHANNEL_ID,
 			groupKey = PushChannels.CALL_CHANNEL_ID,
 			category = NotificationCompat.CATEGORY_CALL,
 			notificationId = notificationId,
 			intentRequestCode = notificationId,
-			priority = NotificationCompat.PRIORITY_HIGH,
+			priority = if (ringing) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT,
 		)
 	}
 
@@ -82,34 +92,39 @@ class PushViewImpl @Inject constructor(
 		priority: Int = NotificationCompat.PRIORITY_DEFAULT,
 	) {
 		scope.launch {
-			val name = push.title.ifBlank { push.chatTitle }
-			val icon = loadPushAvatar(context, imageLoader, push.photoId, name)
-			val conversationTitle = push.chatTitle.takeIf { title ->
-				push.pushType == PushType.GROUP && title.isNotBlank()
-			}
-			withContext(Dispatchers.Main) {
-				createPush(
-					channelId = channelId,
-					id = notificationId,
-					title = push.title,
-					body = push.body,
-					groupKey = groupKey,
-					intent = pushIntent(push),
-					intentRequestCode = intentRequestCode,
-					context = context,
-					category = category,
-					priority = priority,
-					largeIcon = icon,
-					senderName = push.title,
-					conversationTitle = conversationTitle,
-				)
-				updateSummaryPush(
-					channelId = channelId,
-					context = context,
-					groupKey = groupKey,
-					category = category,
-					summaryPushText = context.getString(R.string.summary_push_text),
-				)
+			try {
+				val name = push.title.ifBlank { push.chatTitle }
+				val icon = loadPushAvatar(context, imageLoader, push.photoId, name)
+				val conversationTitle = push.chatTitle.takeIf { title ->
+					push.pushType == PushType.GROUP && title.isNotBlank()
+				}
+				withContext(Dispatchers.Main) {
+					createPush(
+						channelId = channelId,
+						id = notificationId,
+						title = push.title,
+						body = push.body,
+						groupKey = groupKey,
+						intent = pushIntent(push),
+						intentRequestCode = intentRequestCode,
+						context = context,
+						category = category,
+						priority = priority,
+						largeIcon = icon,
+						senderName = push.title,
+						conversationTitle = conversationTitle,
+					)
+					updateSummaryPush(
+						channelId = channelId,
+						context = context,
+						groupKey = groupKey,
+						category = category,
+						summaryPushText = context.getString(R.string.summary_push_text),
+					)
+				}
+			} catch (error: CancellationException) {
+				throw error
+			} catch (_: Exception) {
 			}
 		}
 	}

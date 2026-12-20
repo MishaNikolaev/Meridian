@@ -29,27 +29,18 @@ internal fun applyPushDeepLink(
 	val state = intent.getStringExtra(PushExtras.EXTRA_STATE).orEmpty()
 
 	when (type) {
-		PushType.CALL.name -> {
-			if (callId.isEmpty()) {
-				return
-			}
-			if (state.isNotBlank() && state != "RINGING") {
-				return
-			}
-			if (callId == openedCallId) {
-				return
-			}
-			ringModel.applyIntent(
-				RingIntent.Open(
-					callId = callId,
-					chatId = chatId,
-					title = title,
-					personId = personId,
-					video = video,
-					accepted = false,
-				),
-			)
-		}
+		PushType.CALL.name -> openCallPush(
+			globalRouter = globalRouter,
+			ringModel = ringModel,
+			openedCallId = openedCallId,
+			callId = callId,
+			chatId = chatId,
+			title = title,
+			personId = personId,
+			corporate = corporate,
+			video = video,
+			state = state,
+		)
 
 		else -> {
 			val openPersonId = if (type == PushType.GROUP.name) "" else personId
@@ -66,4 +57,45 @@ internal fun applyPushDeepLink(
 			)
 		}
 	}
+}
+
+private fun openCallPush(
+	globalRouter: GlobalRouter,
+	ringModel: RingViewModel,
+	openedCallId: String,
+	callId: String,
+	chatId: String,
+	title: String,
+	personId: String,
+	corporate: Boolean,
+	video: Boolean,
+	state: String,
+) {
+	if (callId.isEmpty()) {
+		return
+	}
+	if (state.isNotBlank() && state != "RINGING") {
+		globalRouter.navigateTo(
+			getConversationScreen(
+				chatId = chatId,
+				title = title,
+				corporate = corporate && personId.isBlank(),
+				personId = personId,
+			),
+		)
+		return
+	}
+	if (callId == openedCallId) {
+		return
+	}
+	ringModel.applyIntent(
+		RingIntent.Open(
+			callId = callId,
+			chatId = chatId,
+			title = title,
+			personId = personId,
+			video = video,
+			accepted = false,
+		),
+	)
 }

@@ -22,7 +22,13 @@ internal suspend fun loadPushAvatar(
 	photoId: String,
 	name: String,
 ): Bitmap {
-	val photo = loadIcon(context, imageLoader, photoId)?.asCircle()
+	val photo = try {
+		loadIcon(context, imageLoader, photoId)?.asCircle()
+	} catch (error: CancellationException) {
+		throw error
+	} catch (_: Exception) {
+		null
+	}
 
 	return photo ?: initialsAvatar(name)
 }
@@ -47,17 +53,26 @@ private suspend fun loadIcon(
 }
 
 internal fun Bitmap.asCircle(): Bitmap {
-	val size = minOf(width, height)
+	val source = softwareBitmap()
+	val size = minOf(source.width, source.height)
 	val output = createBitmap(size, size)
 	val canvas = Canvas(output)
 	val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 	val rect = Rect(0, 0, size, size)
 	canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
 	paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-	val left = (width - size) / 2
-	val top = (height - size) / 2
-	canvas.drawBitmap(this, Rect(left, top, left + size, top + size), rect, paint)
+	val left = (source.width - size) / 2
+	val top = (source.height - size) / 2
+	canvas.drawBitmap(source, Rect(left, top, left + size, top + size), rect, paint)
 	return output
+}
+
+private fun Bitmap.softwareBitmap(): Bitmap {
+	if (config != Bitmap.Config.HARDWARE) {
+		return this
+	}
+
+	return checkNotNull(copy(Bitmap.Config.ARGB_8888, false))
 }
 
 internal fun initialsAvatar(name: String, size: Int = AVATAR_SIZE): Bitmap {

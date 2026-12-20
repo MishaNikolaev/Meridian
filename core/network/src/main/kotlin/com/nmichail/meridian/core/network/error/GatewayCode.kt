@@ -33,6 +33,7 @@ enum class GatewayCode(val message: Int) {
 	INVALID_MEMBERS(R.string.error_invalid_members),
 	CHAT_NOT_FOUND(R.string.error_chat_not_found),
 	MISSING_ENVELOPE(R.string.error_missing_envelope),
+	CALL_FINISHED(R.string.error_call_finished),
 	;
 
 	companion object {

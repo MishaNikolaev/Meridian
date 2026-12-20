@@ -31,4 +31,5 @@
 	<string name="error_invalid_members">Себя в участники добавлять не нужно</string>
 	<string name="error_chat_not_found">Чат не найден</string>
 	<string name="error_missing_envelope">Не удалось зашифровать сообщение для собеседника</string>
+	<string name="error_call_finished">Звонок уже завершён</string>
 </resources>

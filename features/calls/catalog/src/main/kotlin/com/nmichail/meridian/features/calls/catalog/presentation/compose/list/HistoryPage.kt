@@ -2,6 +2,7 @@ package com.nmichail.meridian.features.calls.catalog.presentation.compose.list
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +35,11 @@ import java.time.ZoneId
 private const val MINUTE = 60
 
 @Composable
-internal fun HistoryPage(rows: List<CallRecord>, emptyMessage: Int) {
+internal fun HistoryPage(
+	rows: List<CallRecord>,
+	emptyMessage: Int,
+	onCall: (CallRecord) -> Unit,
+) {
 	if (rows.isEmpty()) {
 		Text(
 			text = stringResource(emptyMessage),
@@ -47,12 +52,12 @@ internal fun HistoryPage(rows: List<CallRecord>, emptyMessage: Int) {
 	}
 
 	Column {
-		rows.forEach { row -> HistoryRow(row = row) }
+		rows.forEach { row -> HistoryRow(row = row, onCall = onCall) }
 	}
 }
 
 @Composable
-private fun HistoryRow(row: CallRecord) {
+private fun HistoryRow(row: CallRecord, onCall: (CallRecord) -> Unit) {
 	val missed = row.phase == CallPhase.MISSED || row.phase == CallPhase.DECLINED
 	val name = row.title.ifBlank { stringResource(R.string.calls_history_fallback) }
 	val time = historyTime(row.startedAt)
@@ -62,6 +67,7 @@ private fun HistoryRow(row: CallRecord) {
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(palette.canvas)
+			.clickable { onCall(row) }
 			.padding(horizontal = 16.dp, vertical = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),

@@ -13,6 +13,7 @@ object NotificationsComponentHolder : ComponentHolder<NotificationsFeatureApi, N
 		DaggerNotificationsComponent.factory().create(
 			dependencies.core(),
 			dependencies.push(),
+			dependencies.phone(),
 			dependencies.router(),
 		)
 	}

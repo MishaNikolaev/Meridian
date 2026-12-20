@@ -77,16 +77,20 @@ class PersonalCallFragment : FullScreenFragment() {
 
 	override fun navigateBack() {
 		when (val current = viewModel.state.value) {
-			is PersonalCallState.Content -> viewModel.applyIntent(
-				PersonalCallIntent.Phase(
-					phase = if (current.stage == RingStage.INCOMING) {
-						CallPhase.DECLINED
-					} else {
-						CallPhase.ENDED
-					},
-				),
-			)
-			else -> viewModel.applyIntent(PersonalCallIntent.Finish)
+			is PersonalCallState.Content -> if (current.stage == RingStage.ENDED) {
+				viewModel.applyIntent(PersonalCallIntent.NavigateBack)
+			} else {
+				viewModel.applyIntent(
+					PersonalCallIntent.Phase(
+						phase = if (current.stage == RingStage.INCOMING) {
+							CallPhase.DECLINED
+						} else {
+							CallPhase.ENDED
+						},
+					),
+				)
+			}
+			else -> viewModel.applyIntent(PersonalCallIntent.NavigateBack)
 		}
 	}
 }

@@ -8,4 +8,6 @@ interface CallsRouter {
 	fun closeConference()
 
 	fun navigateBack()
+
+	fun navigateToCall(chatId: String, title: String, personId: String, video: Boolean)
 }

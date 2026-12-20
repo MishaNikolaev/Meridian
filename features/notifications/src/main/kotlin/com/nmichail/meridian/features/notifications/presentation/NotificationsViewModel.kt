@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.notifications.presentation
 
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
 import com.nmichail.meridian.shared.push.domain.entity.NotificationEvent
 import com.nmichail.meridian.shared.push.domain.entity.NotificationKind
 import com.nmichail.meridian.shared.push.domain.usecase.MarkAllNotificationsReadUseCase
@@ -19,6 +21,7 @@ class NotificationsViewModel @Inject constructor(
 	private val observeNotificationFeedUseCase: ObserveNotificationFeedUseCase,
 	private val markNotificationReadUseCase: MarkNotificationReadUseCase,
 	private val markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase,
+	private val loadCallUseCase: LoadCallUseCase,
 	private val router: NotificationsRouter,
 ) : BaseViewModel<NotificationsState, NotificationsIntent, Nothing>() {
 
@@ -76,23 +79,41 @@ class NotificationsViewModel @Inject constructor(
 				focusedMessageId = event.messageId.ifBlank { null },
 			)
 
-			NotificationKind.CALL -> router.openIncomingCall(
-				chatId = event.chatId,
-				title = event.chatTitle.ifBlank { event.title },
-				personId = event.personId,
-				callId = event.callId,
-				video = event.video,
-			)
+			NotificationKind.CALL -> handleOpenCall(event)
 
-			NotificationKind.MISSED -> router.openConversation(
-				chatId = event.chatId,
-				title = event.chatTitle.ifBlank { event.title },
-				corporate = event.corporate,
-				personId = event.personId,
-				rootMessageId = null,
-				focusedMessageId = null,
-			)
+			NotificationKind.MISSED -> handleOpenConversation(event)
 		}
+	}
+
+	private fun handleOpenCall(event: NotificationEvent) {
+		launchTry {
+			val ringing = event.callId.isNotBlank() &&
+				loadCallUseCase(event.callId).state == CallPhase.RINGING
+			if (ringing) {
+				router.openIncomingCall(
+					chatId = event.chatId,
+					title = event.chatTitle.ifBlank { event.title },
+					personId = event.personId,
+					callId = event.callId,
+					video = event.video,
+				)
+			} else {
+				handleOpenConversation(event)
+			}
+		} catch { _ ->
+			handleOpenConversation(event)
+		}
+	}
+
+	private fun handleOpenConversation(event: NotificationEvent) {
+		router.openConversation(
+			chatId = event.chatId,
+			title = event.chatTitle.ifBlank { event.title },
+			corporate = event.corporate,
+			personId = event.personId,
+			rootMessageId = null,
+			focusedMessageId = null,
+		)
 	}
 
 	private fun formatTime(millis: Long): String {
