@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.calls.personal.presentation
 
 import android.os.SystemClock
+import com.nmichail.meridian.core.network.error.GatewayCode
+import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.userMessage
@@ -18,6 +20,7 @@ import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseC
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
@@ -33,6 +36,7 @@ class PersonalCallViewModel @Inject constructor(
 	private val loadSignalsUseCase: LoadSignalsUseCase,
 	private val sendSignalUseCase: SendSignalUseCase,
 	private val startCallUseCase: StartCallUseCase,
+	private val loadCallUseCase: LoadCallUseCase,
 	private val updateCallUseCase: UpdateCallUseCase,
 	private val loadCallIceUseCase: LoadCallIceUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
@@ -110,12 +114,29 @@ class PersonalCallViewModel @Inject constructor(
 				accepted = accepted,
 			),
 		)
-		if (incoming || callId.isNotBlank()) {
+		if (callId.isNotBlank() && (incoming || accepted)) {
+			handleInspectCall(callId)
+		} else if (incoming || callId.isNotBlank()) {
 			handleShowCall(callId)
 		} else {
 			handlePlace(chatId, video)
 		}
 		listenCalls()
+	}
+
+	private fun handleInspectCall(callId: String) {
+		launchTry {
+			val call = loadCallUseCase(callId)
+			val loading = state.value as? PersonalCallState.Loading ?: return@launchTry
+			val ringing = call.state == CallPhase.RINGING
+			val acceptedLive = loading.accepted && call.state == CallPhase.ACCEPTED
+			if (ringing || acceptedLive) {
+				handleShowCall(callId)
+				handleUpdateCall(callId = callId, phase = call.state)
+			} else {
+				handleFinish()
+			}
+		} catch ::handleFailure
 	}
 
 	private fun handlePlace(chatId: String, video: Boolean) {
@@ -348,7 +369,13 @@ class PersonalCallViewModel @Inject constructor(
 		launchTry {
 			updateCallUseCase(current.callId, phase)
 			handleUpdateCall(callId = current.callId, phase = phase)
-		} catch ::handleFailure
+		} catch { error ->
+			if (error.finishedCall()) {
+				handleFinish()
+			} else {
+				handleFailure(error)
+			}
+		}
 	}
 
 	private fun handleOutgoing(body: String) {
@@ -408,3 +435,6 @@ class PersonalCallViewModel @Inject constructor(
 		setState(PersonalCallState.Error(message = error.userMessage()))
 	}
 }
+
+private fun Exception.finishedCall(): Boolean =
+	this is GatewayException && code == GatewayCode.CALL_FINISHED

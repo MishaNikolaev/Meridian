@@ -18,10 +18,12 @@ import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.PlacedCall
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.testutils.TestCoroutineExtension
+import com.nmichail.meridian.testutils.doThrowSafe
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -56,6 +58,8 @@ class PersonalCallViewModelTest {
 	)
 
 	private val startCallUseCase: StartCallUseCase = mock()
+	private val loadCallUseCase: LoadCallUseCase = mock()
+	private val updateCallUseCase: UpdateCallUseCase = mock()
 
 	private val router: CallsRouter = mock()
 	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
@@ -67,7 +71,8 @@ class PersonalCallViewModelTest {
 		loadSignalsUseCase = loadSignalsUseCase,
 		sendSignalUseCase = sendSignalUseCase,
 		startCallUseCase = startCallUseCase,
-		updateCallUseCase = mock<UpdateCallUseCase>(),
+		loadCallUseCase = loadCallUseCase,
+		updateCallUseCase = updateCallUseCase,
 		loadCallIceUseCase = mock<LoadCallIceUseCase>(),
 		noteFacesUseCase = noteFacesUseCase,
 		readChatPhotoUseCase = readChatPhotoUseCase,
@@ -214,6 +219,55 @@ class PersonalCallViewModelTest {
 			PersonalCallState.Error(message = NetworkR.string.error_no_connection),
 			viewModel.state.value,
 		)
+	}
+
+	@Test
+	fun `incoming ringing EXPECT incoming content`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(loadCallUseCase.invoke("call-1")) doReturn placed
+
+		viewModel.applyIntent(open.copy(callId = "call-1", incoming = true, video = false))
+
+		assertEquals(
+			PersonalCallState.Content(
+				callId = "call-1",
+				stage = RingStage.INCOMING,
+				connectedAt = null,
+				remoteVideo = false,
+				muted = false,
+				camera = false,
+				chatId = "chat-1",
+				incoming = true,
+				video = false,
+				invited = false,
+				connection = null,
+				photoId = "",
+			),
+			viewModel.state.value,
+		)
+	}
+
+	@Test
+	fun `incoming missed EXPECT call closed`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(loadCallUseCase.invoke("call-1")) doReturn placed.copy(state = CallPhase.MISSED)
+
+		viewModel.applyIntent(open.copy(callId = "call-1", incoming = true, video = false))
+
+		assertEquals(RingStage.ENDED, (viewModel.state.value as PersonalCallState.Content).stage)
+	}
+
+	@Test
+	fun `decline finished call EXPECT call closed`() = runTest {
+		whenever(realtime.calls) doReturn MutableSharedFlow()
+		whenever(loadCallUseCase.invoke("call-1")) doReturn placed
+		whenever(updateCallUseCase.invoke("call-1", CallPhase.DECLINED))
+			.doThrowSafe(GatewayException(code = GatewayCode.CALL_FINISHED))
+		viewModel.applyIntent(open.copy(callId = "call-1", incoming = true, video = false))
+
+		viewModel.applyIntent(PersonalCallIntent.Phase(CallPhase.DECLINED))
+
+		assertEquals(RingStage.ENDED, (viewModel.state.value as PersonalCallState.Content).stage)
 	}
 
 	@Test
