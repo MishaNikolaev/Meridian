@@ -99,7 +99,7 @@ private fun BotCardContent(
 				text = stringResource(R.string.bot_commands),
 				modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
 				style = MeridianType.bodySmall.copy(fontWeight = FontWeight.Bold),
-				color = palette.textSecondary,
+				color = palette.textPrimary,
 			)
 			BotCommands(card.commands, onIntent)
 		}
