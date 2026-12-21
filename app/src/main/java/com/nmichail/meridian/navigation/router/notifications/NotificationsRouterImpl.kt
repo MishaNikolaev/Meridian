@@ -2,6 +2,7 @@ package com.nmichail.meridian.navigation.router.notifications
 
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.di.ChatSessionHolder
+import com.nmichail.meridian.features.bots.presentation.getBotChatScreen
 import com.nmichail.meridian.features.calls.ring.RingRouter
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.notifications.presentation.NotificationsRouter
@@ -25,6 +26,10 @@ class NotificationsRouterImpl @Inject constructor(
 		focusedMessageId: String?,
 	) {
 		if (ChatSessionHolder.current() == null) {
+			return
+		}
+		if (chatId == "bot:review") {
+			router.navigateTo(getBotChatScreen())
 			return
 		}
 		router.navigateTo(

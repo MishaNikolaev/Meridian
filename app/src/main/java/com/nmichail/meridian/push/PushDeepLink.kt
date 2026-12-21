@@ -2,6 +2,7 @@ package com.nmichail.meridian.push
 
 import android.content.Intent
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
+import com.nmichail.meridian.features.bots.presentation.getBotChatScreen
 import com.nmichail.meridian.features.calls.ring.presentation.RingIntent
 import com.nmichail.meridian.features.calls.ring.presentation.RingViewModel
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
@@ -17,6 +18,10 @@ internal fun applyPushDeepLink(
 	val type = intent.getStringExtra(PushExtras.EXTRA_PUSH_TYPE).orEmpty()
 	val chatId = intent.getStringExtra(PushExtras.EXTRA_CHAT_ID).orEmpty()
 	if (chatId.isEmpty()) {
+		return
+	}
+	if (chatId == "bot:review") {
+		globalRouter.navigateTo(getBotChatScreen())
 		return
 	}
 	val title = intent.getStringExtra(PushExtras.EXTRA_CHAT_TITLE).orEmpty()

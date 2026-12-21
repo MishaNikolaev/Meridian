@@ -314,6 +314,9 @@ private fun SectionPage(
 				)
 			},
 			modifier = Modifier.fillMaxSize(),
+			reviewPreview = state.reviewPreview,
+			reviewSentAt = state.reviewSentAt,
+			reviewUnread = state.reviewUnread,
 		)
 
 		ChatSection.DISCUSSIONS -> DiscussionsPage(

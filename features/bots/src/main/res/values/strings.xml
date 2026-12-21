@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="bot_title">Code Review Bot</string>
+	<string name="bot_subtitle">Корпоративный бот</string>
+	<string name="bot_initials">CR</string>
+	<string name="bot_start">Запустить</string>
+	<string name="bot_open_chat">Открыть чат</string>
+	<string name="bot_description_label">Описание</string>
+	<string name="bot_description">Присылает сообщения о новых merge requests, комментариях и статусах</string>
+	<string name="bot_commands">Команды</string>
+	<string name="bot_repository">Репозиторий</string>
+	<string name="bot_compose">Сообщение</string>
+</resources>

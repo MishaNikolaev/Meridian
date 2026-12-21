@@ -9,6 +9,8 @@ import com.nmichail.meridian.shared.push.data.datasource.DeviceIdDataSource
 import com.nmichail.meridian.shared.push.data.datasource.DeviceIdDataSourceImpl
 import com.nmichail.meridian.shared.push.data.datasource.FcmTokenDataSource
 import com.nmichail.meridian.shared.push.data.datasource.FcmTokenDataSourceImpl
+import com.nmichail.meridian.shared.push.data.datasource.NotificationFeedDataSource
+import com.nmichail.meridian.shared.push.data.datasource.NotificationFeedDataSourceImpl
 import com.nmichail.meridian.shared.push.data.repository.ChatNotificationSettingsRepositoryImpl
 import com.nmichail.meridian.shared.push.data.repository.DeviceIdRepositoryImpl
 import com.nmichail.meridian.shared.push.data.repository.NotificationFeedRepositoryImpl
@@ -57,6 +59,10 @@ abstract class PushDataModule {
 	@Binds
 	@Singleton
 	abstract fun bindDeviceIdDataSource(impl: DeviceIdDataSourceImpl): DeviceIdDataSource
+
+	@Binds
+	@Singleton
+	abstract fun bindNotificationFeedDataSource(impl: NotificationFeedDataSourceImpl): NotificationFeedDataSource
 
 	@Binds
 	@Singleton

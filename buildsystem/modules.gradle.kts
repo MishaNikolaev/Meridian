@@ -16,6 +16,7 @@ include(
 
 	":features:mainhost",
 	":features:chat",
+	":features:bots",
 	":features:groups",
 	":features:groups:info",
 	":features:search",
@@ -39,6 +40,7 @@ include(
 
 	":shared:session",
 	":shared:chat",
+	":shared:bots",
 	":shared:groups",
 	":shared:calls",
 	":shared:busy",

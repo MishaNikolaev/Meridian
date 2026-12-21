@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.notifications.presentation.compose
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -135,11 +138,15 @@ private fun NotificationRow(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		PhotoFace(
-			name = event.chatTitle.ifBlank { event.title },
-			photoId = event.photoId,
-			size = 48.dp,
-		)
+		if (event.chatId == BOT_CHAT || event.photoId == BOT_CHAT) {
+			BotNoticeAvatar()
+		} else {
+			PhotoFace(
+				name = event.chatTitle.ifBlank { event.title },
+				photoId = event.photoId,
+				size = 48.dp,
+			)
+		}
 
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
@@ -185,6 +192,26 @@ private fun notificationBody(event: NotificationEvent): String = when (event.kin
 	NotificationKind.CALL -> stringResource(R.string.notifications_incoming_call)
 	NotificationKind.MISSED -> stringResource(R.string.notifications_missed_call)
 }
+
+@Composable
+private fun BotNoticeAvatar() {
+	Box(
+		modifier = Modifier
+			.size(48.dp)
+			.clip(CircleShape)
+			.background(Color.White)
+			.border(1.dp, palette.borderDefault, CircleShape),
+		contentAlignment = Alignment.Center,
+	) {
+		Text(
+			text = "CR",
+			style = MeridianType.bodyName.copy(fontWeight = FontWeight.Bold),
+			color = Color.Black,
+		)
+	}
+}
+
+private const val BOT_CHAT = "bot:review"
 
 private fun String.withVoiceLabel(label: String): String {
 	val preview = substringAfter(": ").takeIf { this != it } ?: this

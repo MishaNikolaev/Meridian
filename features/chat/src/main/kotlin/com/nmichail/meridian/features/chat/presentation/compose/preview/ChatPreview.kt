@@ -96,6 +96,9 @@ internal val previewContent = ChatState.Content(
 	createOpen = false,
 	forwarding = false,
 	unreadNotifications = 0,
+	reviewPreview = "",
+	reviewSentAt = "",
+	reviewUnread = 0,
 )
 
 internal val previewEmptyContent = ChatState.Content(
@@ -108,6 +111,9 @@ internal val previewEmptyContent = ChatState.Content(
 	createOpen = false,
 	forwarding = false,
 	unreadNotifications = 0,
+	reviewPreview = "",
+	reviewSentAt = "",
+	reviewUnread = 0,
 )
 
 internal val previewDiscussionsContent = ChatState.Content(
@@ -120,6 +126,9 @@ internal val previewDiscussionsContent = ChatState.Content(
 	createOpen = false,
 	forwarding = false,
 	unreadNotifications = 0,
+	reviewPreview = "",
+	reviewSentAt = "",
+	reviewUnread = 0,
 )
 
 internal val previewExternalContent = ChatState.Content(
@@ -132,6 +141,9 @@ internal val previewExternalContent = ChatState.Content(
 	createOpen = false,
 	forwarding = false,
 	unreadNotifications = 0,
+	reviewPreview = "",
+	reviewSentAt = "",
+	reviewUnread = 0,
 )
 
 internal val previewCreateContent = ChatState.Content(
@@ -144,4 +156,7 @@ internal val previewCreateContent = ChatState.Content(
 	createOpen = true,
 	forwarding = false,
 	unreadNotifications = 0,
+	reviewPreview = "",
+	reviewSentAt = "",
+	reviewUnread = 0,
 )

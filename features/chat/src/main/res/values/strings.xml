@@ -51,9 +51,7 @@
 	<string name="chat_title_too_long">Название: не больше 128 символов</string>
 	<string name="chat_yesterday">Вчера</string>
 	<string name="bot_review_title">Code Review Bot</string>
-	<string name="bot_review_preview">Ревью MR !482 ждёт вашего ответа</string>
 	<string name="bot_review_initials">CR</string>
-	<string name="bot_review_time">12:40</string>
 	<string name="bot_notifications_title">Notifications Bot</string>
 	<string name="bot_notifications_preview">JAS-7743: статус изменён на In Review</string>
 	<string name="bot_notifications_initials">NB</string>

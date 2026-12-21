@@ -32,12 +32,16 @@ private fun orientedBitmap(bytes: ByteArray): Bitmap? {
 	return turn(sampled, orientation)
 }
 
-private fun exifOrientation(bytes: ByteArray): Int = runCatching {
-	ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
-		ExifInterface.TAG_ORIENTATION,
-		ExifInterface.ORIENTATION_UNDEFINED,
-	)
-}.getOrDefault(ExifInterface.ORIENTATION_UNDEFINED)
+private fun exifOrientation(bytes: ByteArray): Int {
+	return try {
+		ExifInterface(ByteArrayInputStream(bytes)).getAttributeInt(
+			ExifInterface.TAG_ORIENTATION,
+			ExifInterface.ORIENTATION_UNDEFINED,
+		)
+	} catch (_: Exception) {
+		ExifInterface.ORIENTATION_UNDEFINED
+	}
+}
 
 private fun decodeSampled(bytes: ByteArray): Bitmap? {
 	val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

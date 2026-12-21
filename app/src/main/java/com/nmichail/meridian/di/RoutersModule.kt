@@ -47,6 +47,7 @@ import javax.inject.Singleton
 		NotificationsRoutersModule::class,
 		SplashRoutersModule::class,
 		PersonRoutersModule::class,
+		BotsRoutersModule::class,
 		ErrorRoutersModule::class,
 		AboutRoutersModule::class,
 		BusyRoutersModule::class,

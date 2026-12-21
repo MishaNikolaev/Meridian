@@ -23,8 +23,10 @@ dependencies {
 	implementation(projects.core.network)
 	implementation(projects.core.validation)
 	implementation(projects.shared.chat)
+	implementation(projects.shared.bots)
 	implementation(projects.shared.session)
 	implementation(projects.shared.push)
+	implementation(projects.features.bots)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

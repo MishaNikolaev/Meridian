@@ -28,10 +28,11 @@ import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
+import com.nmichail.meridian.features.bots.presentation.compose.BotAvatar
 import com.nmichail.meridian.features.chat.R
 
 internal val BOTS = listOf(
-	ListedBot("review", R.string.bot_review_title, R.string.bot_review_preview, R.string.bot_review_initials, R.string.bot_review_time, 2),
+	ListedBot("review", R.string.bot_review_title, R.string.catalog_review_preview, R.string.bot_review_initials, null, 0),
 	ListedBot("notifications", R.string.bot_notifications_title, R.string.bot_notifications_preview, R.string.bot_notifications_initials, R.string.bot_notifications_time, unread = 5),
 	ListedBot("recordings", R.string.bot_recordings_title, R.string.bot_recordings_preview, R.string.bot_recordings_initials, R.string.bot_recordings_time, 0),
 	ListedBot("conference", R.string.bot_conference_title, R.string.bot_conference_preview, R.string.bot_conference_initials, R.string.bot_conference_time, 0),
@@ -45,15 +46,30 @@ internal val BOTS = listOf(
 fun BotList(
 	onOpen: (String, String) -> Unit,
 	modifier: Modifier = Modifier,
+	reviewPreview: String,
+	reviewSentAt: String,
+	reviewUnread: Int,
 ) {
 	LazyColumn(modifier = modifier.fillMaxSize()) {
 		items(
 			items = BOTS,
 			key = { bot -> bot.id },
 		) { bot ->
+			val live = bot.id == "review"
 			BotRow(
 				bot = bot,
 				onOpen = onOpen,
+				preview = if (live && reviewPreview.isNotBlank()) {
+					reviewPreview
+				} else {
+					stringResource(bot.preview)
+				},
+				time = if (live) {
+					formatChatTime(reviewSentAt).takeIf { it.isNotBlank() }
+				} else {
+					bot.time?.let { stringResource(it) }
+				},
+				unread = if (live) reviewUnread else bot.unread,
 			)
 		}
 	}
@@ -63,6 +79,9 @@ fun BotList(
 private fun BotRow(
 	bot: ListedBot,
 	onOpen: (String, String) -> Unit,
+	preview: String,
+	time: String?,
+	unread: Int,
 ) {
 	val title = stringResource(bot.title)
 
@@ -99,20 +118,31 @@ private fun BotRow(
 					modifier = Modifier.weight(1f),
 				)
 
-				if (bot.time != null) {
-					BotTime(bot = bot)
+				if (time != null) {
+					BotTime(
+						time = time,
+						unread = unread,
+					)
 				}
 			}
 
-			BotPreview(bot = bot)
+			BotPreview(
+				preview = preview,
+				unread = unread,
+			)
 		}
 	}
 }
 
 @Composable
 private fun BotMark(bot: ListedBot) {
+	if (bot.id == "review") {
+		BotAvatar(size = 48)
+		return
+	}
+
 	val color = when (bot.id) {
-		"review", "recordings" -> palette.accentPrimary
+		"recordings" -> palette.accentPrimary
 		"notifications", "poll" -> palette.accentExternal
 		"conference" -> palette.statusError
 		"vacation" -> palette.statusSuccess
@@ -136,30 +166,34 @@ private fun BotMark(bot: ListedBot) {
 }
 
 @Composable
-private fun BotTime(bot: ListedBot) {
-	val time = bot.time ?: return
-
+private fun BotTime(
+	time: String,
+	unread: Int,
+) {
 	val color = select(
-		active = bot.unread > 0,
+		active = unread > 0,
 		on = palette.accentPrimary,
 		off = palette.textSecondary,
 	)
 
 	Text(
-		text = stringResource(time),
+		text = time,
 		style = MeridianType.chatMeta,
 		color = color,
 	)
 }
 
 @Composable
-private fun BotPreview(bot: ListedBot) {
+private fun BotPreview(
+	preview: String,
+	unread: Int,
+) {
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		Text(
-			text = stringResource(bot.preview),
+			text = preview,
 			style = MeridianType.captionDefault,
 			color = palette.textSecondary,
 			maxLines = 1,
@@ -167,8 +201,8 @@ private fun BotPreview(bot: ListedBot) {
 			modifier = Modifier.weight(1f),
 		)
 
-		if (bot.unread > 0) {
-			UnreadBadge(count = bot.unread)
+		if (unread > 0) {
+			UnreadBadge(count = unread)
 		}
 	}
 }
@@ -177,6 +211,11 @@ private fun BotPreview(bot: ListedBot) {
 @Composable
 private fun PreviewBotList() {
 	Screen {
-		BotList(onOpen = { _, _ -> })
+		BotList(
+			onOpen = { _, _ -> },
+			reviewPreview = "",
+			reviewSentAt = "",
+			reviewUnread = 0,
+		)
 	}
 }

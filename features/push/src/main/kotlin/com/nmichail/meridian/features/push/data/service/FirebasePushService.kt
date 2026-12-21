@@ -24,11 +24,4 @@ class FirebasePushService : FirebaseMessagingService() {
 		super.onMessageReceived(remoteMessage)
 		pushController.handleMessageReceived(remoteMessage.data.toEntity())
 	}
-
-	override fun onDestroy() {
-		super.onDestroy()
-		if (::pushController.isInitialized) {
-			pushController.handleDestroy()
-		}
-	}
 }
