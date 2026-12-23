@@ -11,6 +11,7 @@ sealed interface PersonState {
 		val name: String,
 		val position: String,
 		val department: String,
+		val division: String,
 		val office: String,
 		val server: String,
 		val status: String,

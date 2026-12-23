@@ -68,6 +68,16 @@ private fun PersonWork(card: PersonState.Content, onIntent: (PersonIntent) -> Un
 		)
 	}
 
+	if (card.division.isNotEmpty()) {
+		PersonRow(
+			UiR.drawable.ic_building, R.string.person_division,
+			card.division,
+			link = false,
+			copy = false,
+			onClick = null
+		)
+	}
+
 	if (card.department.isNotEmpty()) {
 		PersonRow(
 			UiR.drawable.ic_building, R.string.person_department,

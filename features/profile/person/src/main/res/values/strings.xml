@@ -8,6 +8,7 @@
 	<string name="person_external">Внешний</string>
 	<string name="person_company">Корпоративная информация</string>
 	<string name="person_server">Корпоративный сервер</string>
+	<string name="person_division">Департамент</string>
 	<string name="person_department">Отдел</string>
 	<string name="person_office">Офис</string>
 	<string name="person_position">Должность</string>
