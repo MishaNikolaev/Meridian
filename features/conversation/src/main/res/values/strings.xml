@@ -6,6 +6,12 @@
 	<string name="conversation_edited">изменено</string>
 	<string name="conversation_edit_action">Редактировать</string>
 	<string name="conversation_bot">бот</string>
+	<plurals name="conversation_members">
+		<item quantity="one">%d участник</item>
+		<item quantity="few">%d участника</item>
+		<item quantity="many">%d участников</item>
+		<item quantity="other">%d участников</item>
+	</plurals>
 	<string name="conversation_selected">Выбрано: %d</string>
 	<string name="conversation_delete">Удалить</string>
 	<string name="conversation_forward">Переслать</string>
