@@ -26,16 +26,17 @@ class NotificationFeedDataSourceImpl @Inject constructor(
 		const val PREFS = "meridian_notifications"
 		const val KEY = "feed"
 		const val BOT_CHAT = "bot:review"
+		const val JIRA_CHAT = "bot:jira"
 	}
 
 	private val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 	private val json = Json { ignoreUnknownKeys = true }
 
 	override fun loadNotificationFeed(): List<NotificationEvent> {
-		val raw = preferences.getString(KEY, null) ?: return emptyList()
+		val feedJson = preferences.getString(KEY, null) ?: return emptyList()
 
 		return try {
-			json.decodeFromString<NotificationFeedDto>(raw).items.mapNotNull { item ->
+			json.decodeFromString<NotificationFeedDto>(feedJson).items.mapNotNull { item ->
 				item.toEntity()?.withBotPhoto()
 			}
 		} catch (_: SerializationException) {
@@ -44,16 +45,16 @@ class NotificationFeedDataSourceImpl @Inject constructor(
 	}
 
 	override fun saveNotificationFeed(items: List<NotificationEvent>) {
-		val raw = json.encodeToString(NotificationFeedDto(items = items.map { item -> item.toDto() }))
+		val feedJson = json.encodeToString(NotificationFeedDto(items = items.map { item -> item.toDto() }))
 		preferences.edit(commit = true) {
-			putString(KEY, raw)
+			putString(KEY, feedJson)
 		}
 	}
 
 	private fun NotificationEvent.withBotPhoto(): NotificationEvent {
-		if (chatId != BOT_CHAT || photoId.isNotBlank()) {
+		if ((chatId != BOT_CHAT && chatId != JIRA_CHAT) || photoId.isNotBlank()) {
 			return this
 		}
-		return copy(photoId = BOT_CHAT)
+		return copy(photoId = chatId)
 	}
 }

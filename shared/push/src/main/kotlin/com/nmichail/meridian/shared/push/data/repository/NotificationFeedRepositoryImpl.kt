@@ -19,6 +19,7 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 	private companion object {
 		const val LIMIT = 100
 		const val BOT_CHAT = "bot:review"
+		const val JIRA_CHAT = "bot:jira"
 	}
 
 	private val mutex = Mutex()
@@ -92,9 +93,9 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 	}
 
 	private fun NotificationEvent.withBotPhoto(): NotificationEvent {
-		if (chatId != BOT_CHAT || photoId.isNotBlank()) {
+		if ((chatId != BOT_CHAT && chatId != JIRA_CHAT) || photoId.isNotBlank()) {
 			return this
 		}
-		return copy(photoId = BOT_CHAT)
+		return copy(photoId = chatId)
 	}
 }

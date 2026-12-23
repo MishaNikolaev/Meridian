@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.notifications.presentation.compose
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -140,6 +142,8 @@ private fun NotificationRow(
 	) {
 		if (event.chatId == BOT_CHAT || event.photoId == BOT_CHAT) {
 			BotNoticeAvatar()
+		} else if (event.chatId == JIRA_CHAT || event.photoId == JIRA_CHAT) {
+			AtlassianNoticeAvatar()
 		} else {
 			PhotoFace(
 				name = event.chatTitle.ifBlank { event.title },
@@ -211,7 +215,28 @@ private fun BotNoticeAvatar() {
 	}
 }
 
+@Composable
+private fun AtlassianNoticeAvatar() {
+	Box(
+		modifier = Modifier
+			.size(48.dp)
+			.clip(CircleShape)
+			.background(Color.White)
+			.border(1.dp, palette.borderDefault, CircleShape),
+		contentAlignment = Alignment.Center,
+	) {
+		Image(
+			painter = painterResource(UiR.drawable.atlassian_mark),
+			contentDescription = "Atlassian",
+			modifier = Modifier
+				.size(48.dp)
+				.padding(8.dp),
+		)
+	}
+}
+
 private const val BOT_CHAT = "bot:review"
+private const val JIRA_CHAT = "bot:jira"
 
 private fun String.withVoiceLabel(label: String): String {
 	val preview = substringAfter(": ").takeIf { this != it } ?: this
