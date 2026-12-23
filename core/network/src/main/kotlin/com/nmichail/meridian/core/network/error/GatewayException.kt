@@ -16,4 +16,9 @@ fun Throwable.userMessage(): Int {
 	return state.messageIdOrNull() ?: R.string.error_unknown
 }
 
-fun GatewayException.displayMessage(): Int = code.message
+fun GatewayException.displayMessage(): Int =
+	if (httpStatus != null && httpStatus >= StatusCodes.INTERNAL_SERVER_ERROR.statusCode) {
+		R.string.error_server
+	} else {
+		code.message
+	}

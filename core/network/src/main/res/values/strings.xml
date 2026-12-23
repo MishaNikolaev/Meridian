@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="error_no_connection">Нет соединения с сервером</string>
-	<string name="error_unknown">Не получилось выполнить запрос</string>
+	<string name="error_unknown">Не получилось загрузить данные. Попробуйте ещё раз</string>
+	<string name="error_server">Сервер не отвечает. Попробуйте позже</string>
 	<string name="error_event_title">Не получилось</string>
 	<string name="error_event_connection_title">Нет соединения</string>
 	<string name="error_username_taken">Логин уже занят</string>
