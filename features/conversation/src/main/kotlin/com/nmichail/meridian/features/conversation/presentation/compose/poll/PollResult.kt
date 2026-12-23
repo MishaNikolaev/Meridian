@@ -251,6 +251,6 @@ internal fun pollBarColor(
 
 @Suppress("MagicNumber")
 internal fun pollBarShare(total: Int, count: Int, revealed: Boolean, index: Int, correct: Int): Float {
-	val raw = if (total == 0) 0f else count.toFloat() / total
-	return if (revealed && index == correct && raw == 0f) 0.08f else raw
+	val share = if (total == 0) 0f else count.toFloat() / total
+	return if (revealed && index == correct && share == 0f) 0.08f else share
 }

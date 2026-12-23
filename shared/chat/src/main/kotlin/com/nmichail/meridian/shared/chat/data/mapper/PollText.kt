@@ -52,15 +52,15 @@ internal fun pollOf(text: String): Poll? {
 		return null
 	}
 
-	val raw = text.removePrefix("poll\n").lines()
-	val marker = raw.indexOfFirst { line -> line.startsWith("quiz\t") }
-	val lines = (if (marker < 0) raw else raw.take(marker)).filter { line -> line.isNotBlank() }
+	val pollLines = text.removePrefix("poll\n").lines()
+	val marker = pollLines.indexOfFirst { line -> line.startsWith("quiz\t") }
+	val lines = (if (marker < 0) pollLines else pollLines.take(marker)).filter { line -> line.isNotBlank() }
 
 	if (lines.size <= 2) {
 		return null
 	}
 
-	val quiz = if (marker < 0) emptyList() else raw[marker].split('\t')
+	val quiz = if (marker < 0) emptyList() else pollLines[marker].split('\t')
 	val body = lines.toMutableList()
 	val description = if (body.size > 1 && body[1].startsWith("desc\t")) {
 		body.removeAt(1).removePrefix("desc\t")
