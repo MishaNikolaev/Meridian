@@ -10,12 +10,12 @@ class BotsRouterImpl @Inject constructor(
 	private val router: GlobalRouter,
 ) : BotsRouter {
 
-	override fun navigateToChat() {
-		router.navigateTo(getBotChatScreen())
+	override fun navigateToChat(botId: String) {
+		router.navigateTo(getBotChatScreen(botId = botId, messageId = ""))
 	}
 
-	override fun navigateToCard() {
-		router.navigateTo(getBotCardScreen())
+	override fun navigateToCard(botId: String) {
+		router.navigateTo(getBotCardScreen(botId))
 	}
 
 	override fun navigateBack() {

@@ -3,6 +3,8 @@ package com.nmichail.meridian.features.profile.presentation
 import com.nmichail.meridian.component.photopicker.domain.usecase.InstallPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
+import com.nmichail.meridian.core.network.error.GatewayCode
+import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.ErrorReactionOptions
@@ -55,7 +57,8 @@ class ProfileViewModelTest {
 		status = "",
 		position = "Стажёр-программист",
 		department = "Группа перспективных проектов",
-		host = "meridian.ftc.ru",
+		division = "Департамент разработки",
+		host = "meridian.mtc.ru",
 		photo = "",
 		userId = "chief",
 	)
@@ -75,6 +78,7 @@ class ProfileViewModelTest {
 				statusDraft = null,
 				position = account.position,
 				department = account.department,
+				division = account.division,
 				host = account.host,
 				photo = account.photo,
 				userId = account.userId,
@@ -103,6 +107,29 @@ class ProfileViewModelTest {
 		assertEquals(
 			ProfileState.Error(
 				message = NetworkR.string.error_no_connection,
+				loggingOut = false,
+			),
+			viewModel.state.value,
+		)
+	}
+
+	@Test
+	fun `load profile server failure EXPECT server error`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doThrowSafe GatewayException(
+			code = GatewayCode.UNKNOWN,
+			httpStatus = 500,
+		)
+		whenever(
+			errorDelegate.processBlockingError(any(), any<ProfileIntent>(), anyOrNull()),
+		) doReturn BlockingErrorProcessResult.NotHandled(
+			recommended = ErrorReactionOptions.RetryOnly(ProfileIntent.LoadInitialData),
+		)
+
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		assertEquals(
+			ProfileState.Error(
+				message = NetworkR.string.error_server,
 				loggingOut = false,
 			),
 			viewModel.state.value,

@@ -20,11 +20,11 @@ class PersonLocalDataSourceImpl @Inject constructor(
 	private val json: Json,
 ) : PersonLocalDataSource {
 	private companion object {
-		const val PERSON_STORE = "meridian_person"
+		const val PERSON_PREFERENCES = "meridian_person"
 		const val PERSON_KEY = "PERSON_KEY"
 	}
 
-	private val preferences = context.getSharedPreferences(PERSON_STORE, Context.MODE_PRIVATE)
+	private val preferences = context.getSharedPreferences(PERSON_PREFERENCES, Context.MODE_PRIVATE)
 
 	override suspend fun readPerson(userId: String): PersonDto? {
 		val saved = preferences.getString(PERSON_KEY, null) ?: return null

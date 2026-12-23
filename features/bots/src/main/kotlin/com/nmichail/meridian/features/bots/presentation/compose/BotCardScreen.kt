@@ -36,20 +36,24 @@ import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
-import com.nmichail.meridian.shared.bots.domain.entity.BotCommand
+import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.bots.presentation.BotCardIntent
 import com.nmichail.meridian.features.bots.presentation.BotCardState
+import com.nmichail.meridian.shared.bots.domain.entity.Bot
+import com.nmichail.meridian.shared.bots.domain.entity.BotCommand
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun BotCardScreen(
 	state: StateFlow<BotCardState>,
+	botId: String,
 	onIntent: (BotCardIntent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
 	LaunchedEffect(Unit) {
-		onIntent(BotCardIntent.Load)
+		onIntent(BotCardIntent.Load(botId))
 	}
 
 	Box(
@@ -66,7 +70,7 @@ fun BotCardScreen(
 				message = stringResource(current.message),
 				retry = stringResource(UiR.string.error_retry),
 				back = stringResource(UiR.string.error_back),
-				onRetry = { onIntent(BotCardIntent.Load) },
+				onRetry = { onIntent(BotCardIntent.Load(botId)) },
 				onBack = { onIntent(BotCardIntent.Back) },
 				modifier = Modifier.align(Alignment.Center),
 			)
@@ -133,7 +137,11 @@ private fun BotIdentity(card: BotCardState.Content) {
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
-		BotAvatar(size = 88)
+		if (card.botId == Bot(bot = "jira").bot) {
+			AtlassianAvatar(size = 88)
+		} else {
+			GithubBotAvatar(size = 88)
+		}
 		Text(text = card.title, style = MeridianType.titleSection, color = palette.textPrimary, textAlign = TextAlign.Center)
 		Text(text = card.subtitle, style = MeridianType.bodySmall, color = palette.textSecondary, textAlign = TextAlign.Center)
 	}

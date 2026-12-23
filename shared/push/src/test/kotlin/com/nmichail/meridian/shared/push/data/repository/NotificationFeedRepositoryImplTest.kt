@@ -126,6 +126,14 @@ class NotificationFeedRepositoryImplTest {
 
 		assertEquals("bot:review", dataSource.loadNotificationFeed().single().photoId)
 	}
+
+	@Test
+	fun `append atlassian bot notification EXPECT bot avatar id`() = runTest {
+		repository.append(event(id = "1", messageId = "m1", createdAt = 1, chatId = "bot:jira"))
+		val actual = repository.observe().first().single().photoId
+
+		assertEquals("bot:jira", actual)
+	}
 }
 
 private class MemoryNotificationFeedDataSource : NotificationFeedDataSource {

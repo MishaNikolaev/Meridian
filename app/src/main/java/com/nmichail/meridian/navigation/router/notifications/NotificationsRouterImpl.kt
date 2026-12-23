@@ -6,6 +6,7 @@ import com.nmichail.meridian.features.bots.presentation.getBotChatScreen
 import com.nmichail.meridian.features.calls.ring.RingRouter
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.notifications.presentation.NotificationsRouter
+import com.nmichail.meridian.shared.bots.domain.entity.Bot
 import javax.inject.Inject
 
 class NotificationsRouterImpl @Inject constructor(
@@ -29,7 +30,11 @@ class NotificationsRouterImpl @Inject constructor(
 			return
 		}
 		if (chatId == "bot:review") {
-			router.navigateTo(getBotChatScreen())
+			router.navigateTo(getBotChatScreen(botId = Bot(bot = "review").bot, messageId = focusedMessageId.orEmpty()))
+			return
+		}
+		if (chatId == "bot:jira") {
+			router.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = focusedMessageId.orEmpty()))
 			return
 		}
 		router.navigateTo(

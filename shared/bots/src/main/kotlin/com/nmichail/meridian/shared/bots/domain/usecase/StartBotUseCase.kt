@@ -6,4 +6,7 @@ import javax.inject.Inject
 
 class StartBotUseCase @Inject constructor(
 	private val repository: BotRepository,
-) : suspend () -> BotCard by repository::startBot
+) {
+
+	suspend operator fun invoke(botId: String): BotCard = repository.startBot(botId)
+}

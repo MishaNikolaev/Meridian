@@ -52,10 +52,11 @@ class SignalRepositoryImplTest {
 			lastDiscussion = null,
 			corporate = true,
 			description = null,
+			photoId = null,
 		),
 		members = listOf(
-			ChatMemberDto(userId = "self", username = "chief", displayName = "Сергей", role = ""),
-			ChatMemberDto(userId = "id_another", username = "anna", displayName = "Анна", role = ""),
+			ChatMemberDto(userId = "self", username = "chief", displayName = "Сергей", role = "", photoId = null),
+			ChatMemberDto(userId = "id_another", username = "anna", displayName = "Анна", role = "", photoId = null),
 		),
 	)
 

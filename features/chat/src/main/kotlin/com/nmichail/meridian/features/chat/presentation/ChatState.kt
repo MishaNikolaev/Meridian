@@ -29,6 +29,9 @@ sealed interface ChatState {
 		val reviewPreview: String,
 		val reviewSentAt: String,
 		val reviewUnread: Int,
+		val jiraPreview: String,
+		val jiraSentAt: String,
+		val jiraUnread: Int,
 	) : ChatState
 
 	data object Error : ChatState

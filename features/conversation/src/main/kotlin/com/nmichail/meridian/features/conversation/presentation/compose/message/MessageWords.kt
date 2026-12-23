@@ -84,16 +84,14 @@ internal fun MessageWords(
 				onIntent = onIntent,
 				footer = photoFooter,
 			)
-		} else if (voice) {
-			VoiceNote(
-				name = line.fileName,
-				fileId = line.fileId,
-				loudness = line.loudness,
-				onPlay = onOpen,
-				onRead = { onIntent(ConversationIntent.ReadVoice(fileId = line.fileId)) },
+		} else {
+			MessageAttach(
+				line = line,
+				voice = voice,
+				color = color,
+				onOpen = onOpen,
+				onIntent = onIntent,
 			)
-		} else if (line.fileName.isNotEmpty()) {
-			FileCard(line = line, title = bubbleMark(mine), onOpen = onOpen)
 		}
 
 		if (poll == null && withText && !photo) {
@@ -104,6 +102,32 @@ internal fun MessageWords(
 				onLink = { url -> onIntent(ConversationIntent.OpenLink(url)) },
 			)
 		}
+	}
+}
+
+@Composable
+private fun MessageAttach(
+	line: ChatLine,
+	voice: Boolean,
+	color: Color,
+	onOpen: () -> Unit,
+	onIntent: (ConversationIntent) -> Unit,
+) {
+	if (line.deleted) {
+		return
+	}
+	if (voice) {
+		VoiceNote(
+			name = line.fileName,
+			fileId = line.fileId,
+			loudness = line.loudness,
+			onPlay = onOpen,
+			onRead = { onIntent(ConversationIntent.ReadVoice(fileId = line.fileId)) },
+		)
+		return
+	}
+	if (line.fileName.isNotEmpty()) {
+		FileCard(line = line, title = color, onOpen = onOpen)
 	}
 }
 

@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +52,7 @@ private const val BAR_SPAN = 20f
 
 @Composable
 @Suppress("MagicNumber")
-fun RecordBar(level: Float, modifier: Modifier) {
+fun RecordBar(level: Float, modifier: Modifier, onCancel: () -> Unit) {
 	var seconds by remember { mutableIntStateOf(0) }
 
 	LaunchedEffect(Unit) {
@@ -83,6 +84,7 @@ fun RecordBar(level: Float, modifier: Modifier) {
 			modifier = Modifier.weight(1f),
 		)
 		Row(
+			modifier = Modifier.clickable(onClick = onCancel),
 			horizontalArrangement = Arrangement.spacedBy(2.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
@@ -153,31 +155,74 @@ fun VoiceButton(
 	onLevel: (Float) -> Unit,
 	onVoice: (ByteArray, Int) -> Unit,
 	onSend: () -> Unit,
+	cancel: Int = 0,
 ) {
 	val context = LocalContext.current
 	val capture = remember { VoiceCapture(context) }
 	val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+	var locked by remember { mutableStateOf(false) }
 
 	DisposableEffect(capture) {
 		onDispose { capture.cancel() }
 	}
 
 	LaunchedEffect(recording) {
+		if (!recording) {
+			locked = false
+		}
 		while (recording) {
 			onLevel(capture.level() / 32767f)
 			delay(timeMillis = 80)
 		}
 	}
 
-	val side = 34.dp
-	val mic = voice || recording
+	LaunchedEffect(cancel) {
+		if (cancel == 0 || !recording) {
+			return@LaunchedEffect
+		}
+		capture.cancel()
+		locked = false
+		onRecording(false)
+		onLevel(0f)
+	}
+
+	VoicePad(
+		voice = voice,
+		recording = recording,
+		locked = locked,
+		onLocked = { locked = it },
+		capture = capture,
+		ask = { ask.launch(Manifest.permission.RECORD_AUDIO) },
+		onRecording = onRecording,
+		onLevel = onLevel,
+		onVoice = onVoice,
+		onSend = onSend,
+	)
+}
+
+@Composable
+@Suppress("MagicNumber")
+private fun VoicePad(
+	voice: Boolean,
+	recording: Boolean,
+	locked: Boolean,
+	onLocked: (Boolean) -> Unit,
+	capture: VoiceCapture,
+	ask: () -> Unit,
+	onRecording: (Boolean) -> Unit,
+	onLevel: (Float) -> Unit,
+	onVoice: (ByteArray, Int) -> Unit,
+	onSend: () -> Unit,
+) {
+	val context = LocalContext.current
+	val mic = (voice || recording) && !locked
 	val icon = if (mic) R.drawable.ic_mic else R.drawable.ic_send
 	val iconWidth = if (mic) 18.dp else 16.dp
 	val iconHeight = if (mic) 18.dp else 14.dp
 
 	Box(
 		modifier = Modifier
-			.size(side)
+			.size(34.dp)
 			.shadow(
 				elevation = if (recording) 8.dp else 0.dp,
 				shape = CircleShape,
@@ -186,31 +231,34 @@ fun VoiceButton(
 			)
 			.clip(CircleShape)
 			.background(palette.accentButton)
-			.then(
-				if (voice) {
-					Modifier.pointerInput(Unit) {
-						awaitEachGesture {
+			.pointerInput(voice, locked) {
+				awaitEachGesture {
+					when {
+						locked -> tapSend {
+							sendCaptured(capture = capture, onVoice = onVoice)
+							onLocked(false)
+							onRecording(false)
+							onLevel(0f)
+						}
+						voice -> onLocked(
 							recordHold(
 								context = context,
 								capture = capture,
-								ask = { ask.launch(Manifest.permission.RECORD_AUDIO) },
+								ask = ask,
 								onRecording = onRecording,
 								onLevel = onLevel,
 								onVoice = onVoice,
-							)
-						}
+							),
+						)
+						else -> tapSend(onSend)
 					}
-				} else {
-					Modifier.pointerInput(Unit) {
-						awaitEachGesture { tapSend(onSend) }
-					}
-				},
-			),
+				}
+			},
 		contentAlignment = Alignment.Center,
 	) {
 		Image(
 			painter = painterResource(icon),
-			contentDescription = stringResource(if (voice) R.string.voice_message else R.string.voice_send),
+			contentDescription = stringResource(if (mic) R.string.voice_message else R.string.voice_send),
 			modifier = Modifier.size(width = iconWidth, height = iconHeight),
 		)
 	}

@@ -11,7 +11,7 @@ val deviceHost = Properties().apply {
 	if (file.exists()) {
 		file.inputStream().use(::load)
 	}
-}.getProperty("device.host").orEmpty().ifBlank { "meridian.ftc.ru" }
+}.getProperty("device.host").orEmpty().ifBlank { "meridian.mtc.ru" }
 
 android {
 	buildFeatures {

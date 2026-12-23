@@ -20,7 +20,7 @@ class NetworkConfig @Inject constructor() {
 
 		const val PORT = 8080
 		const val EMULATOR_HOST = "10.0.2.2"
-		const val PUBLIC_HOST = "meridian.ftc.ru"
+		const val PUBLIC_HOST = "meridian.mtc.ru"
 
 		fun isEmulator(): Boolean {
 			val fingerprint = Build.FINGERPRINT

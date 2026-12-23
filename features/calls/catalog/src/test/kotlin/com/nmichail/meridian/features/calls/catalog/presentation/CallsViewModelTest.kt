@@ -170,7 +170,7 @@ class CallsViewModelTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
-			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+			"https://meridian.mtc.ru/c/${invocation.getArgument<String>(0)}"
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 
@@ -185,7 +185,7 @@ class CallsViewModelTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
-			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+			"https://meridian.mtc.ru/c/${invocation.getArgument<String>(0)}"
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenStart)
@@ -600,7 +600,7 @@ class CallsViewModelTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
-			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+			"https://meridian.mtc.ru/c/${invocation.getArgument<String>(0)}"
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)
@@ -616,7 +616,7 @@ class CallsViewModelTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
-			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+			"https://meridian.mtc.ru/c/${invocation.getArgument<String>(0)}"
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)
@@ -634,7 +634,7 @@ class CallsViewModelTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)
 		whenever(networkConfig.conferenceLink(any())).thenAnswer { invocation ->
-			"https://meridian.ftc.ru/c/${invocation.getArgument<String>(0)}"
+			"https://meridian.mtc.ru/c/${invocation.getArgument<String>(0)}"
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)

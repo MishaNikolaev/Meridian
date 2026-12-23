@@ -21,14 +21,14 @@ class BotCardViewModel @Inject constructor(
 
 	override fun applyIntent(intent: BotCardIntent) {
 		when (intent) {
-			BotCardIntent.Load            -> handleLoad()
-			BotCardIntent.Back            -> router.navigateBack()
-			BotCardIntent.Start           -> handleStart()
-			is BotCardIntent.Command      -> handleCommand(intent.command)
+			is BotCardIntent.Load    -> handleLoad(intent)
+			is BotCardIntent.Back    -> handleNavigateBack()
+			is BotCardIntent.Start   -> handleStart()
+			is BotCardIntent.Command -> handleCommand(intent.command)
 		}
 	}
 
-	private fun handleLoad() {
+	private fun handleLoad(load: BotCardIntent.Load) {
 		if (state.value is BotCardState.Loading || state.value is BotCardState.Content) {
 			return
 		}
@@ -36,7 +36,7 @@ class BotCardViewModel @Inject constructor(
 		setState(BotCardState.Loading)
 
 		launchTry {
-			val card = loadBotCardUseCase()
+			val card = loadBotCardUseCase(load.botId)
 			setState(
 				BotCardState.Content(
 					title = card.title,
@@ -46,9 +46,12 @@ class BotCardViewModel @Inject constructor(
 					repository = card.repository,
 					commands = card.commands,
 					starting = false,
+					botId = load.botId,
 				),
 			)
-		} catch ::handleLoadFailure
+		} catch { error ->
+			handleLoadFailure(error, load.botId)
+		}
 	}
 
 	private fun handleStart() {
@@ -58,16 +61,16 @@ class BotCardViewModel @Inject constructor(
 		}
 
 		if (current.started) {
-			router.navigateBack()
+			handleNavigateBack()
 			return
 		}
 
 		setState(current.copy(starting = true))
 
 		launchTry {
-			startBotUseCase()
+			startBotUseCase(current.botId)
 			setState(current.copy(started = true, starting = false))
-			router.navigateBack()
+			handleNavigateBack()
 		} catch { error ->
 			setState(current.copy(starting = false))
 			handleActionFailure(error)
@@ -84,22 +87,26 @@ class BotCardViewModel @Inject constructor(
 
 		launchTry {
 			if (!current.started) {
-				startBotUseCase()
+				startBotUseCase(current.botId)
 			}
 
-			sendBotMessageUseCase(command)
+			sendBotMessageUseCase(current.botId, command)
 			setState(current.copy(started = true, starting = false))
-			router.navigateBack()
+			handleNavigateBack()
 		} catch { error ->
 			setState(current.copy(starting = false))
 			handleActionFailure(error)
 		}
 	}
 
-	private fun handleLoadFailure(error: Exception) {
+	private fun handleNavigateBack() {
+		router.navigateBack()
+	}
+
+	private fun handleLoadFailure(error: Exception, botId: String) {
 		val result = errorDelegate.processBlockingError(
 			exception = error,
-			retryIntent = BotCardIntent.Load,
+			retryIntent = BotCardIntent.Load(botId),
 			backIntent = BotCardIntent.Back,
 		)
 

@@ -21,6 +21,7 @@ class ReadPersonUseCaseTest {
 		name = "Волков Сергей Андреевич",
 		position = "ведущий инженер-программист",
 		department = "Мобильная разработка",
+		division = "Департамент разработки",
 		office = "Новосибирск",
 		server = "meridian.name.ru",
 		status = "в сети",

@@ -36,7 +36,7 @@ internal class MUiTextFieldPreviewParameterProvider : PreviewParameterProvider<M
 					model = MUiTextFieldModel(
 						icon = MUiFieldIcon.Building,
 						label = "Адрес сервера",
-						value = "meridian.ftc.ru",
+						value = "meridian.mtc.ru",
 						highlighted = true,
 					),
 				),

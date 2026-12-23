@@ -53,10 +53,10 @@ class ChatNotificationSettingsRepositoryImpl @Inject constructor(
 	}
 
 	private fun readMutedId(): Set<String> {
-		val raw = preferences.getString(KEY, null) ?: return emptySet()
+		val mutedJson = preferences.getString(KEY, null) ?: return emptySet()
 
 		return try {
-			json.decodeFromString<List<String>>(raw).toSet()
+			json.decodeFromString<List<String>>(mutedJson).toSet()
 		} catch (_: SerializationException) {
 			emptySet()
 		}

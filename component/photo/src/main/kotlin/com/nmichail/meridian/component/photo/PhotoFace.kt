@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -43,6 +47,8 @@ fun PhotoFace(
 	} else {
 		photoRequest(context, photoId, pixels)
 	}
+	var failed by remember(url) { mutableStateOf(false) }
+	val showPhoto = url.isNotEmpty() && !failed
 
 	Box(
 		modifier = modifier
@@ -54,21 +60,22 @@ fun PhotoFace(
 
 				compositingStrategy = CompositingStrategy.Offscreen
 			}
-			.then(if (url.isEmpty()) Modifier.background(markColor(name)) else Modifier),
+			.then(if (showPhoto) Modifier else Modifier.background(markColor(name))),
 		contentAlignment = Alignment.Center,
 	) {
-		if (url.isEmpty()) {
-			Text(
-				text = initials(name),
-				style = style,
-				color = palette.textOnAccent,
-			)
-		} else {
+		if (showPhoto) {
 			AsyncImage(
 				model = request,
 				contentDescription = null,
 				contentScale = ContentScale.Crop,
 				modifier = Modifier.matchParentSize(),
+				onError = { failed = true },
+			)
+		} else {
+			Text(
+				text = initials(name),
+				style = style,
+				color = palette.textOnAccent,
 			)
 		}
 	}

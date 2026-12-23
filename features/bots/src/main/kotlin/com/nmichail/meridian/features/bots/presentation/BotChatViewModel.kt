@@ -10,9 +10,6 @@ import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotMessagesUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.SendBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.StartBotUseCase
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 
 class BotChatViewModel @Inject constructor(
 	private val startBotUseCase: StartBotUseCase,
@@ -23,22 +20,20 @@ class BotChatViewModel @Inject constructor(
 	private val router: BotsRouter,
 ) : BaseViewModel<BotChatState, BotChatIntent, BotChatEvent>() {
 
-	private var pollJob: Job? = null
-
 	override fun initState(): BotChatState = BotChatState.Initial
 
 	override fun applyIntent(intent: BotChatIntent) {
 		when (intent) {
-			BotChatIntent.Load       -> handleLoad()
-			BotChatIntent.Back       -> router.navigateBack()
-			BotChatIntent.OpenCard   -> router.navigateToCard()
+			is BotChatIntent.Load    -> handleLoad(intent)
+			BotChatIntent.Back       -> handleNavigateBack()
+			BotChatIntent.OpenCard   -> handleOpenCard()
 			is BotChatIntent.Draft   -> handleDraft(intent.text)
 			BotChatIntent.Send       -> handleSend()
 			is BotChatIntent.Action  -> handleAction(intent)
 		}
 	}
 
-	private fun handleLoad() {
+	private fun handleLoad(load: BotChatIntent.Load) {
 		if (state.value is BotChatState.Loading) {
 			return
 		}
@@ -48,10 +43,24 @@ class BotChatViewModel @Inject constructor(
 		}
 
 		launchTry {
-			startBotUseCase()
-			handlePublish(loadBotMessagesUseCase())
-			handlePoll()
-		} catch ::handleLoadFailure
+			startBotUseCase(load.botId)
+			handlePublish(
+				loadBotMessagesUseCase(load.botId),
+				botId = load.botId,
+				messageId = load.messageId,
+			)
+		} catch { error ->
+			handleLoadFailure(error, load.botId, load.messageId)
+		}
+	}
+
+	private fun handleNavigateBack() {
+		router.navigateBack()
+	}
+
+	private fun handleOpenCard() {
+		val botId = (state.value as? BotChatState.Content)?.botId ?: return
+		router.navigateToCard(botId)
 	}
 
 	private fun handleDraft(text: String) {
@@ -69,8 +78,8 @@ class BotChatViewModel @Inject constructor(
 		setState(current.copy(sending = true))
 
 		launchTry {
-			sendBotMessageUseCase(text)
-			handlePublish(loadBotMessagesUseCase(), draft = "")
+			sendBotMessageUseCase(current.botId, text)
+			handlePublish(loadBotMessagesUseCase(current.botId), botId = current.botId, draft = "")
 		} catch { error ->
 			val latest = state.value as? BotChatState.Content ?: return@catch
 			setState(latest.copy(sending = false))
@@ -84,9 +93,11 @@ class BotChatViewModel @Inject constructor(
 			return
 		}
 
+		val botId = (state.value as? BotChatState.Content)?.botId ?: return
+
 		launchTry {
-			actBotMessageUseCase(intent.messageId, intent.action)
-			handlePublish(loadBotMessagesUseCase())
+			actBotMessageUseCase(botId, intent.messageId, intent.action)
+			handlePublish(loadBotMessagesUseCase(botId), botId = botId)
 			if (intent.action == "open") {
 				val url = (state.value as? BotChatState.Content)?.messages?.lastOrNull()?.url.orEmpty()
 				if (url.isNotBlank()) {
@@ -96,44 +107,28 @@ class BotChatViewModel @Inject constructor(
 		} catch ::handleActionFailure
 	}
 
-	private fun handlePoll() {
-		if (pollJob?.isActive == true) {
-			return
-		}
-		pollJob = launchTry {
-			while (true) {
-				delay(timeMillis = 3_000L)
-				try {
-					val messages = loadBotMessagesUseCase()
-					val current = state.value as? BotChatState.Content
-					if (current != null && current.messages != messages) {
-						setState(current.copy(messages = messages))
-					}
-				} catch (error: CancellationException) {
-					throw error
-				} catch (_: Exception) {
-				}
-			}
-		} catch { _ ->
-			// ignored
-		}
-	}
-
-	private fun handlePublish(messages: List<BotMessage>, draft: String? = null) {
+	private fun handlePublish(
+		messages: List<BotMessage>,
+		botId: String,
+		draft: String? = null,
+		messageId: String? = null,
+	) {
 		val current = state.value as? BotChatState.Content
 		setState(
 			BotChatState.Content(
 				messages = messages,
 				draft = draft ?: current?.draft.orEmpty(),
 				sending = false,
+				messageId = messageId ?: current?.messageId.orEmpty(),
+				botId = botId,
 			),
 		)
 	}
 
-	private fun handleLoadFailure(error: Exception) {
+	private fun handleLoadFailure(error: Exception, botId: String, messageId: String) {
 		val result = errorDelegate.processBlockingError(
 			exception = error,
-			retryIntent = BotChatIntent.Load,
+			retryIntent = BotChatIntent.Load(botId = botId, messageId = messageId),
 			backIntent = BotChatIntent.Back,
 		)
 
@@ -145,9 +140,13 @@ class BotChatViewModel @Inject constructor(
 	}
 
 	private fun handleActionFailure(error: Exception) {
+		val current = state.value as? BotChatState.Content
 		errorDelegate.processBlockingError(
 			exception = error,
-			retryIntent = BotChatIntent.Load,
+			retryIntent = BotChatIntent.Load(
+				botId = current?.botId.orEmpty(),
+				messageId = current?.messageId.orEmpty(),
+			),
 			backIntent = BotChatIntent.Back,
 		)
 	}

@@ -11,17 +11,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nmichail.meridian.component.ui.theme.InterFamily
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.bots.R
 
 @Composable
-fun BotAvatar(size: Int) {
+fun BotAvatar(size: Int, initials: String) {
 	Box(
 		modifier = Modifier
 			.size(size.dp)
@@ -31,7 +29,7 @@ fun BotAvatar(size: Int) {
 		contentAlignment = Alignment.Center,
 	) {
 		Text(
-			text = stringResource(R.string.bot_initials),
+			text = initials,
 			style = TextStyle(
 				fontFamily = InterFamily,
 				fontWeight = FontWeight.Bold,

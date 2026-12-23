@@ -8,6 +8,7 @@ import com.nmichail.meridian.features.calls.ring.presentation.RingViewModel
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.push.domain.entity.PushType
 import com.nmichail.meridian.features.push.presentation.ui.PushExtras
+import com.nmichail.meridian.shared.bots.domain.entity.Bot
 
 internal fun applyPushDeepLink(
 	intent: Intent,
@@ -20,14 +21,18 @@ internal fun applyPushDeepLink(
 	if (chatId.isEmpty()) {
 		return
 	}
+	val messageId = intent.getStringExtra(PushExtras.EXTRA_MESSAGE_ID).orEmpty()
 	if (chatId == "bot:review") {
-		globalRouter.navigateTo(getBotChatScreen())
+		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "review").bot, messageId = messageId))
+		return
+	}
+	if (chatId == "bot:jira") {
+		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = messageId))
 		return
 	}
 	val title = intent.getStringExtra(PushExtras.EXTRA_CHAT_TITLE).orEmpty()
 	val personId = intent.getStringExtra(PushExtras.EXTRA_PERSON_ID).orEmpty()
 	val corporate = intent.getBooleanExtra(PushExtras.EXTRA_CORPORATE, false)
-	val messageId = intent.getStringExtra(PushExtras.EXTRA_MESSAGE_ID).orEmpty()
 	val threadRoot = intent.getStringExtra(PushExtras.EXTRA_THREAD_ROOT).orEmpty()
 	val callId = intent.getStringExtra(PushExtras.EXTRA_CALL_ID).orEmpty()
 	val video = intent.getBooleanExtra(PushExtras.EXTRA_VIDEO, false)
@@ -49,7 +54,7 @@ internal fun applyPushDeepLink(
 
 		else -> {
 			val openPersonId = if (type == PushType.GROUP.name) "" else personId
-			val openCorporate = corporate && type != PushType.GROUP.name
+			val openCorporate = corporate || type == PushType.GROUP.name
 			globalRouter.navigateTo(
 				getConversationScreen(
 					chatId = chatId,

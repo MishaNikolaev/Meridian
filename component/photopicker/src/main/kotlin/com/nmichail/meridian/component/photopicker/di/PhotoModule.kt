@@ -16,9 +16,13 @@ object PhotoModule {
 	@Provides
 	@PerFeature
 	@JvmStatic
-	fun providePhotoRepository(ktorfit: Ktorfit): PhotoRepository = PhotoRepositoryImpl(
+	fun providePhotoRepository(
+		ktorfit: Ktorfit,
+		photoLocalDataSource: PhotoLocalDataSource,
+	): PhotoRepository = PhotoRepositoryImpl(
 		api = ktorfit.createPhotoApi(),
 		client = ktorfit.httpClient,
+		photoLocalDataSource = photoLocalDataSource,
 	)
 
 	@Provides

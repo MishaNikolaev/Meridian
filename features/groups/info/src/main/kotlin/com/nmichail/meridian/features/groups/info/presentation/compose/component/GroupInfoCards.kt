@@ -36,6 +36,8 @@ import com.nmichail.meridian.features.groups.info.presentation.canManageMembers
 @Composable
 internal fun DetailCard(
 	notificationsEnabled: Boolean,
+	corporate: Boolean,
+	sprint: String,
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	Column(
@@ -67,7 +69,8 @@ internal fun DetailCard(
 		DetailRow(
 			icon = R.drawable.ic_group_calendar,
 			title = stringResource(R.string.group_sprint),
-			value = stringResource(R.string.group_sprint_current),
+			value = sprint,
+			onClick = { onIntent(GroupInfoIntent.OpenPlan(corporate)) },
 		)
 	}
 }
@@ -119,20 +122,12 @@ private fun DetailRow(
 }
 
 @Composable
-@Suppress("MagicNumber")
 internal fun MemberCard(
 	mates: List<GroupMate>,
 	menu: String?,
-	expanded: Boolean,
 	corporate: Boolean,
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
-	val visible = if (expanded || mates.size <= 3) {
-		mates
-	} else {
-		mates.take(n = 3)
-	}
-
 	val hasOwner = mates.any { mate -> mate.owner }
 	val me = mates.find { mate -> mate.self }
 	val canTransfer = me != null && (me.owner || !hasOwner)
@@ -151,7 +146,7 @@ internal fun MemberCard(
 			modifier = Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
 		)
 
-		visible.forEach { mate ->
+		mates.forEach { mate ->
 			MemberLine(
 				mate = mate,
 				open = menu == mate.name && mate.name.isNotEmpty(),
@@ -161,10 +156,6 @@ internal fun MemberCard(
 				corporate = corporate,
 				onIntent = onIntent,
 			)
-		}
-
-		if (!expanded && mates.size > 3) {
-			ShowAll(onIntent = onIntent)
 		}
 
 		if (canManage) {
@@ -194,33 +185,6 @@ private fun AddMember(
 
 		Text(
 			text = stringResource(R.string.group_add_member),
-			style = MeridianType.bodyDefault,
-			color = palette.accentPrimary,
-		)
-	}
-}
-
-@Composable
-private fun ShowAll(
-	onIntent: (GroupInfoIntent) -> Unit,
-) {
-	Row(
-		modifier = Modifier
-			.fillMaxWidth()
-			.clickable { onIntent(GroupInfoIntent.Expand) }
-			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-		horizontalArrangement = Arrangement.spacedBy(14.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Image(
-			painter = painterResource(R.drawable.ic_group_people),
-			contentDescription = null,
-			colorFilter = ColorFilter.tint(palette.accentPrimary),
-			modifier = Modifier.size(22.dp),
-		)
-
-		Text(
-			text = stringResource(R.string.group_show_all),
 			style = MeridianType.bodyDefault,
 			color = palette.accentPrimary,
 		)

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,6 +48,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.emoji.emojiCluster
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -56,6 +56,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.conversation.R
 import com.nmichail.meridian.features.conversation.presentation.ConversationIntent
 import com.nmichail.meridian.features.conversation.presentation.compose.attach.PhotoPreviews
+import com.nmichail.meridian.features.conversation.presentation.compose.message.FileMark
 import com.nmichail.meridian.shared.voice.presentation.compose.RecordBar
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceButton
 import kotlinx.coroutines.flow.first
@@ -125,11 +126,17 @@ internal fun MessageBar(
 		}
 	}
 
-	Column(modifier = modifier.fillMaxWidth().then(if (picking) Modifier.height(0.dp) else Modifier)) {
+	Column(modifier = modifier
+		.fillMaxWidth()
+		.then(if (picking) Modifier.height(0.dp) else Modifier)) {
 		if (previews.isNotEmpty()) {
 			PhotoPreviews(previews = previews, onClear = { onIntent(ConversationIntent.ClearFile) })
 		} else if (fileName.isNotEmpty()) {
-			FileChip(name = fileName, onClear = { onIntent(ConversationIntent.ClearFile) })
+			FileChip(
+				name = fileName,
+				type = "",
+				onClear = { onIntent(ConversationIntent.ClearFile) },
+			)
 		}
 
 		BarRow(
@@ -198,6 +205,7 @@ private fun BarRow(
 	val border = palette.borderDefault
 	var recording by remember { mutableStateOf(false) }
 	var level by remember { mutableFloatStateOf(0f) }
+	var cancel by remember { mutableIntStateOf(0) }
 
 	Row(
 		modifier = Modifier
@@ -217,7 +225,11 @@ private fun BarRow(
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
 		if (recording) {
-			RecordBar(level = level, modifier = Modifier.weight(1f))
+			RecordBar(
+				level = level,
+				modifier = Modifier.weight(1f),
+				onCancel = { cancel += 1 },
+			)
 		} else {
 			AttachButton(onIntent = onIntent, onPicking = onPicking)
 
@@ -233,23 +245,13 @@ private fun BarRow(
 			)
 		}
 
-		VoiceButton(
+		ComposerVoice(
 			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty() && !forwarding,
 			recording = recording,
+			cancel = cancel,
 			onRecording = { recording = it },
 			onLevel = { level = it },
-			onVoice = { bytes, length ->
-				onIntent(
-					ConversationIntent.AttachFile(
-						name = "voice-$length.m4a",
-						type = "audio/mp4",
-						bytes = bytes,
-						document = true,
-					),
-				)
-				onIntent(ConversationIntent.Send)
-			},
-			onSend = { onIntent(ConversationIntent.Send) },
+			onIntent = onIntent,
 		)
 	}
 }
@@ -316,6 +318,38 @@ private fun MessageField(
 }
 
 @Composable
+private fun ComposerVoice(
+	voice: Boolean,
+	recording: Boolean,
+	cancel: Int,
+	onRecording: (Boolean) -> Unit,
+	onLevel: (Float) -> Unit,
+	onIntent: (ConversationIntent) -> Unit,
+) {
+	VoiceButton(
+		voice = voice,
+		recording = recording,
+		onRecording = onRecording,
+		onLevel = onLevel,
+		onVoice = { bytes, length ->
+			onIntent(
+				ConversationIntent.AttachFile(
+					name = "voice-$length.m4a",
+					type = "audio/mp4",
+					bytes = bytes,
+					document = true,
+				),
+			)
+			onIntent(ConversationIntent.Send)
+		},
+		onSend = {
+			onIntent(ConversationIntent.Send)
+		},
+		cancel = cancel,
+	)
+}
+
+@Composable
 private fun FocusReply(replyKey: String, focus: FocusRequester) {
 	val keyboard = LocalSoftwareKeyboardController.current
 
@@ -370,22 +404,25 @@ private fun AttachButton(onIntent: (ConversationIntent) -> Unit, onPicking: (Boo
 }
 
 @Composable
-private fun FileChip(name: String, onClear: () -> Unit) {
+private fun FileChip(name: String, type: String, onClear: () -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
 			.background(palette.bar)
 			.padding(start = 14.dp, end = 14.dp, top = 8.dp),
 		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
+		FileMark(name = name, type = type, size = 36.dp)
+
 		Text(
 			text = name,
 			style = MeridianType.chatMeta,
 			color = palette.textPrimary,
+			maxLines = 1,
+			overflow = TextOverflow.Ellipsis,
 			modifier = Modifier.weight(1f),
 		)
-
-		Spacer(modifier = Modifier.size(8.dp))
 
 		Text(
 			text = stringResource(R.string.conversation_file_remove),

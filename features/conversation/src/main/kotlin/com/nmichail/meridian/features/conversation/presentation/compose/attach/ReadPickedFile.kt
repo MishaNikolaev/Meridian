@@ -24,14 +24,16 @@ private fun Context.readFile(uri: Uri): PickedFile? {
 		return null
 	}
 
+	val image = resolved.startsWith("image/")
+	val limit = if (image) PHOTO_READ_LIMIT else FILE_LIMIT
 	val size = fileSize(uri)
-	if (size != null && size > FILE_LIMIT) {
+	if (size != null && size > limit) {
 		return PickedFile(name = name, type = resolved, bytes = ByteArray(0))
 	}
 
-	val bytes = contentResolver.openInputStream(uri)?.use { stream -> stream.readLimited() } ?: return null
+	val bytes = contentResolver.openInputStream(uri)?.use { stream -> stream.readLimited(limit) } ?: return null
 
-	return PickedFile(name = name, type = resolved, bytes = bytes)
+	return PickedFile(name = name, type = resolved, bytes = bytes).prepared()
 }
 
 private fun Context.fileSize(uri: Uri): Long? {
@@ -53,7 +55,7 @@ private fun Context.fileSize(uri: Uri): Long? {
 	}
 }
 
-private fun InputStream.readLimited(): ByteArray {
+private fun InputStream.readLimited(limit: Int): ByteArray {
 	val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
 	val output = ByteArrayOutputStream()
 	var total = 0
@@ -63,7 +65,7 @@ private fun InputStream.readLimited(): ByteArray {
 			return if (total == 0) ByteArray(0) else output.toByteArray()
 		}
 		total += read
-		if (total > FILE_LIMIT) {
+		if (total > limit) {
 			return ByteArray(0)
 		}
 		output.write(buffer, 0, read)
@@ -87,8 +89,8 @@ private fun Context.displayName(uri: Uri): String {
 }
 
 private fun String.fileType(name: String): String {
-	val mime = substringBefore(';').trim().lowercase().let { raw ->
-		if (raw == "image/jpg") "image/jpeg" else raw
+	val mime = substringBefore(';').trim().lowercase().let { mimeType ->
+		if (mimeType == "image/jpg") "image/jpeg" else mimeType
 	}
 
 	if (mime.accepted()) {
@@ -101,7 +103,9 @@ private fun String.fileType(name: String): String {
 }
 
 private fun String.accepted(): Boolean = when (this) {
-	"image/jpeg", "image/png", "application/pdf", "video/mp4", "video/webm", "video/quicktime" -> true
+	"image/jpeg", "image/png", "image/heic", "image/heif", "image/webp",
+	"application/pdf", "video/mp4", "video/webm", "video/quicktime",
+	-> true
 	else -> startsWith("audio/")
 }
 
@@ -109,6 +113,9 @@ private val extensions = mapOf(
 	"jpg" to "image/jpeg",
 	"jpeg" to "image/jpeg",
 	"png" to "image/png",
+	"heic" to "image/heic",
+	"heif" to "image/heif",
+	"webp" to "image/webp",
 	"pdf" to "application/pdf",
 	"mp3" to "audio/mpeg",
 	"m4a" to "audio/mp4",

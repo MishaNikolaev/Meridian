@@ -464,7 +464,7 @@ class GroupViewModelTest {
 		verify(router).navigateToConversation(
 			chatId = "chat",
 			title = "Платформа",
-			corporate = false,
+			corporate = true,
 			personId = "",
 		)
 	}

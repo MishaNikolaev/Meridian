@@ -38,6 +38,8 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 	reactionViewers = emptyMap(),
 	people = emptyList(),
 	selfName = "",
+	description = "",
+	photoId = "",
 )
 
 internal fun ConversationState.Content.withBotMessage(
@@ -79,10 +81,10 @@ internal fun ConversationState.Content.withBotMessage(
 	)
 }
 
-internal fun ConversationState.Content.without(ids: Set<String>): ConversationState.Content {
+internal fun ConversationState.Content.without(messageIds: Set<String>): ConversationState.Content {
 	val next = lines.map { line ->
-		if (line.id in ids) {
-			line.markDeleted()
+		if (line.id in messageIds) {
+			line.asDeleted()
 		} else {
 			line
 		}
@@ -91,21 +93,28 @@ internal fun ConversationState.Content.without(ids: Set<String>): ConversationSt
 	return copy(
 		lines = next,
 		days = next.days(),
-		pollVotes = pollVotes.filterKeys { id -> id !in ids },
+		pollVotes = pollVotes.filterKeys { messageId -> messageId !in messageIds },
 		selectedId = emptySet(),
 		menuLineId = null,
-		pinnedId = pinnedId.filter { id -> id !in ids },
-		reactions = reactions.filterKeys { it !in ids },
-		reactionViewers = reactionViewers.filterKeys { it !in ids },
+		pinnedId = pinnedId.filter { messageId -> messageId !in messageIds },
+		reactions = reactions.filterKeys { messageId -> messageId !in messageIds },
+		reactionViewers = reactionViewers.filterKeys { messageId -> messageId !in messageIds },
 	)
 }
 
-private fun ChatLine.markDeleted(): ChatLine = copy(
+internal fun ChatLine.asDeleted(): ChatLine = copy(
 	text = "Сообщение удалено",
 	deleted = true,
 	edited = false,
 	replyAuthor = null,
 	replyText = null,
+	fileId = "",
+	fileName = "",
+	fileType = "",
+	poll = null,
+	vote = null,
+	end = null,
+	loudness = emptyList(),
 	forwardFrom = null,
 	forwardPhotoId = "",
 )

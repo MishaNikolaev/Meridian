@@ -126,7 +126,7 @@ class ConferenceViewModelTest {
 	}
 
 	@Test
-	fun `restore EXPECT shown conference`() = runTest {
+	fun `restore EXPECT conference`() = runTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(conferenceBinding.open(microphone = true, camera = true)) doReturn conferenceSession
 		whenever(conferenceSession.connect("code-1", microphone = true, camera = true)) doReturn flowOf(media)

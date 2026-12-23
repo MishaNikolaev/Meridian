@@ -29,9 +29,9 @@ class ConferencesRepositoryImpl @Inject constructor(
 	private val preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
 	override fun readFinished(userId: String): List<FinishedConference> {
-		val raw = preferences.getString(FINISHED + userId, null) ?: return emptyList()
+		val finishedJson = preferences.getString(FINISHED + userId, null) ?: return emptyList()
 		val conferences = try {
-			json.decodeFromString<List<FinishedConferenceDto>>(raw)
+			json.decodeFromString<List<FinishedConferenceDto>>(finishedJson)
 		} catch (_: SerializationException) {
 			return emptyList()
 		}
@@ -49,7 +49,7 @@ class ConferencesRepositoryImpl @Inject constructor(
 	}
 
 	override fun saveFinished(userId: String, items: List<FinishedConference>) {
-		val raw = json.encodeToString(items.map { item ->
+		val finishedJson = json.encodeToString(items.map { item ->
 			FinishedConferenceDto(
 				code = item.code,
 				title = item.title,
@@ -60,7 +60,7 @@ class ConferencesRepositoryImpl @Inject constructor(
 				faces = item.faces,
 			)
 		})
-		preferences.edit().putString(FINISHED + userId, raw).apply()
+		preferences.edit().putString(FINISHED + userId, finishedJson).apply()
 	}
 
 	override suspend fun readPlanned(userId: String): List<PlannedConference> {
@@ -82,9 +82,9 @@ class ConferencesRepositoryImpl @Inject constructor(
 	}
 
 	private fun readLocal(userId: String): List<PlannedConference> {
-		val raw = preferences.getString(PLANNED + userId, null) ?: return emptyList()
+		val plannedJson = preferences.getString(PLANNED + userId, null) ?: return emptyList()
 		val conferences = try {
-			json.decodeFromString<List<PlannedConferenceDto>>(raw)
+			json.decodeFromString<List<PlannedConferenceDto>>(plannedJson)
 		} catch (_: SerializationException) {
 			return emptyList()
 		}
@@ -92,7 +92,7 @@ class ConferencesRepositoryImpl @Inject constructor(
 	}
 
 	private fun writeLocal(userId: String, items: List<PlannedConference>) {
-		val raw = json.encodeToString(items.map { item -> item.toDto(userId) })
-		preferences.edit().putString(PLANNED + userId, raw).apply()
+		val plannedJson = json.encodeToString(items.map { item -> item.toDto(userId) })
+		preferences.edit().putString(PLANNED + userId, plannedJson).apply()
 	}
 }

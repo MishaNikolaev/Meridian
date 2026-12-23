@@ -2,7 +2,10 @@ package com.nmichail.meridian.features.bots.presentation
 
 sealed interface BotChatIntent {
 
-	data object Load : BotChatIntent
+	data class Load(
+		val botId: String,
+		val messageId: String,
+	) : BotChatIntent
 
 	data object Back : BotChatIntent
 

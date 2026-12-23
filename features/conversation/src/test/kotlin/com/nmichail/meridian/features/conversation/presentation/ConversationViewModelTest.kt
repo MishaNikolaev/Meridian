@@ -134,6 +134,8 @@ class ConversationViewModelTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "",
+		description = "",
+		photoId = "",
 	)
 	private val chief = ChatPerson(
 		userId = "chief-id",
@@ -166,7 +168,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `open web link EXPECT full address passed to router`() {
-		val url = "https://example.com/meridian.ftc.ru/c/call?token=012345678901234567890123456789"
+		val url = "https://example.com/meridian.mtc.ru/c/call?token=012345678901234567890123456789"
 
 		viewModel.applyIntent(ConversationIntent.OpenLink(url))
 
@@ -231,6 +233,31 @@ class ConversationViewModelTest {
 		viewModel.applyIntent(ConversationIntent.DeleteSelection)
 
 		verify(deleteMessageUseCase).invoke("m1")
+		assertEquals(true, (viewModel.state.value as ConversationState.Content).lines.first().deleted)
+	}
+
+	@Test
+	fun `delete EXPECT attached file cleared`() = runTest {
+		val fileLine = ownLine.copy(
+			fileId = "file-1",
+			fileName = "notes.pdf",
+			fileType = "application/pdf+file:1200",
+		)
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
+		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(fileLine))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+		viewModel.applyIntent(ConversationIntent.StartSelection(lineId = "m1"))
+
+		viewModel.applyIntent(ConversationIntent.DeleteSelection)
+
+		val line = (viewModel.state.value as ConversationState.Content).lines.first()
+		assertEquals("", line.fileName)
+		assertEquals("", line.fileId)
+		assertEquals("Сообщение удалено", line.text)
 	}
 
 	@Test

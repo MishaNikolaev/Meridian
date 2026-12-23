@@ -6,6 +6,7 @@ import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProces
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.features.person.domain.entity.PersonProfile
 import com.nmichail.meridian.features.person.domain.usecase.LoadPersonUseCase
 import com.nmichail.meridian.features.person.domain.usecase.ReadPersonUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
@@ -134,6 +135,7 @@ class PersonViewModel @Inject constructor(
 						name = person.name,
 						position = capitalizeUseCase(person.position),
 						department = person.department,
+						division = person.division,
 						office = person.office,
 						server = person.server,
 						status = person.status,
@@ -142,7 +144,7 @@ class PersonViewModel @Inject constructor(
 						email = person.email,
 						phone = person.phone,
 						photo = person.photo,
-						corporate = intent.corporate,
+						corporate = corporatePerson(intent.corporate, person),
 					),
 				)
 			}
@@ -156,6 +158,7 @@ class PersonViewModel @Inject constructor(
 					name = card.name,
 					position = capitalizeUseCase(card.position),
 					department = card.department,
+					division = card.division,
 					office = card.office,
 					server = card.server,
 					status = card.status,
@@ -164,11 +167,14 @@ class PersonViewModel @Inject constructor(
 					email = card.email,
 					phone = card.phone,
 					photo = card.photo,
-					corporate = intent.corporate,
+					corporate = corporatePerson(intent.corporate, card),
 				),
 			)
 		} catch ::handleOpenFailure
 	}
+
+	private fun corporatePerson(corporate: Boolean, person: PersonProfile): Boolean =
+		corporate || person.department.isNotEmpty() || person.position.isNotEmpty() || person.division.isNotEmpty()
 
 	private fun handleOpenFailure(error: Exception) {
 		if (state.value is PersonState.Content) {

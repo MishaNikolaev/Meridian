@@ -47,6 +47,7 @@ sealed interface ConversationState {
 		val rootId: String?,
 		val personId: String,
 		val barPhoto: String,
+		val description: String,
 		val files: List<DraftFile>,
 		val fileName: String,
 		val previews: List<ByteArray>,

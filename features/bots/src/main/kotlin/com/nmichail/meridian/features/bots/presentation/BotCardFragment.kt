@@ -14,11 +14,15 @@ import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.bots.di.BotsComponentHolder
 import com.nmichail.meridian.features.bots.presentation.compose.BotCardScreen
 
-fun getBotCardScreen(): FullScreen = object : FullScreen(
-	key = "bot-review-card",
+fun getBotCardScreen(botId: String): FullScreen = object : FullScreen(
+	key = "bot-$botId-card",
 	fragmentClass = BotCardFragment::class.java,
 ) {
-	override fun createFragment(factory: FragmentFactory): Fragment = BotCardFragment()
+	override fun createFragment(factory: FragmentFactory): Fragment = BotCardFragment().apply {
+		arguments = Bundle().apply {
+			putString("botId", botId)
+		}
+	}
 }
 
 class BotCardFragment : FullScreenFragment() {
@@ -27,17 +31,20 @@ class BotCardFragment : FullScreenFragment() {
 		BotsComponentHolder.get().viewModelFactory()
 	}
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-		ComposeView(requireContext()).apply {
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val botId = arguments?.getString("botId").orEmpty()
+		return ComposeView(requireContext()).apply {
 			setContent {
 				Screen {
 					BotCardScreen(
 						state = viewModel.state,
+						botId = botId,
 						onIntent = viewModel::applyIntent,
 					)
 				}
 			}
 		}
+	}
 
 	override fun navigateBack() {
 		viewModel.applyIntent(BotCardIntent.Back)

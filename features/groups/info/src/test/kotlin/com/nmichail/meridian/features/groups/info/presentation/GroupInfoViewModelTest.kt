@@ -4,6 +4,7 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoU
 import com.nmichail.meridian.component.photopicker.domain.usecase.DownloadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.core.network.error.ForbiddenException
@@ -62,6 +63,7 @@ class GroupInfoViewModelTest {
 	private val isChatNotificationsEnabledUseCase: IsChatNotificationsEnabledUseCase = mock()
 	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase = mock()
 	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase = mock()
+	private val matchGroupEpicUseCase: com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase = mock()
 	private val router: GroupInfoRouter = mock()
 	private val viewModel = GroupInfoViewModel(
 		readChatProfileUseCase,
@@ -85,6 +87,7 @@ class GroupInfoViewModelTest {
 		isChatNotificationsEnabledUseCase,
 		observeChatNotificationsEnabledUseCase,
 		setChatNotificationsEnabledUseCase,
+		matchGroupEpicUseCase,
 		router,
 	)
 
@@ -203,6 +206,8 @@ class GroupInfoViewModelTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "",
+		description = "",
+		photoId = "",
 	)
 
 	private val comment = foundLine.copy(threadRoot = "discussion")
@@ -671,5 +676,19 @@ class GroupInfoViewModelTest {
 		viewModel.applyIntent(GroupInfoIntent.Leave)
 
 		assertEquals(true, (viewModel.state.value as GroupInfoState.Content).refused)
+	}
+
+	@Test
+	fun `load EXPECT member photo`() = runTest {
+		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		whenever(loadPhotoUseCase.invoke("2")) doReturn PersonPhoto(name = "Волков Сергей", photoId = "volkov-photo")
+
+		viewModel.applyIntent(loadGroup)
+
+		assertEquals(
+			"volkov-photo",
+			(viewModel.state.value as GroupInfoState.Content).mates.first { mate -> mate.userId == "2" }.photoId,
+		)
 	}
 }

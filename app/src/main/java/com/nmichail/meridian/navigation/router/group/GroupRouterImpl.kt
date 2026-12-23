@@ -4,6 +4,7 @@ import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.di.ChatSessionHolder
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoRouter
+import com.nmichail.meridian.features.groups.info.presentation.getPlanScreen
 import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.groups.presentation.getGroupEditScreen
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
@@ -91,6 +92,29 @@ class GroupRouterImpl @Inject constructor(
 				incoming = false,
 				callId = "",
 				video = video,
+			),
+		)
+	}
+
+	override fun navigateToPlan(chatId: String, title: String, corporate: Boolean) {
+		router.navigateTo(
+			getPlanScreen(
+				chatId = chatId,
+				title = title,
+				corporate = corporate,
+			),
+		)
+	}
+
+	override fun navigateToConversation(chatId: String, title: String, corporate: Boolean) {
+		if (ChatSessionHolder.current() == null) {
+			return
+		}
+		router.navigateTo(
+			getConversationScreen(
+				chatId = chatId,
+				title = title,
+				corporate = corporate,
 			),
 		)
 	}

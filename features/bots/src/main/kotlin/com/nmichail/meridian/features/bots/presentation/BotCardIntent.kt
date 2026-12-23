@@ -2,7 +2,7 @@ package com.nmichail.meridian.features.bots.presentation
 
 sealed interface BotCardIntent {
 
-	data object Load : BotCardIntent
+	data class Load(val botId: String) : BotCardIntent
 
 	data object Back : BotCardIntent
 

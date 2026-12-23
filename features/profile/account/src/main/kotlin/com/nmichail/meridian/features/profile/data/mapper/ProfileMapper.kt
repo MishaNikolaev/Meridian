@@ -9,10 +9,11 @@ import kotlinx.serialization.json.buildJsonObject
 
 internal fun ProfileDto.toAccount(email: String, host: String, userId: String): ProfileAccount = ProfileAccount(
 	name = displayName,
-	email = email,
+	email = this.email.orEmpty().ifEmpty { email },
 	status = statusText.orEmpty(),
 	position = position.orEmpty(),
 	department = department.orEmpty(),
+	division = division.orEmpty(),
 	host = host,
 	photo = photoId.orEmpty(),
 	userId = userId,
@@ -23,5 +24,6 @@ internal fun String.statusPayload(): JsonObject = buildJsonObject {
 	put(key = "statusText", element = JsonPrimitive(this@statusPayload))
 	put(key = "position", element = JsonNull)
 	put(key = "department", element = JsonNull)
+	put(key = "division", element = JsonNull)
 	put(key = "photoId", element = JsonNull)
 }
