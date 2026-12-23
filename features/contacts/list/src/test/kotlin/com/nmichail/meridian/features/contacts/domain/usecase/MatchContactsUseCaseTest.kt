@@ -45,11 +45,13 @@ class MatchContactsUseCaseTest {
 		userId = "user",
 		username = "user",
 		displayName = "person user name",
+		photoId = "",
 	)
 	private val yoMember = OrganizationMember(
 		userId = "user",
 		username = "user",
 		displayName = "user е",
+		photoId = "",
 	)
 	private val userCorporate = Contact(
 		id = "user",

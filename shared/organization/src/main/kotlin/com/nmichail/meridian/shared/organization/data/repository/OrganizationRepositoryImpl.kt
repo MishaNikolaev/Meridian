@@ -14,6 +14,7 @@ class OrganizationRepositoryImpl @Inject constructor(
 			userId = person.userId,
 			username = person.username,
 			displayName = person.displayName.ifBlank { person.username },
+			photoId = "",
 		)
 	}
 }

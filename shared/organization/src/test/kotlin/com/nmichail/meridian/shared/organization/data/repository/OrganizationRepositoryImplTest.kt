@@ -40,6 +40,7 @@ class OrganizationRepositoryImplTest {
 					userId = "1",
 					username = "volkov",
 					displayName = "Волков Сергей",
+					photoId = "",
 				),
 			),
 			actual,

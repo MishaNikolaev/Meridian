@@ -4,4 +4,5 @@ data class OrganizationMember(
 	val userId: String,
 	val username: String,
 	val displayName: String,
+	val photoId: String,
 )

@@ -11,11 +11,13 @@ class MatchGroupMembersUseCaseTest {
 		userId = "volkov",
 		username = "volkov",
 		displayName = "Волков Сергей",
+		photoId = "",
 	)
 	private val anna = OrganizationMember(
 		userId = "anna",
 		username = "anna",
 		displayName = "Анна",
+		photoId = "",
 	)
 
 	@Test

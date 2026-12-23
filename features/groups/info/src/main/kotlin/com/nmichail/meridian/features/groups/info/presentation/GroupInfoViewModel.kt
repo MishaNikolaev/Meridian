@@ -322,6 +322,7 @@ class GroupInfoViewModel @Inject constructor(
 					userId = person.userId,
 					username = person.username,
 					displayName = person.displayName,
+					photoId = person.photoId,
 				)
 			}
 			val currentState = state.value as? GroupInfoState.Content ?: return@launchTry
