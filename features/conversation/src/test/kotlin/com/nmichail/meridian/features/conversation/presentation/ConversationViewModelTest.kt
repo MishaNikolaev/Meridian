@@ -233,6 +233,31 @@ class ConversationViewModelTest {
 		viewModel.applyIntent(ConversationIntent.DeleteSelection)
 
 		verify(deleteMessageUseCase).invoke("m1")
+		assertEquals(true, (viewModel.state.value as ConversationState.Content).lines.first().deleted)
+	}
+
+	@Test
+	fun `delete EXPECT attached file cleared`() = runTest {
+		val fileLine = ownLine.copy(
+			fileId = "file-1",
+			fileName = "notes.pdf",
+			fileType = "application/pdf+file:1200",
+		)
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
+		whenever(loadMessagesUseCase.invoke("1")) doReturn emptyThread.copy(lines = listOf(fileLine))
+		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
+		viewModel.applyIntent(openAnna)
+		viewModel.applyIntent(ConversationIntent.StartSelection(lineId = "m1"))
+
+		viewModel.applyIntent(ConversationIntent.DeleteSelection)
+
+		val line = (viewModel.state.value as ConversationState.Content).lines.first()
+		assertEquals("", line.fileName)
+		assertEquals("", line.fileId)
+		assertEquals("Сообщение удалено", line.text)
 	}
 
 	@Test

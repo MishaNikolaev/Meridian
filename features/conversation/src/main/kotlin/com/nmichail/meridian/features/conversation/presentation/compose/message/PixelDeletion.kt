@@ -54,13 +54,16 @@ internal fun rememberPixelDeletion(line: ChatLine): PixelDeletion {
 			return@LaunchedEffect
 		}
 
-		withFrameNanos { }
-		val bitmap = deletion.layer.toImageBitmap()
-		deletion.span = bitmap.height.toFloat()
-		deletion.pixels = bitmap.pixels()
-		deletion.anim.snapTo(0f)
-		deletion.anim.animateTo(targetValue = 1f, animationSpec = tween(durationMillis = 420, easing = EaseIn))
-		deletion.finished = true
+		try {
+			withFrameNanos { }
+			val bitmap = deletion.layer.toImageBitmap()
+			deletion.span = bitmap.height.toFloat()
+			deletion.pixels = bitmap.pixels()
+			deletion.anim.snapTo(0f)
+			deletion.anim.animateTo(targetValue = 1f, animationSpec = tween(durationMillis = 420, easing = EaseIn))
+		} finally {
+			deletion.finished = true
+		}
 	}
 
 	return deletion

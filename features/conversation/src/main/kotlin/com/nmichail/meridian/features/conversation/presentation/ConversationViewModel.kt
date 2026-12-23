@@ -194,6 +194,7 @@ class ConversationViewModel @Inject constructor(
 		rootId = load.rootId,
 		personId = load.personId,
 		barPhoto = "",
+		description = "",
 		files = emptyList(),
 		fileName = "",
 		previews = emptyList(),
@@ -206,7 +207,6 @@ class ConversationViewModel @Inject constructor(
 	private fun handleOpenBot() {
 		val current = state.value as? ConversationState.Content ?: return
 
-		// TODO: убрать, когда появятся боты
 		launchTry {
 			handlePublish(helloThread(current.title))
 		} catch ::handleRefreshFailure
@@ -644,7 +644,6 @@ class ConversationViewModel @Inject constructor(
 	private fun handleSendBot(text: String, replyAuthor: String, replyText: String) {
 		val currentState = state.value as? ConversationState.Content ?: return
 
-		// TODO: убрать, когда появятся боты
 		setState(currentState.withBotMessage(text, replyAuthor, replyText))
 		handleDraft("")
 	}
@@ -798,12 +797,12 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handleStartForward(lineId: String?) {
 		val currentState = state.value as? ConversationState.Content ?: return
-		val ids = when {
+		val selectedMessageIds = when {
 			!lineId.isNullOrBlank()              -> setOf(lineId)
 			currentState.selectedId.isNotEmpty() -> currentState.selectedId
 			else                                 -> return
 		}
-		val lines = currentState.lines.filter { line -> line.id in ids }
+		val lines = currentState.lines.filter { line -> line.id in selectedMessageIds }
 		if (lines.isEmpty()) {
 			return
 		}
@@ -921,17 +920,20 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handleDeleteSelection() {
 		val currentState = state.value as? ConversationState.Content ?: return
-		val ids = currentState.selectedId
+		val selectedMessageIds = currentState.selectedId
 
-		setState(currentState.without(ids))
+		setState(currentState.without(selectedMessageIds))
 
 		if (currentState.bot) {
 			return
 		}
 
 		launchTry {
-			ids.forEach { id -> deleteMessageUseCase(id) }
-		} catch ::handleDeleteFailure
+			selectedMessageIds.forEach { messageId -> deleteMessageUseCase(messageId) }
+			handleLoadMessages()
+		} catch { error ->
+			handleDeleteFailure(error)
+		}
 	}
 
 	private fun handleApplyEdit(text: String) {
@@ -960,13 +962,13 @@ class ConversationViewModel @Inject constructor(
 		handleDraft("")
 	}
 
-	private fun handleLoadMessages() {
+	private fun handleLoadMessages(keepDeleted: Boolean = true) {
 		val current = state.value as? ConversationState.Content ?: return
 
 		launchTry {
 			val thread = loadMessagesUseCase(current.chatId)
 
-			handlePublish(thread)
+			handlePublish(thread, keepDeleted = keepDeleted)
 			handleMarkRead(thread.readUpTo)
 		} catch ::handleRefreshFailure
 	}
@@ -1066,7 +1068,7 @@ class ConversationViewModel @Inject constructor(
 	private fun handleDeleteFailure(error: Exception) {
 		handleRefreshFailure(error)
 
-		(state.value as? ConversationState.Content)?.let { handleLoadMessages() }
+		(state.value as? ConversationState.Content)?.let { handleLoadMessages(keepDeleted = false) }
 	}
 
 	private fun handleRefreshFailure(error: Exception) {
@@ -1082,18 +1084,29 @@ class ConversationViewModel @Inject constructor(
 		)
 	}
 
-	private suspend fun handlePublish(thread: ChatThread) {
+	private suspend fun handlePublish(thread: ChatThread, keepDeleted: Boolean = true) {
 		val current = state.value as? ConversationState.Content ?: return
 		val memory = readReactionsUseCase()
 		val reactions = reactionEmojis(thread.reactions) + reactionEmojis(memory.chosen)
-		val lines = thread.lines.keepingEdits(current.lines).map { line -> handleLoadVoiceLoudness(line) }
+		val deletedMessageIds = if (keepDeleted) {
+			current.lines.filter { line -> line.deleted }.map { line -> line.id }.toSet()
+		} else {
+			emptySet()
+		}
+		val lines = thread.lines.keepingEdits(current.lines).map { line ->
+			val kept = if (line.id in deletedMessageIds && !line.deleted) line.asDeleted() else line
+			handleLoadVoiceLoudness(kept)
+		}
 		val selfName = thread.selfName.ifBlank { current.selfName }
 		val personPhoto = thread.people.firstOrNull { person -> person.userId == current.personId }?.photoId.orEmpty()
-		val barPhoto = personPhoto.ifEmpty { readChatPhotoUseCase(current.chatId) }
+		val barPhoto = personPhoto
+			.ifEmpty { thread.photoId }
+			.ifEmpty { readChatPhotoUseCase(current.chatId) }
 
 		setState(
 			current.copy(
 				barPhoto = barPhoto,
+				description = thread.description.ifBlank { current.description },
 				lines = lines,
 				days = lines.days(),
 				pollVotes = handlePollVotes(lines),

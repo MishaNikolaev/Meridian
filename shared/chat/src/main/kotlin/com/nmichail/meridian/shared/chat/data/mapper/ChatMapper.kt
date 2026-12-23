@@ -164,6 +164,13 @@ internal fun ChatLine.markDeleted(): ChatLine = copy(
 	edited = false,
 	replyAuthor = null,
 	replyText = null,
+	fileId = "",
+	fileName = "",
+	fileType = "",
+	poll = null,
+	vote = null,
+	end = null,
+	loudness = emptyList(),
 	forwardFrom = null,
 	forwardPhotoId = "",
 )
