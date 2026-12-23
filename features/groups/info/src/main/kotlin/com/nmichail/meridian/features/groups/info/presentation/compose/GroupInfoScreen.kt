@@ -1,5 +1,8 @@
 package com.nmichail.meridian.features.groups.info.presentation.compose
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +48,7 @@ import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
 import com.nmichail.meridian.component.ui.R as UiR
+import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
@@ -186,10 +190,10 @@ private fun GroupInfoLoaded(
 				mates = current.mates,
 				menu = current.menu,
 				more = current.more,
-				expanded = current.expanded,
 				canEdit = current.canEdit,
 				corporate = corporate,
 				notificationsEnabled = current.notificationsEnabled,
+				sprint = current.sprint,
 				onIntent = onIntent,
 			)
 		}
@@ -277,10 +281,10 @@ private fun GroupInfoBody(
 	mates: List<GroupMate>,
 	menu: String?,
 	more: Boolean,
-	expanded: Boolean,
 	canEdit: Boolean,
 	corporate: Boolean,
 	notificationsEnabled: Boolean,
+	sprint: String,
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	Column(
@@ -318,13 +322,14 @@ private fun GroupInfoBody(
 
 			DetailCard(
 				notificationsEnabled = notificationsEnabled,
+				corporate = corporate,
+				sprint = sprint,
 				onIntent = onIntent,
 			)
 
 			MemberCard(
 				mates = mates,
 				menu = menu,
-				expanded = expanded,
 				corporate = corporate,
 				onIntent = onIntent,
 			)
@@ -400,14 +405,21 @@ private fun BoxScope.GroupAlerts(
 
 @Composable
 private fun DescriptionCard(description: String) {
-	Text(
+	val context = LocalContext.current
+	MUiLinkedText(
 		text = description,
 		style = MeridianType.bodySmall,
-		color = palette.textPrimary,
+		textColor = palette.textPrimary,
 		modifier = Modifier
 			.fillMaxWidth()
 			.clip(RoundedCornerShape(20.dp))
 			.background(palette.surface)
 			.padding(horizontal = 16.dp, vertical = 14.dp),
+		onLinkClick = { url ->
+			try {
+				context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+			} catch (_: ActivityNotFoundException) {
+			}
+		},
 	)
 }

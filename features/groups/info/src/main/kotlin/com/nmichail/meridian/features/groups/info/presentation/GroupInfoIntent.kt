@@ -32,8 +32,6 @@ sealed interface GroupInfoIntent {
 
 	data object More : GroupInfoIntent
 
-	data object Expand : GroupInfoIntent
-
 	data object Edit : GroupInfoIntent
 
 	data object StartAdd : GroupInfoIntent
@@ -80,6 +78,10 @@ sealed interface GroupInfoIntent {
 	data class Apply(
 		val title: String,
 		val description: String,
+	) : GroupInfoIntent
+
+	data class OpenPlan(
+		val corporate: Boolean,
 	) : GroupInfoIntent
 
 	data object OpenNotifications : GroupInfoIntent

@@ -20,7 +20,6 @@ sealed interface GroupInfoState {
 		val photo: String,
 		val menu: String?,
 		val more: Boolean,
-		val expanded: Boolean,
 		val adding: Boolean,
 		val login: UsernameValidationItem,
 		val refused: Boolean,
@@ -40,6 +39,7 @@ sealed interface GroupInfoState {
 		val openedMediaId: String?,
 		val notificationsEnabled: Boolean,
 		val notificationsDialog: Boolean,
+		val sprint: String,
 	) : GroupInfoState
 
 	data class Error(
