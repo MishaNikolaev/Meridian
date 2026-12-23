@@ -51,6 +51,7 @@ class PersonViewModelTest {
 		name = "Волков Сергей Андреевич",
 		position = "ведущий инженер-программист мобильных приложений",
 		department = "Мобильная разработка",
+		division = "Департамент разработки",
 		office = "Новосибирск, М. Малкова 54",
 		server = "meridian.name.ru",
 		status = "в сети",

@@ -8,6 +8,7 @@ data class PublicProfileDto(
 	val statusText: String?,
 	val position: String?,
 	val department: String?,
+	val division: String?,
 	val office: String?,
 	val managerName: String?,
 	val managerUserId: String?,
