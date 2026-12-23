@@ -30,7 +30,12 @@ class GroupRepositoryImpl @Inject constructor(
 		val profile = details.chat.toProfile(
 			owner = details.members.displayName(selfId),
 			members = details.members.map { member ->
-				member.toEntity(photoId = photoLocalDataSource.readPersonPhoto(member.userId))
+				val photoId = member.photoId.orEmpty().ifEmpty { photoLocalDataSource.readPersonPhoto(member.userId) }
+				if (photoId.isNotEmpty()) {
+					photoLocalDataSource.savePersonPhoto(member.userId, photoId)
+				}
+
+				member.toEntity(photoId = photoId)
 			},
 			selfId = selfId.orEmpty(),
 		)
@@ -78,7 +83,10 @@ class GroupRepositoryImpl @Inject constructor(
 			chatDataSource.saveChats(
 				chats.map { chat ->
 					if (chat.id == chatId) {
-						chat.copy(title = profile.title)
+						chat.copy(
+							title = profile.title,
+							photoId = profile.photoId.ifEmpty { photoId }.ifEmpty { chat.photoId },
+						)
 					} else {
 						chat
 					}
