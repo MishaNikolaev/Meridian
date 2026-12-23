@@ -255,6 +255,7 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 
 		buildChatThread(
+			chatId = chatId,
 			page = loaded,
 			details = details.await(),
 			self = self,
@@ -278,6 +279,7 @@ class ChatRepositoryImpl @Inject constructor(
 		}.toMap()
 
 	private fun buildChatThread(
+		chatId: String,
 		page: MessagePageDto,
 		details: ChatDetailsDto,
 		self: String?,
@@ -285,6 +287,16 @@ class ChatRepositoryImpl @Inject constructor(
 		saved: Map<String, Set<String>>,
 	): ChatThread {
 		val names = details.members.associate { member -> member.userId to member.displayName }
+		val chatPhoto = details.chat.photoId.orEmpty()
+		if (chatPhoto.isNotEmpty()) {
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = chatPhoto)
+		}
+		details.members.forEach { member ->
+			val photoId = member.photoId.orEmpty()
+			if (photoId.isNotEmpty()) {
+				photoLocalDataSource.savePersonPhoto(userId = member.userId, photoId = photoId)
+			}
+		}
 		val lines = page.items.map { item ->
 			val line = item.toEntity(
 				self = self,
@@ -307,9 +319,12 @@ class ChatRepositoryImpl @Inject constructor(
 			people = details.members
 				.filter { member -> member.userId != self }
 				.map { member ->
-					member.toEntity().copy(photoId = photoLocalDataSource.readPersonPhoto(member.userId))
+					val photoId = member.photoId.orEmpty().ifEmpty { photoLocalDataSource.readPersonPhoto(member.userId) }
+					member.toEntity(photoId = photoId)
 				},
 			selfName = names[self].orEmpty(),
+			description = details.chat.description.orEmpty(),
+			photoId = chatPhoto,
 		)
 	}
 

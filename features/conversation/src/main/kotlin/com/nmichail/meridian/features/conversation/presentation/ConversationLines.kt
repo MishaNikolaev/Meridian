@@ -38,6 +38,8 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 	reactionViewers = emptyMap(),
 	people = emptyList(),
 	selfName = "",
+	description = "",
+	photoId = "",
 )
 
 internal fun ConversationState.Content.withBotMessage(

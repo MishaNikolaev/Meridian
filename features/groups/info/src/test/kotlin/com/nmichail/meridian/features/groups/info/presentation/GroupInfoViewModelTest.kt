@@ -203,6 +203,8 @@ class GroupInfoViewModelTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "",
+		description = "",
+		photoId = "",
 	)
 
 	private val comment = foundLine.copy(threadRoot = "discussion")

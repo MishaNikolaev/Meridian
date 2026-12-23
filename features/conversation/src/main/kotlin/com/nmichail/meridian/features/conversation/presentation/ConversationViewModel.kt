@@ -224,6 +224,8 @@ class ConversationViewModel @Inject constructor(
 				reactionViewers = emptyMap(),
 				people = emptyList(),
 				selfName = "",
+				description = "",
+				photoId = "",
 			)
 
 		launchTry {

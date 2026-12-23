@@ -134,6 +134,8 @@ class ConversationViewModelTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "",
+		description = "",
+		photoId = "",
 	)
 	private val chief = ChatPerson(
 		userId = "chief-id",

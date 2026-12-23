@@ -8,4 +8,6 @@ data class ChatThread(
 	val reactionViewers: Map<String, List<ChatReaction>>,
 	val people: List<ChatPerson>,
 	val selfName: String,
+	val description: String,
+	val photoId: String,
 )

@@ -122,6 +122,8 @@ class ChatRepositoryImplTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "Сергей",
+		description = "",
+		photoId = "",
 	)
 
 	private val groupChatDto = ChatDto(

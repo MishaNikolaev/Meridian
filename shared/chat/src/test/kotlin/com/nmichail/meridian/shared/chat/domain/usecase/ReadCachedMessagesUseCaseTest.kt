@@ -23,6 +23,8 @@ class ReadCachedMessagesUseCaseTest {
 		reactionViewers = emptyMap(),
 		people = emptyList(),
 		selfName = "",
+		description = "",
+		photoId = "",
 	)
 
 	@Test
