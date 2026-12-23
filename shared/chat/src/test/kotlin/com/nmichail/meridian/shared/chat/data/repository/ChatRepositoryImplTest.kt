@@ -68,9 +68,10 @@ class ChatRepositoryImplTest {
 			lastDiscussion = null,
 			corporate = true,
 			description = null,
+			photoId = null,
 		),
 		members = listOf(
-			ChatMemberDto(userId = "self", username = "chief", displayName = "Сергей", role = ""),
+			ChatMemberDto(userId = "self", username = "chief", displayName = "Сергей", role = "", photoId = null),
 		),
 	)
 
@@ -134,6 +135,7 @@ class ChatRepositoryImplTest {
 		lastDiscussion = null,
 		corporate = true,
 		description = null,
+		photoId = null,
 	)
 
 	private val chatPage = ChatPageDto(items = listOf(groupChatDto))
