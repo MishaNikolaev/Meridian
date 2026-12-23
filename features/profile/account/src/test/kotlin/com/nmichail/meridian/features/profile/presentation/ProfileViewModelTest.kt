@@ -55,6 +55,7 @@ class ProfileViewModelTest {
 		status = "",
 		position = "Стажёр-программист",
 		department = "Группа перспективных проектов",
+		division = "Департамент разработки",
 		host = "meridian.ftc.ru",
 		photo = "",
 		userId = "chief",

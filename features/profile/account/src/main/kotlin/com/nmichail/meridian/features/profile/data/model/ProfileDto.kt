@@ -8,5 +8,7 @@ data class ProfileDto(
 	val statusText: String?,
 	val position: String?,
 	val department: String?,
+	val division: String?,
+	val email: String?,
 	val photoId: String?,
 )
