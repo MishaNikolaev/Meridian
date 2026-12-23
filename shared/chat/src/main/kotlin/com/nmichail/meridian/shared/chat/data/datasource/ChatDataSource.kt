@@ -25,17 +25,17 @@ class ChatDataSourceImpl @Inject constructor(
 	private val photoLocalDataSource: PhotoLocalDataSource,
 ) : ChatDataSource {
 	private companion object {
-		const val CHAT_STORE = "meridian_chats"
+		const val CHAT_PREFERENCES = "meridian_chats"
 	}
 
-	private val preferences = context.getSharedPreferences(CHAT_STORE, Context.MODE_PRIVATE)
+	private val preferences = context.getSharedPreferences(CHAT_PREFERENCES, Context.MODE_PRIVATE)
 	private val json = Json { ignoreUnknownKeys = true }
 
 	override suspend fun loadChats(): List<Chat>? {
 		val userId = sessionRepository.getUserId().orEmpty()
-		val raw = preferences.getString("chats_$userId", null) ?: return null
+		val chatsJson = preferences.getString("chats_$userId", null) ?: return null
 		val page = try {
-			json.decodeFromString<ChatRecords>(raw)
+			json.decodeFromString<ChatRecords>(chatsJson)
 		} catch (_: SerializationException) {
 			return null
 		}
@@ -47,8 +47,8 @@ class ChatDataSourceImpl @Inject constructor(
 
 	override suspend fun saveChats(chats: List<Chat>) {
 		val userId = sessionRepository.getUserId().orEmpty()
-		val raw = json.encodeToString(ChatRecords(items = chats.map { chat -> chat.toRecord() }))
+		val chatsJson = json.encodeToString(ChatRecords(items = chats.map { chat -> chat.toRecord() }))
 
-		preferences.edit { putString("chats_$userId", raw) }
+		preferences.edit { putString("chats_$userId", chatsJson) }
 	}
 }
