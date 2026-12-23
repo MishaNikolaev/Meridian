@@ -1,6 +1,7 @@
 package com.nmichail.meridian.component.photopicker.data.repository
 
 import com.nmichail.meridian.component.photopicker.data.api.PhotoApi
+import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.component.photopicker.data.photoUpload
 import com.nmichail.meridian.component.photopicker.data.dto.AvatarBody
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
@@ -14,6 +15,7 @@ import kotlinx.coroutines.CancellationException
 internal class PhotoRepositoryImpl(
 	private val api: PhotoApi,
 	private val client: HttpClient,
+	private val photoLocalDataSource: PhotoLocalDataSource,
 ) : PhotoRepository {
 	override suspend fun installPhoto(bytes: ByteArray, contentType: String): String {
 		val photoId = uploadPhoto(bytes, contentType)
@@ -28,17 +30,26 @@ internal class PhotoRepositoryImpl(
 	override suspend fun downloadPhoto(id: String): ByteArray = client.get(photoUrl(id)).bodyAsBytes()
 
 	override suspend fun loadPhoto(userId: String): PersonPhoto? {
-		try {
-			val card = api.loadPublicPhoto(userId)
+		val saved = photoLocalDataSource.readPersonPhoto(userId)
 
-			return PersonPhoto(
+		return try {
+			val card = api.loadPublicPhoto(userId)
+			val photoId = card.photoId.orEmpty().ifEmpty { saved }
+
+			if (photoId.isNotEmpty()) {
+				photoLocalDataSource.savePersonPhoto(userId = userId, photoId = photoId)
+			}
+
+			PersonPhoto(
 				name = card.displayName,
-				photoId = card.photoId.orEmpty(),
+				photoId = photoId,
 			)
 		} catch (exception: CancellationException) {
 			throw exception
 		} catch (_: Exception) {
-			return null
+			saved.takeIf { photoId -> photoId.isNotEmpty() }?.let { photoId ->
+				PersonPhoto(name = "", photoId = photoId)
+			}
 		}
 	}
 }
