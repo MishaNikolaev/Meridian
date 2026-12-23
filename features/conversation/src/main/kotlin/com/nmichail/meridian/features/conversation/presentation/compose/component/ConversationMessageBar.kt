@@ -125,7 +125,9 @@ internal fun MessageBar(
 		}
 	}
 
-	Column(modifier = modifier.fillMaxWidth().then(if (picking) Modifier.height(0.dp) else Modifier)) {
+	Column(modifier = modifier
+		.fillMaxWidth()
+		.then(if (picking) Modifier.height(0.dp) else Modifier)) {
 		if (previews.isNotEmpty()) {
 			PhotoPreviews(previews = previews, onClear = { onIntent(ConversationIntent.ClearFile) })
 		} else if (fileName.isNotEmpty()) {
@@ -198,6 +200,7 @@ private fun BarRow(
 	val border = palette.borderDefault
 	var recording by remember { mutableStateOf(false) }
 	var level by remember { mutableFloatStateOf(0f) }
+	var cancel by remember { mutableIntStateOf(0) }
 
 	Row(
 		modifier = Modifier
@@ -217,7 +220,11 @@ private fun BarRow(
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
 		if (recording) {
-			RecordBar(level = level, modifier = Modifier.weight(1f))
+			RecordBar(
+				level = level,
+				modifier = Modifier.weight(1f),
+				onCancel = { cancel += 1 },
+			)
 		} else {
 			AttachButton(onIntent = onIntent, onPicking = onPicking)
 
@@ -233,23 +240,13 @@ private fun BarRow(
 			)
 		}
 
-		VoiceButton(
+		ComposerVoice(
 			voice = draft.isEmpty() && fileName.isEmpty() && previews.isEmpty() && !forwarding,
 			recording = recording,
+			cancel = cancel,
 			onRecording = { recording = it },
 			onLevel = { level = it },
-			onVoice = { bytes, length ->
-				onIntent(
-					ConversationIntent.AttachFile(
-						name = "voice-$length.m4a",
-						type = "audio/mp4",
-						bytes = bytes,
-						document = true,
-					),
-				)
-				onIntent(ConversationIntent.Send)
-			},
-			onSend = { onIntent(ConversationIntent.Send) },
+			onIntent = onIntent,
 		)
 	}
 }
@@ -313,6 +310,38 @@ private fun MessageField(
 
 		EmojiButton(onToggleEmoji = onToggleEmoji)
 	}
+}
+
+@Composable
+private fun ComposerVoice(
+	voice: Boolean,
+	recording: Boolean,
+	cancel: Int,
+	onRecording: (Boolean) -> Unit,
+	onLevel: (Float) -> Unit,
+	onIntent: (ConversationIntent) -> Unit,
+) {
+	VoiceButton(
+		voice = voice,
+		recording = recording,
+		onRecording = onRecording,
+		onLevel = onLevel,
+		onVoice = { bytes, length ->
+			onIntent(
+				ConversationIntent.AttachFile(
+					name = "voice-$length.m4a",
+					type = "audio/mp4",
+					bytes = bytes,
+					document = true,
+				),
+			)
+			onIntent(ConversationIntent.Send)
+		},
+		onSend = {
+			onIntent(ConversationIntent.Send)
+		},
+		cancel = cancel,
+	)
 }
 
 @Composable

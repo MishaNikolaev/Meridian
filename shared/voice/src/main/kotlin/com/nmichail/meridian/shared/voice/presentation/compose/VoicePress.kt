@@ -18,39 +18,51 @@ internal suspend fun AwaitPointerEventScope.recordHold(
 	onRecording: (Boolean) -> Unit,
 	onLevel: (Float) -> Unit,
 	onVoice: (ByteArray, Int) -> Unit,
-) {
-	awaitFirstDown()
+): Boolean {
+	awaitFirstDown(requireUnconsumed = false)
 	val allowed = ContextCompat.checkSelfPermission(
 		context,
 		Manifest.permission.RECORD_AUDIO,
 	) == PackageManager.PERMISSION_GRANTED
 	if (!allowed) {
 		ask()
-		return
+		return false
 	}
 	if (!capture.start()) {
-		return
+		return false
 	}
 	onRecording(true)
 	val began = SystemClock.elapsedRealtime()
 	val cancel = dragCancel()
 	val held = SystemClock.elapsedRealtime() - began
-	val length = capture.seconds().coerceAtLeast(1)
-	val bytes = if (cancel) {
+	if (cancel) {
 		capture.cancel()
-		null
-	} else {
-		capture.finish()
+		onRecording(false)
+		onLevel(0f)
+		return false
 	}
-	if (!cancel && held >= 400L && bytes != null) {
-		onVoice(bytes, length)
+	if (held < 400L) {
+		return true
 	}
+	sendCaptured(capture = capture, onVoice = onVoice)
 	onRecording(false)
 	onLevel(0f)
+	return false
+}
+
+internal fun sendCaptured(
+	capture: VoiceCapture,
+	onVoice: (ByteArray, Int) -> Unit,
+) {
+	val length = capture.seconds().coerceAtLeast(1)
+	val bytes = capture.finish()
+	if (bytes != null) {
+		onVoice(bytes, length)
+	}
 }
 
 internal suspend fun AwaitPointerEventScope.tapSend(onSend: () -> Unit) {
-	val down = awaitFirstDown()
+	val down = awaitFirstDown(requireUnconsumed = false)
 	down.consume()
 	var held = true
 	while (held) {

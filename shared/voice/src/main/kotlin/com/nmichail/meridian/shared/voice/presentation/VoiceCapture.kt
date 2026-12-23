@@ -5,7 +5,12 @@ import android.media.MediaRecorder
 import android.os.Build
 import android.os.SystemClock
 import java.io.File
-import java.io.IOException
+
+private const val SECOND = 1000L
+private const val SAMPLE_RATE = 44_100
+private const val BIT_RATE = 96_000
+private const val FALLBACK_RATE = 16_000
+private const val FALLBACK_BIT_RATE = 32_000
 
 internal class VoiceCapture(context: Context) {
 	private val context = context.applicationContext
@@ -13,15 +18,19 @@ internal class VoiceCapture(context: Context) {
 	private var file: File? = null
 	private var startedAt = 0L
 
-	private companion object {
-		const val SECOND = 1000L
-		const val CHANNELS = 1
-		const val SAMPLE_RATE = 44_100
-		const val BIT_RATE = 96_000
-	}
-
 	fun start(): Boolean {
 		cancel()
+
+		if (start(source = MediaRecorder.AudioSource.MIC, sampleRate = SAMPLE_RATE, bitRate = BIT_RATE)) {
+			return true
+		}
+		if (start(source = MediaRecorder.AudioSource.VOICE_RECOGNITION, sampleRate = FALLBACK_RATE, bitRate = FALLBACK_BIT_RATE)) {
+			return true
+		}
+		return start(source = MediaRecorder.AudioSource.MIC, sampleRate = FALLBACK_RATE, bitRate = FALLBACK_BIT_RATE)
+	}
+
+	private fun start(source: Int, sampleRate: Int, bitRate: Int): Boolean {
 		val target = File(context.cacheDir, "voice.m4a")
 		val next = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
 			MediaRecorder(context)
@@ -30,12 +39,12 @@ internal class VoiceCapture(context: Context) {
 			MediaRecorder()
 		}
 		return try {
-			next.setAudioSource(MediaRecorder.AudioSource.MIC)
+			next.setAudioSource(source)
 			next.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
 			next.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-			next.setAudioChannels(CHANNELS)
-			next.setAudioSamplingRate(SAMPLE_RATE)
-			next.setAudioEncodingBitRate(BIT_RATE)
+			next.setAudioChannels(1)
+			next.setAudioSamplingRate(sampleRate)
+			next.setAudioEncodingBitRate(bitRate)
 			next.setOutputFile(target.absolutePath)
 			next.prepare()
 			next.start()
@@ -43,11 +52,7 @@ internal class VoiceCapture(context: Context) {
 			file = target
 			startedAt = SystemClock.elapsedRealtime()
 			true
-		} catch (_: RuntimeException) {
-			next.release()
-			target.delete()
-			false
-		} catch (_: IOException) {
+		} catch (_: Exception) {
 			next.release()
 			target.delete()
 			false
