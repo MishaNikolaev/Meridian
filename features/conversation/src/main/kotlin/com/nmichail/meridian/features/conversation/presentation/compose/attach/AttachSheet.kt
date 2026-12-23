@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.attach
 
 import android.Manifest
+import android.content.Context
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -335,14 +336,12 @@ private fun rememberAttachActions(
 		}
 	}
 	val storage = rememberStorage(onFile)
-	val cameraFile = remember {
-		val file = File(File(context.cacheDir, "files").apply { mkdirs() }, "camera.jpg").apply { createNewFile() }
-		FileProvider.getUriForFile(context, "${context.packageName}.files", file)
-	}
+	var cameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
 	val camera = rememberLauncherForActivityResult(TakePicture()) { saved ->
-		if (!saved) return@rememberLauncherForActivityResult
+		val uri = cameraUri
+		if (!saved || uri == null) return@rememberLauncherForActivityResult
 		scope.launch {
-			val picked = withContext(Dispatchers.IO) { context.readPickedFile(cameraFile) } ?: return@launch
+			val picked = withContext(Dispatchers.IO) { context.readPickedFile(uri) } ?: return@launch
 			onFile(picked.copy(name = "photo.jpg", type = "image/jpeg"))
 		}
 	}
@@ -353,7 +352,11 @@ private fun rememberAttachActions(
 			scope.launch { onPhotos(withContext(Dispatchers.IO) { context.recentFiles(images = true) }) }
 			scope.launch { onDocs(withContext(Dispatchers.IO) { context.recentFiles(images = false) }) }
 		},
-		camera = { camera.launch(cameraFile) },
+		camera = {
+			val uri = context.cameraUri()
+			cameraUri = uri
+			camera.launch(uri)
+		},
 		browse = storage.first,
 		images = storage.second,
 		open = { uri ->
@@ -391,4 +394,11 @@ private fun mediaPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Bui
 	) + visual
 } else {
 	arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+}
+
+private fun Context.cameraUri(): android.net.Uri {
+	val file = File(File(cacheDir, "files").apply { mkdirs() }, "camera.jpg")
+	file.delete()
+	file.createNewFile()
+	return FileProvider.getUriForFile(this, "$packageName.files", file)
 }

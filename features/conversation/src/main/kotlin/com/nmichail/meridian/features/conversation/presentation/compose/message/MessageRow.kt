@@ -208,7 +208,7 @@ private fun Incoming(
 				)
 				.then(
 					if (photo) {
-						Modifier.width(280.dp)
+						Modifier.widthIn(max = 280.dp)
 					} else {
 						Modifier.width(IntrinsicSize.Max)
 					},
@@ -310,7 +310,7 @@ private fun Outgoing(
 				)
 				.then(
 					if (photo) {
-						Modifier.width(280.dp)
+						Modifier.widthIn(max = 280.dp)
 					} else {
 						Modifier.width(IntrinsicSize.Max)
 					},
@@ -460,7 +460,7 @@ private fun MessageText(
 		)
 	}
 
-	Box(modifier = Modifier.fillMaxWidth()) {
+	Box(modifier = if (photo) Modifier else Modifier.fillMaxWidth()) {
 		MessageWords(
 			line = line,
 			text = text,
