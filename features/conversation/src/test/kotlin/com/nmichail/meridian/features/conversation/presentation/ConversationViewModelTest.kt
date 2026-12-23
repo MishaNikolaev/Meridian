@@ -166,7 +166,7 @@ class ConversationViewModelTest {
 
 	@Test
 	fun `open web link EXPECT full address passed to router`() {
-		val url = "https://example.com/meridian.ftc.ru/c/call?token=012345678901234567890123456789"
+		val url = "https://example.com/meridian.mtc.ru/c/call?token=012345678901234567890123456789"
 
 		viewModel.applyIntent(ConversationIntent.OpenLink(url))
 

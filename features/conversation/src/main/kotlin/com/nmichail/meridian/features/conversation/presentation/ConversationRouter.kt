@@ -43,7 +43,7 @@ interface ConversationRouter {
 }
 
 internal fun conferenceCode(url: String): String? {
-	val link = "meridian.ftc.ru/c/"
+	val link = "meridian.mtc.ru/c/"
 	val address = url.replaceFirst(Regex("^https?://", RegexOption.IGNORE_CASE), "")
 	if (!address.startsWith(link, ignoreCase = true)) {
 		return null

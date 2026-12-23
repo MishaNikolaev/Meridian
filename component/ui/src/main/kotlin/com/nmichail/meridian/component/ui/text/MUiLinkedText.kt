@@ -35,7 +35,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.validation.link.findWebLinks
 import com.nmichail.meridian.core.validation.link.webLinkLabel
 
-private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.ftc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
+private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.mtc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
 private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
 
 @Composable

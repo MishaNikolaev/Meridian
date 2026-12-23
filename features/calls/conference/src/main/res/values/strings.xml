@@ -10,7 +10,7 @@
 	<string name="calls_plan_title">Запланировать конференцию</string>
 	<string name="calls_name">Название</string>
 	<string name="calls_link">Ссылка для входа</string>
-	<string name="calls_start_link">https://meridian.ftc.ru/c/%1$s</string>
+	<string name="calls_start_link">https://meridian.mtc.ru/c/%1$s</string>
 	<string name="calls_invite">Пригласить участников</string>
 	<string name="calls_invite_hint">Из контактов или по ссылке</string>
 	<string name="calls_lobby">Зал ожидания</string>
