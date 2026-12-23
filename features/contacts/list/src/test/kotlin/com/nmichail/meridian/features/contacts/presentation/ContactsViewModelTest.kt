@@ -167,6 +167,22 @@ class ContactsViewModelTest {
 	}
 
 	@Test
+	fun `reload contacts EXPECT missing photo loaded`() = runTest {
+		whenever(loadContactsUseCase.invoke()) doReturn listOf(user)
+		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
+		whenever(matchContactsUseCase.invoke(listOf(user), emptyList())) doReturn listOf(user)
+		whenever(loadPhotoUseCase.invoke(user.userId)) doReturn null
+		viewModel.applyIntent(ContactsIntent.Load)
+		viewModel.applyIntent(ContactsIntent.LoadPhoto(userId = user.userId))
+
+		whenever(loadPhotoUseCase.invoke(user.userId)) doReturn userPhoto
+		viewModel.applyIntent(ContactsIntent.Load)
+
+		val content = viewModel.state.value as ContactsState.Content
+		assertEquals(contactPhotos, content.photoId)
+	}
+
+	@Test
 	fun `open person EXPECT profile`() = runTest {
 		viewModel.applyIntent(ContactsIntent.OpenPerson(contact = user))
 

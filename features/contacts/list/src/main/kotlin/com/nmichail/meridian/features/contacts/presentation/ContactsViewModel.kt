@@ -39,7 +39,12 @@ class ContactsViewModel @Inject constructor(
 	}
 
 	private fun handleLoad() {
-		if (state.value is ContactsState.Content || state.value is ContactsState.Loading) {
+		if (state.value is ContactsState.Loading) {
+			return
+		}
+
+		if (state.value is ContactsState.Content) {
+			handleReloadPhotos()
 			return
 		}
 
@@ -67,9 +72,17 @@ class ContactsViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleReloadPhotos() {
+		val current = state.value as? ContactsState.Content ?: return
+		current.corporate
+			.map { contact -> contact.userId }
+			.filter { userId -> userId.isNotEmpty() && current.photoId[userId].isNullOrEmpty() }
+			.forEach(::handleLoadPhoto)
+	}
+
 	private fun handleLoadPhoto(userId: String) {
 		val current = state.value as? ContactsState.Content ?: return
-		if (userId in current.photoId) {
+		if (!current.photoId[userId].isNullOrEmpty()) {
 			return
 		}
 

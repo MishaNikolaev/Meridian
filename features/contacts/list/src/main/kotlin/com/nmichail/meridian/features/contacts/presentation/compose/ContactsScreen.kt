@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LiveData
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.button.MUiButton
 import com.nmichail.meridian.component.ui.button.model.MUiButtonModel
@@ -64,11 +68,7 @@ fun ContactsScreen(
 		)
 	}
 
-	LaunchedEffect(permitted) {
-		if (permitted) {
-			onIntent(ContactsIntent.Load)
-		}
-	}
+	ContactsLoad(permitted = permitted, onIntent = onIntent)
 
 	ContactsEvents(
 		event = event,
@@ -106,6 +106,33 @@ fun ContactsScreen(
 				.align(Alignment.BottomCenter)
 				.padding(horizontal = 16.dp, vertical = 24.dp),
 		)
+	}
+}
+
+@Composable
+private fun ContactsLoad(
+	permitted: Boolean,
+	onIntent: (ContactsIntent) -> Unit,
+) {
+	val lifecycleOwner = LocalLifecycleOwner.current
+
+	LaunchedEffect(permitted) {
+		if (permitted) {
+			onIntent(ContactsIntent.Load)
+		}
+	}
+
+	DisposableEffect(lifecycleOwner, permitted) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME && permitted) {
+				onIntent(ContactsIntent.Load)
+			}
+		}
+
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose {
+			lifecycleOwner.lifecycle.removeObserver(observer)
+		}
 	}
 }
 
