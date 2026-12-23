@@ -105,6 +105,27 @@ internal fun botAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
 	return output
 }
 
+@Suppress("MagicNumber")
+internal fun atlassianAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
+	val output = createBitmap(size, size)
+	val canvas = Canvas(output)
+	val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = BOT_FILL
+		style = Paint.Style.FILL
+	}
+	val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+		color = BOT_BORDER
+		style = Paint.Style.STROKE
+		strokeWidth = size * BOT_BORDER_RATIO
+	}
+	canvas.drawCircle(size / 2f, size / 2f, size / 2f, fill)
+	canvas.drawCircle(size / 2f, size / 2f, size / 2f - stroke.strokeWidth / 2f, stroke)
+	val mark = android.graphics.BitmapFactory.decodeResource(context.resources, UiR.drawable.atlassian_mark)
+	val inset = (size * 0.18f).toInt()
+	canvas.drawBitmap(mark, null, Rect(inset, inset, size - inset, size - inset), Paint(Paint.ANTI_ALIAS_FLAG))
+	return output
+}
+
 internal fun initialsAvatar(name: String, size: Int = AVATAR_SIZE): Bitmap {
 	val output = createBitmap(size, size)
 	val canvas = Canvas(output)
@@ -134,6 +155,7 @@ private fun avatarColor(name: String): Int {
 }
 
 internal const val BOT_REVIEW_CHAT = "bot:review"
+internal const val BOT_JIRA_CHAT = "bot:jira"
 
 private const val AVATAR_SIZE = 256
 private const val TEXT_SIZE_RATIO = 0.38f

@@ -58,7 +58,7 @@ class PushViewImpl @Inject constructor(
 			return
 		}
 
-		val shown = if (missed) {
+		val callPush = if (missed) {
 			push.copy(
 				title = push.chatTitle.ifBlank { push.body }.ifBlank { push.title },
 				body = context.getString(R.string.missed_call_push),
@@ -67,7 +67,7 @@ class PushViewImpl @Inject constructor(
 			push
 		}
 		showPush(
-			push = shown,
+			push = callPush,
 			channelId = PushChannels.CALL_CHANNEL_ID,
 			groupKey = PushChannels.CALL_CHANNEL_ID,
 			category = NotificationCompat.CATEGORY_CALL,
@@ -100,15 +100,21 @@ class PushViewImpl @Inject constructor(
 		scope.launch {
 			try {
 				val name = push.title.ifBlank { push.chatTitle }
-				val bot = push.chatId == BOT_REVIEW_CHAT
-				val icon = if (bot) botAvatar(context) else loadPushAvatar(context, imageLoader, push.photoId, name)
+				val review = push.chatId == BOT_REVIEW_CHAT
+				val jira = push.chatId == BOT_JIRA_CHAT
+				val bot = review || jira
+				val icon = when {
+					jira -> atlassianAvatar(context)
+					review -> botAvatar(context)
+					else -> loadPushAvatar(context, imageLoader, push.photoId, name)
+				}
 				val conversationTitle = push.chatTitle.takeIf { title ->
 					push.pushType == PushType.GROUP && title.isNotBlank()
 				}
 				val intent = pushIntent(push)
 				withContext(Dispatchers.Main) {
 					if (bot) {
-						publishBotShortcut(context, icon, intent, name)
+						publishBotShortcut(context, icon, intent, name, push.chatId)
 					}
 					createPush(
 						channelId = channelId,
@@ -166,17 +172,19 @@ private fun publishBotShortcut(
 	icon: Bitmap,
 	intent: Intent,
 	name: String,
+	chatId: String,
 ) {
 	val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
 	launch.action = Intent.ACTION_MAIN
 	launch.addCategory(Intent.CATEGORY_LAUNCHER)
 	launch.putExtras(intent)
+	val fallback = if (chatId == BOT_JIRA_CHAT) "Atlassian Bot" else "Code Review Bot"
 	val person = Person.Builder()
-		.setName(name.ifBlank { "Code Review Bot" })
+		.setName(name.ifBlank { fallback })
 		.setIcon(IconCompat.createWithBitmap(icon))
 		.build()
-	val shortcut = ShortcutInfoCompat.Builder(context, BOT_REVIEW_CHAT)
-		.setShortLabel(person.name ?: "Code Review Bot")
+	val shortcut = ShortcutInfoCompat.Builder(context, chatId)
+		.setShortLabel(person.name ?: fallback)
 		.setIcon(IconCompat.createWithBitmap(icon))
 		.setIntent(launch)
 		.setLongLived(true)
