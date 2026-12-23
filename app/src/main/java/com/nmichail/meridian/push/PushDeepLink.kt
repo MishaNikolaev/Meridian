@@ -49,7 +49,7 @@ internal fun applyPushDeepLink(
 
 		else -> {
 			val openPersonId = if (type == PushType.GROUP.name) "" else personId
-			val openCorporate = corporate && type != PushType.GROUP.name
+			val openCorporate = corporate || type == PushType.GROUP.name
 			globalRouter.navigateTo(
 				getConversationScreen(
 					chatId = chatId,

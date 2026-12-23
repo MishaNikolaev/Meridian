@@ -315,7 +315,7 @@ class GroupViewModel @Inject constructor(
 			router.navigateToConversation(
 				chatId = chat.id,
 				title = chat.title,
-				corporate = false,
+				corporate = true,
 				personId = "",
 			)
 		} catch ::handleRequestFailure

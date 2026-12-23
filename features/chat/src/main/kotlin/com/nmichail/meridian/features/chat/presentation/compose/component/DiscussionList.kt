@@ -50,7 +50,7 @@ internal fun DiscussionsPage(
 					chatId = discussion.chatId,
 					messageId = discussion.messageId,
 					title = discussion.title,
-					corporate = discussion.corporate && discussion.type == ChatType.DIRECT,
+					corporate = discussion.type != ChatType.DIRECT || discussion.corporate,
 					personId = discussion.personId.orEmpty(),
 				),
 			)
