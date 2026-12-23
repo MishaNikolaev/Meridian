@@ -317,6 +317,9 @@ private fun SectionPage(
 			reviewPreview = state.reviewPreview,
 			reviewSentAt = state.reviewSentAt,
 			reviewUnread = state.reviewUnread,
+			jiraPreview = state.jiraPreview,
+			jiraSentAt = state.jiraSentAt,
+			jiraUnread = state.jiraUnread,
 		)
 
 		ChatSection.DISCUSSIONS -> DiscussionsPage(

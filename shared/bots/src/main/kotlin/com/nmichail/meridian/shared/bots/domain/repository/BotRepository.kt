@@ -5,13 +5,17 @@ import com.nmichail.meridian.shared.bots.domain.entity.BotMessage
 
 interface BotRepository {
 
-	suspend fun getBotCard(): BotCard
+	suspend fun getBotCard(botId: String): BotCard
 
-	suspend fun startBot(): BotCard
+	suspend fun getReviewBotCard(): BotCard
 
-	suspend fun getBotMessages(): List<BotMessage>
+	suspend fun getJiraBotCard(): BotCard
 
-	suspend fun sendBotMessage(text: String): BotMessage
+	suspend fun startBot(botId: String): BotCard
 
-	suspend fun actBotMessage(messageId: String, action: String): BotMessage
+	suspend fun getBotMessages(botId: String): List<BotMessage>
+
+	suspend fun sendBotMessage(botId: String, text: String): BotMessage
+
+	suspend fun actBotMessage(botId: String, messageId: String, action: String): BotMessage
 }

@@ -8,6 +8,6 @@ class ActBotMessageUseCase @Inject constructor(
 	private val repository: BotRepository,
 ) {
 
-	suspend operator fun invoke(messageId: String, action: String): BotMessage =
-		repository.actBotMessage(messageId, action)
+	suspend operator fun invoke(botId: String, messageId: String, action: String): BotMessage =
+		repository.actBotMessage(botId, messageId, action)
 }

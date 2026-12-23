@@ -18,6 +18,8 @@ dependencies {
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.shared.bots)
+	implementation(projects.features.bots.github)
+	implementation(projects.features.bots.atlassian)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

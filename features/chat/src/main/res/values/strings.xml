@@ -52,6 +52,8 @@
 	<string name="chat_yesterday">Вчера</string>
 	<string name="bot_review_title">Code Review Bot</string>
 	<string name="bot_review_initials">CR</string>
+	<string name="bot_jira_title">Atlassian Bot</string>
+	<string name="bot_jira_preview">Пишет, когда вам назначили задачу</string>
 	<string name="bot_notifications_title">Notifications Bot</string>
 	<string name="bot_notifications_preview">JAS-7743: статус изменён на In Review</string>
 	<string name="bot_notifications_initials">NB</string>

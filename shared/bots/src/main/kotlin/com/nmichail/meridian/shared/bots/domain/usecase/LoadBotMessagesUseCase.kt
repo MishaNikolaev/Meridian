@@ -6,4 +6,7 @@ import javax.inject.Inject
 
 class LoadBotMessagesUseCase @Inject constructor(
 	private val repository: BotRepository,
-) : suspend () -> List<BotMessage> by repository::getBotMessages
+) {
+
+	suspend operator fun invoke(botId: String): List<BotMessage> = repository.getBotMessages(botId)
+}

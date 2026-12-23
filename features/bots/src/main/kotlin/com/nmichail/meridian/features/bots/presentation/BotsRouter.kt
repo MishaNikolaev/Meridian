@@ -2,9 +2,9 @@ package com.nmichail.meridian.features.bots.presentation
 
 interface BotsRouter {
 
-	fun navigateToChat()
+	fun navigateToChat(botId: String)
 
-	fun navigateToCard()
+	fun navigateToCard(botId: String)
 
 	fun navigateBack()
 }

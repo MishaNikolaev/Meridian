@@ -8,5 +8,5 @@ class SendBotMessageUseCase @Inject constructor(
 	private val repository: BotRepository,
 ) {
 
-	suspend operator fun invoke(text: String): BotMessage = repository.sendBotMessage(text)
+	suspend operator fun invoke(botId: String, text: String): BotMessage = repository.sendBotMessage(botId, text)
 }

@@ -63,12 +63,12 @@ class ChatRouterImpl @Inject constructor(
 		router.navigateTo(getNotificationsScreen())
 	}
 
-	override fun navigateToBotChat() {
+	override fun navigateToBotChat(botId: String) {
 		if (ChatSessionHolder.current() == null) {
 			return
 		}
 
-		router.navigateTo(getBotChatScreen())
+		router.navigateTo(getBotChatScreen(botId = botId, messageId = ""))
 	}
 
 	override fun navigateToGroup() {

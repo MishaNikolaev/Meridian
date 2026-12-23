@@ -28,11 +28,13 @@ import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
-import com.nmichail.meridian.features.bots.presentation.compose.BotAvatar
+import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.chat.R
 
 internal val BOTS = listOf(
 	ListedBot("review", R.string.bot_review_title, R.string.catalog_review_preview, R.string.bot_review_initials, null, 0),
+	ListedBot("jira", R.string.bot_jira_title, R.string.bot_jira_preview, R.string.bot_review_initials, null, 0),
 	ListedBot("notifications", R.string.bot_notifications_title, R.string.bot_notifications_preview, R.string.bot_notifications_initials, R.string.bot_notifications_time, unread = 5),
 	ListedBot("recordings", R.string.bot_recordings_title, R.string.bot_recordings_preview, R.string.bot_recordings_initials, R.string.bot_recordings_time, 0),
 	ListedBot("conference", R.string.bot_conference_title, R.string.bot_conference_preview, R.string.bot_conference_initials, R.string.bot_conference_time, 0),
@@ -49,31 +51,55 @@ fun BotList(
 	reviewPreview: String,
 	reviewSentAt: String,
 	reviewUnread: Int,
+	jiraPreview: String,
+	jiraSentAt: String,
+	jiraUnread: Int,
 ) {
 	LazyColumn(modifier = modifier.fillMaxSize()) {
 		items(
 			items = BOTS,
 			key = { bot -> bot.id },
 		) { bot ->
-			val live = bot.id == "review"
 			BotRow(
 				bot = bot,
 				onOpen = onOpen,
-				preview = if (live && reviewPreview.isNotBlank()) {
-					reviewPreview
-				} else {
-					stringResource(bot.preview)
-				},
-				time = if (live) {
-					formatChatTime(reviewSentAt).takeIf { it.isNotBlank() }
-				} else {
-					bot.time?.let { stringResource(it) }
-				},
-				unread = if (live) reviewUnread else bot.unread,
+				preview = listedPreview(bot, reviewPreview, jiraPreview),
+				time = listedTime(bot, reviewSentAt, jiraSentAt),
+				unread = listedUnread(bot, reviewUnread, jiraUnread),
 			)
 		}
 	}
 }
+
+@Composable
+private fun listedPreview(bot: ListedBot, reviewPreview: String, jiraPreview: String): String {
+	val live = when (bot.id) {
+		"review" -> reviewPreview
+		"jira" -> jiraPreview
+		else -> ""
+	}
+	if (live.isNotBlank()) {
+		return live
+	}
+	return stringResource(bot.preview)
+}
+
+@Composable
+private fun listedTime(bot: ListedBot, reviewSentAt: String, jiraSentAt: String): String? {
+	val live = when (bot.id) {
+		"review" -> reviewSentAt
+		"jira" -> jiraSentAt
+		else -> return bot.time?.let { stringResource(it) }
+	}
+	return formatChatTime(live).takeIf { it.isNotBlank() }
+}
+
+private fun listedUnread(bot: ListedBot, reviewUnread: Int, jiraUnread: Int): Int =
+	when (bot.id) {
+		"review" -> reviewUnread
+		"jira" -> jiraUnread
+		else -> bot.unread
+	}
 
 @Composable
 private fun BotRow(
@@ -136,8 +162,12 @@ private fun BotRow(
 
 @Composable
 private fun BotMark(bot: ListedBot) {
+	if (bot.id == "jira") {
+		AtlassianAvatar(size = 48)
+		return
+	}
 	if (bot.id == "review") {
-		BotAvatar(size = 48)
+		GithubBotAvatar(size = 48)
 		return
 	}
 
@@ -216,6 +246,9 @@ private fun PreviewBotList() {
 			reviewPreview = "",
 			reviewSentAt = "",
 			reviewUnread = 0,
+			jiraPreview = "",
+			jiraSentAt = "",
+			jiraUnread = 0,
 		)
 	}
 }

@@ -10,9 +10,9 @@ import kotlinx.serialization.json.Json
 
 interface BotMessageDataSource {
 
-	fun loadBotMessages(): List<BotMessageDto>
+	fun loadBotMessages(botId: String): List<BotMessageDto>
 
-	fun saveBotMessages(messages: List<BotMessageDto>)
+	fun saveBotMessages(botId: String, messages: List<BotMessageDto>)
 }
 
 class BotMessageDataSourceImpl @Inject constructor(
@@ -20,25 +20,28 @@ class BotMessageDataSourceImpl @Inject constructor(
 ) : BotMessageDataSource {
 
 	private companion object {
-		const val STORE = "meridian_bot_review"
-		const val KEY = "messages"
+		const val BOT_MESSAGES_PREFERENCES = "meridian_bot_review"
+		const val BOT_MESSAGES_KEY = "messages"
 	}
 
-	private val preferences = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+	private val preferences = context.getSharedPreferences(BOT_MESSAGES_PREFERENCES, Context.MODE_PRIVATE)
 	private val json = Json { ignoreUnknownKeys = true }
 
-	override fun loadBotMessages(): List<BotMessageDto> {
-		val raw = preferences.getString(KEY, null) ?: return emptyList()
-		return try {
-			json.decodeFromString<List<BotMessageDto>>(raw)
-		} catch (_: SerializationException) {
-			emptyList()
+	override fun loadBotMessages(botId: String): List<BotMessageDto> =
+		savedMessages()[botId].orEmpty()
+
+	override fun saveBotMessages(botId: String, messages: List<BotMessageDto>) {
+		preferences.edit {
+			putString(BOT_MESSAGES_KEY, json.encodeToString(savedMessages() + (botId to messages)))
 		}
 	}
 
-	override fun saveBotMessages(messages: List<BotMessageDto>) {
-		preferences.edit {
-			putString(KEY, json.encodeToString(messages))
+	private fun savedMessages(): Map<String, List<BotMessageDto>> {
+		val messagesJson = preferences.getString(BOT_MESSAGES_KEY, null) ?: return emptyMap()
+		return try {
+			json.decodeFromString<Map<String, List<BotMessageDto>>>(messagesJson)
+		} catch (_: SerializationException) {
+			emptyMap()
 		}
 	}
 }

@@ -30,6 +30,7 @@ class BotCardViewModelTest {
 		mock<ErrorDelegate>(),
 		router,
 	)
+	private val loadCard = BotCardIntent.Load(botId = "review")
 	private val card = BotCard(
 		title = "Code Review Bot",
 		subtitle = "Корпоративный бот",
@@ -44,9 +45,9 @@ class BotCardViewModelTest {
 
 	@Test
 	fun `load bot card EXPECT Code Review Bot title`() = runTest {
-		whenever(loadBotCardUseCase.invoke()).doReturn(card)
+		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 
-		viewModel.applyIntent(BotCardIntent.Load)
+		viewModel.applyIntent(loadCard)
 
 		val state = viewModel.state.value as BotCardState.Content
 		assertEquals("Code Review Bot", state.title)
@@ -54,9 +55,9 @@ class BotCardViewModelTest {
 
 	@Test
 	fun `load bot card EXPECT bot is not started`() = runTest {
-		whenever(loadBotCardUseCase.invoke()).doReturn(card)
+		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 
-		viewModel.applyIntent(BotCardIntent.Load)
+		viewModel.applyIntent(loadCard)
 
 		val state = viewModel.state.value as BotCardState.Content
 		assertEquals(false, state.started)
@@ -64,20 +65,20 @@ class BotCardViewModelTest {
 
 	@Test
 	fun `press launch on stopped bot EXPECT start bot called`() = runTest {
-		whenever(loadBotCardUseCase.invoke()).doReturn(card)
-		whenever(startBotUseCase.invoke()).doReturn(card.copy(started = true))
-		viewModel.applyIntent(BotCardIntent.Load)
+		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
+		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
+		viewModel.applyIntent(loadCard)
 
 		viewModel.applyIntent(BotCardIntent.Start)
 
-		verify(startBotUseCase).invoke()
+		verify(startBotUseCase).invoke("review")
 	}
 
 	@Test
 	fun `press launch on stopped bot EXPECT bot card closed`() = runTest {
-		whenever(loadBotCardUseCase.invoke()).doReturn(card)
-		whenever(startBotUseCase.invoke()).doReturn(card.copy(started = true))
-		viewModel.applyIntent(BotCardIntent.Load)
+		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
+		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
+		viewModel.applyIntent(loadCard)
 
 		viewModel.applyIntent(BotCardIntent.Start)
 
@@ -86,9 +87,9 @@ class BotCardViewModelTest {
 
 	@Test
 	fun `press launch on stopped bot EXPECT bot marked started`() = runTest {
-		whenever(loadBotCardUseCase.invoke()).doReturn(card)
-		whenever(startBotUseCase.invoke()).doReturn(card.copy(started = true))
-		viewModel.applyIntent(BotCardIntent.Load)
+		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
+		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
+		viewModel.applyIntent(loadCard)
 
 		viewModel.applyIntent(BotCardIntent.Start)
 

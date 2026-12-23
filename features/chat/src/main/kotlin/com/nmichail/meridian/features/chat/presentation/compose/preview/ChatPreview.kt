@@ -99,6 +99,9 @@ internal val previewContent = ChatState.Content(
 	reviewPreview = "",
 	reviewSentAt = "",
 	reviewUnread = 0,
+	jiraPreview = "",
+	jiraSentAt = "",
+	jiraUnread = 0,
 )
 
 internal val previewEmptyContent = ChatState.Content(
@@ -114,6 +117,9 @@ internal val previewEmptyContent = ChatState.Content(
 	reviewPreview = "",
 	reviewSentAt = "",
 	reviewUnread = 0,
+	jiraPreview = "",
+	jiraSentAt = "",
+	jiraUnread = 0,
 )
 
 internal val previewDiscussionsContent = ChatState.Content(
@@ -129,6 +135,9 @@ internal val previewDiscussionsContent = ChatState.Content(
 	reviewPreview = "",
 	reviewSentAt = "",
 	reviewUnread = 0,
+	jiraPreview = "",
+	jiraSentAt = "",
+	jiraUnread = 0,
 )
 
 internal val previewExternalContent = ChatState.Content(
@@ -144,6 +153,9 @@ internal val previewExternalContent = ChatState.Content(
 	reviewPreview = "",
 	reviewSentAt = "",
 	reviewUnread = 0,
+	jiraPreview = "",
+	jiraSentAt = "",
+	jiraUnread = 0,
 )
 
 internal val previewCreateContent = ChatState.Content(
@@ -159,4 +171,7 @@ internal val previewCreateContent = ChatState.Content(
 	reviewPreview = "",
 	reviewSentAt = "",
 	reviewUnread = 0,
+	jiraPreview = "",
+	jiraSentAt = "",
+	jiraUnread = 0,
 )

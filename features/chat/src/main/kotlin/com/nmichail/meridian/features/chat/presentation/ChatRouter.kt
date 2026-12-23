@@ -21,7 +21,7 @@ interface ChatRouter {
 
 	fun navigateToNotifications()
 
-	fun navigateToBotChat()
+	fun navigateToBotChat(botId: String)
 
 	fun navigateToGroup()
 

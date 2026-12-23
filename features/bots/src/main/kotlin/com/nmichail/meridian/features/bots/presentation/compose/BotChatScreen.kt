@@ -75,6 +75,8 @@ import kotlinx.coroutines.flow.StateFlow
 fun BotChatScreen(
 	state: StateFlow<BotChatState>,
 	event: LiveData<BotChatEvent>,
+	botId: String,
+	messageId: String,
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
@@ -84,7 +86,7 @@ fun BotChatScreen(
 	DisposableEffect(lifecycleOwner) {
 		val observer = LifecycleEventObserver { _, event ->
 			if (event == Lifecycle.Event.ON_RESUME) {
-				onIntent(BotChatIntent.Load)
+				onIntent(BotChatIntent.Load(botId = botId, messageId = messageId))
 			}
 		}
 
@@ -118,25 +120,28 @@ fun BotChatScreen(
 				message = stringResource(current.message),
 				retry = stringResource(UiR.string.error_retry),
 				back = stringResource(UiR.string.error_back),
-				onRetry = { onIntent(BotChatIntent.Load) },
+				onRetry = { onIntent(BotChatIntent.Load(botId = botId, messageId = messageId)) },
 				onBack = { onIntent(BotChatIntent.Back) },
 				modifier = Modifier.align(Alignment.Center),
 			)
 		}
 
-		is BotChatState.Content -> BotChatContent(chat = current, onIntent = onIntent)
+		is BotChatState.Content -> BotChatContent(chat = current, botId = botId, onIntent = onIntent)
 	}
 }
 
 @Composable
 private fun BotChatContent(
 	chat: BotChatState.Content,
+	botId: String,
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val listState = rememberLazyListState()
-	LaunchedEffect(chat.messages.size) {
-		if (chat.messages.isNotEmpty()) {
-			listState.animateScrollToItem(chat.messages.lastIndex)
+	LaunchedEffect(chat.messages.size, chat.messageId) {
+		val messageIndex = chat.messages.indexOfFirst { it.id == chat.messageId }
+		when {
+			messageIndex >= 0 -> listState.animateScrollToItem(messageIndex)
+			chat.messages.isNotEmpty() -> listState.animateScrollToItem(chat.messages.lastIndex)
 		}
 	}
 
@@ -146,7 +151,7 @@ private fun BotChatContent(
 			.imePadding()
 			.navigationBarsPadding(),
 	) {
-		BotChatHeader(onIntent)
+		BotChatHeader(botId = botId, onIntent = onIntent)
 		LazyColumn(
 			state = listState,
 			modifier = Modifier
@@ -275,12 +280,12 @@ private fun BotActionButton(
 
 @Composable
 private fun BotMetaLine(line: String) {
-	val shown = line.replace(" · +", " +")
+	val metaText = botTerm(line.replace(" · +", " +"))
 	Text(
 		text = buildAnnotatedString {
 			var start = 0
-			DIFF.findAll(shown).forEach { match ->
-				append(shown.substring(start, match.range.first))
+			DIFF.findAll(metaText).forEach { match ->
+				append(metaText.substring(start, match.range.first))
 				withStyle(
 					SpanStyle(
 						color = if (match.value.startsWith("+")) palette.statusSuccess else palette.statusError,
@@ -290,7 +295,7 @@ private fun BotMetaLine(line: String) {
 				}
 				start = match.range.last + 1
 			}
-			append(shown.substring(start))
+			append(metaText.substring(start))
 		},
 		style = MeridianType.bodySmall,
 		color = palette.textSecondary,
@@ -303,7 +308,7 @@ private fun BotMessageText(
 	color: Color,
 ) {
 	val lines = text.lines()
-	val shown = if (lines.size > 1 && lines[0].startsWith("Слежу за") && lines[1] == "Команды:") {
+	val messageText = if (lines.size > 1 && lines[0].startsWith("Слежу за") && lines[1] == "Команды:") {
 		lines[0] + "\n\n" + lines.drop(1).joinToString("\n")
 	} else {
 		text
@@ -311,7 +316,7 @@ private fun BotMessageText(
 
 	Text(
 		text = buildAnnotatedString {
-			shown.lines().forEachIndexed { index, line ->
+			messageText.lines().forEachIndexed { index, line ->
 				if (index > 0) {
 					append('\n')
 				}
@@ -419,6 +424,6 @@ private fun clock(sentAt: String): String {
 
 private const val COMPOSER_LINES = 6
 
-private val DIFF = Regex("""[+−-]\d+""")
+private val DIFF = Regex("""(?<![\p{L}\d])[+−-]\d+(?!\d)""")
 
 private val MR_TITLE = Regex("""^(MR !\d+) · """)

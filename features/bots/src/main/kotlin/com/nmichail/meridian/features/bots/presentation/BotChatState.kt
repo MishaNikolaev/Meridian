@@ -12,6 +12,8 @@ sealed interface BotChatState {
 		val messages: List<BotMessage>,
 		val draft: String,
 		val sending: Boolean,
+		val messageId: String,
+		val botId: String,
 	) : BotChatState
 
 	data class Error(

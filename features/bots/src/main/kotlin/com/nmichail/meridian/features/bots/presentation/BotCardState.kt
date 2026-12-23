@@ -16,6 +16,7 @@ sealed interface BotCardState {
 		val repository: String,
 		val commands: List<BotCommand>,
 		val starting: Boolean,
+		val botId: String,
 	) : BotCardState
 
 	data class Error(

@@ -103,6 +103,44 @@ class ChatViewModelTest {
 		discussionSentAt = null,
 		photoId = "",
 	)
+	private val discussionGroup = Chat(
+		id = "g",
+		type = ChatType.GROUP,
+		title = "Смена",
+		preview = "тема",
+		fileId = "",
+		fileName = "",
+		fileType = "",
+		sentAt = "2026-11-01T00:00:00Z",
+		unread = 0,
+		corporate = true,
+		mentioned = false,
+		personId = null,
+		discussionRoot = "m",
+		discussionText = "тема",
+		discussionComment = null,
+		discussionSentAt = null,
+		photoId = "",
+	)
+	private val groupChat = Chat(
+		id = "g",
+		type = ChatType.GROUP,
+		title = "Смена",
+		preview = "",
+		fileId = "",
+		fileName = "",
+		fileType = "",
+		sentAt = null,
+		unread = 0,
+		corporate = true,
+		mentioned = false,
+		personId = null,
+		discussionRoot = null,
+		discussionText = null,
+		discussionComment = null,
+		discussionSentAt = null,
+		photoId = "",
+	)
 	private val ioException = IOException()
 	private val illegalStateException = IllegalStateException()
 
@@ -111,28 +149,9 @@ class ChatViewModelTest {
 		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
 			invocation.getArgument(0)
 		}
-		val group = Chat(
-			id = "g",
-			type = ChatType.GROUP,
-			title = "Смена",
-			preview = "тема",
-			fileId = "",
-			fileName = "",
-			fileType = "",
-			sentAt = "2026-11-01T00:00:00Z",
-			unread = 0,
-			corporate = true,
-			mentioned = false,
-			personId = null,
-			discussionRoot = "m",
-			discussionText = "тема",
-			discussionComment = null,
-			discussionSentAt = null,
-			photoId = "",
-		)
-		whenever(loadChatsUseCase.invoke()) doReturn listOf(group)
+		whenever(loadChatsUseCase.invoke()) doReturn listOf(discussionGroup)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
-		whenever(readChatsUseCase.invoke()) doReturn listOf(group.copy(title = "Платформа"))
+		whenever(readChatsUseCase.invoke()) doReturn listOf(discussionGroup.copy(title = "Платформа"))
 
 		viewModel.applyIntent(ChatIntent.SyncTitles)
 		val content = viewModel.state.value as ChatState.Content
@@ -145,28 +164,9 @@ class ChatViewModelTest {
 		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
 			invocation.getArgument(0)
 		}
-		val group = Chat(
-			id = "g",
-			type = ChatType.GROUP,
-			title = "Смена",
-			preview = "тема",
-			fileId = "",
-			fileName = "",
-			fileType = "",
-			sentAt = "2026-11-01T00:00:00Z",
-			unread = 0,
-			corporate = true,
-			mentioned = false,
-			personId = null,
-			discussionRoot = "m",
-			discussionText = "тема",
-			discussionComment = null,
-			discussionSentAt = null,
-			photoId = "",
-		)
-		whenever(loadChatsUseCase.invoke()) doReturn listOf(group)
+		whenever(loadChatsUseCase.invoke()) doReturn listOf(discussionGroup)
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
-		whenever(readChatsUseCase.invoke()) doReturn listOf(group.copy(title = "Платформа"))
+		whenever(readChatsUseCase.invoke()) doReturn listOf(discussionGroup.copy(title = "Платформа"))
 
 		viewModel.applyIntent(ChatIntent.SyncTitles)
 		val content = viewModel.state.value as ChatState.Content
@@ -197,6 +197,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -225,6 +228,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -254,6 +260,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -339,6 +348,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -368,6 +380,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -417,6 +432,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -453,6 +471,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -471,10 +492,29 @@ class ChatViewModelTest {
 	}
 
 	@Test
+	fun `open group EXPECT corporate conversation`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenChat(chat = groupChat))
+
+		verify(router).navigateToConversation(
+			chatId = "g",
+			title = "Смена",
+			corporate = true,
+			personId = "",
+		)
+	}
+
+	@Test
 	fun `open code review bot from chat list EXPECT bot chat screen`() = runTest {
 		viewModel.applyIntent(ChatIntent.OpenBot(id = "review", title = "Code Review Bot"))
 
-		verify(router).navigateToBotChat()
+		verify(router).navigateToBotChat("review")
+	}
+
+	@Test
+	fun `open jira bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "jira", title = "Atlassian Bot"))
+
+		verify(router).navigateToBotChat("jira")
 	}
 
 	@Test
@@ -525,6 +565,9 @@ class ChatViewModelTest {
 				reviewPreview = "",
 				reviewSentAt = "",
 				reviewUnread = 0,
+				jiraPreview = "",
+				jiraSentAt = "",
+				jiraUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -536,7 +579,7 @@ class ChatViewModelTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getBotCard()) doReturn BotCard(
+		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
 			title = "Code Review Bot",
 			subtitle = "Бот",
 			description = "Описание",
@@ -560,7 +603,7 @@ class ChatViewModelTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getBotCard()) doReturn BotCard(
+		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
 			title = "Code Review Bot",
 			subtitle = "Бот",
 			description = "Описание",
@@ -584,7 +627,7 @@ class ChatViewModelTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getBotCard()) doReturn BotCard(
+		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
 			title = "Code Review Bot",
 			subtitle = "Бот",
 			description = "Описание",

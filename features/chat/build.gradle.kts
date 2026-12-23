@@ -27,6 +27,8 @@ dependencies {
 	implementation(projects.shared.session)
 	implementation(projects.shared.push)
 	implementation(projects.features.bots)
+	implementation(projects.features.bots.github)
+	implementation(projects.features.bots.atlassian)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

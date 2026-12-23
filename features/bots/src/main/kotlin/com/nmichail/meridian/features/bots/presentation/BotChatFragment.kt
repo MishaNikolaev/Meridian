@@ -14,11 +14,16 @@ import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.bots.di.BotsComponentHolder
 import com.nmichail.meridian.features.bots.presentation.compose.BotChatScreen
 
-fun getBotChatScreen(): FullScreen = object : FullScreen(
-	key = "bot-review-chat",
+fun getBotChatScreen(botId: String, messageId: String): FullScreen = object : FullScreen(
+	key = listOf("bot", botId, "chat", messageId).joinToString("-"),
 	fragmentClass = BotChatFragment::class.java,
 ) {
-	override fun createFragment(factory: FragmentFactory): Fragment = BotChatFragment()
+	override fun createFragment(factory: FragmentFactory): Fragment = BotChatFragment().apply {
+		arguments = Bundle().apply {
+			putString("botId", botId)
+			putString("messageId", messageId)
+		}
+	}
 }
 
 class BotChatFragment : FullScreenFragment() {
@@ -27,18 +32,23 @@ class BotChatFragment : FullScreenFragment() {
 		BotsComponentHolder.get().viewModelFactory()
 	}
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-		ComposeView(requireContext()).apply {
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val botId = arguments?.getString("botId").orEmpty()
+		val messageId = arguments?.getString("messageId").orEmpty()
+		return ComposeView(requireContext()).apply {
 			setContent {
 				Screen {
 					BotChatScreen(
 						state = viewModel.state,
 						event = viewModel.event,
+						botId = botId,
+						messageId = messageId,
 						onIntent = viewModel::applyIntent,
 					)
 				}
 			}
 		}
+	}
 
 	override fun navigateBack() {
 		viewModel.applyIntent(BotChatIntent.Back)

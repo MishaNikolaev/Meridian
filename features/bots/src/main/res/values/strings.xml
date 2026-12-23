@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="bot_title">Code Review Bot</string>
+	<string name="bot_jira_title">Atlassian Bot</string>
 	<string name="bot_subtitle">Корпоративный бот</string>
 	<string name="bot_initials">CR</string>
 	<string name="bot_start">Запустить</string>

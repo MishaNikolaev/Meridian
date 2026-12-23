@@ -23,10 +23,18 @@ import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
+import com.nmichail.meridian.features.bots.atlassian.R as AtlassianR
+import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.features.bots.github.R as GithubR
+import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.bots.presentation.BotChatIntent
+import com.nmichail.meridian.shared.bots.domain.entity.Bot
 
 @Composable
-internal fun BotChatHeader(onIntent: (BotChatIntent) -> Unit) {
+internal fun BotChatHeader(
+	botId: String,
+	onIntent: (BotChatIntent) -> Unit,
+) {
 	val border = palette.borderDefault
 	Row(
 		modifier = Modifier
@@ -51,6 +59,7 @@ internal fun BotChatHeader(onIntent: (BotChatIntent) -> Unit) {
 		)
 
 		BotChatTitle(
+			botId = botId,
 			modifier = Modifier.weight(1f),
 			onIntent = onIntent,
 		)
@@ -59,6 +68,7 @@ internal fun BotChatHeader(onIntent: (BotChatIntent) -> Unit) {
 
 @Composable
 private fun BotChatTitle(
+	botId: String,
 	onIntent: (BotChatIntent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
@@ -67,7 +77,11 @@ private fun BotChatTitle(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
-		BotAvatar(size = 40)
+		if (botId == Bot(bot = "jira").bot) {
+			AtlassianAvatar(size = 40)
+		} else {
+			GithubBotAvatar(size = 40)
+		}
 		Column {
 			Row(
 				verticalAlignment = Alignment.CenterVertically,
@@ -80,7 +94,11 @@ private fun BotChatTitle(
 				)
 
 				Text(
-					text = stringResource(R.string.bot_title),
+					text = if (botId == Bot(bot = "jira").bot) {
+						stringResource(AtlassianR.string.atlassian_bot_title)
+					} else {
+						stringResource(GithubR.string.github_bot_title)
+					},
 					style = MeridianType.bodyDefault,
 					color = palette.textPrimary,
 					maxLines = 1,
