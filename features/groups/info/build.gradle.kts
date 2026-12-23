@@ -14,6 +14,7 @@ dependencies {
 
 	implementation(platform(libs.androidx.compose.bom))
 	implementation(libs.bundles.compose)
+	implementation(libs.coil.compose)
 
 	implementation(projects.component.ui)
 	implementation(projects.component.photopicker)
@@ -29,6 +30,7 @@ dependencies {
 	implementation(projects.shared.organization)
 	implementation(projects.shared.push)
 	implementation(projects.shared.voice)
+	implementation(projects.shared.bots.atlassian)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

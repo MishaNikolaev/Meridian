@@ -30,4 +30,16 @@ interface GroupInfoRouter {
 		title: String,
 		video: Boolean,
 	)
+
+	fun navigateToPlan(
+		chatId: String,
+		title: String,
+		corporate: Boolean,
+	)
+
+	fun navigateToConversation(
+		chatId: String,
+		title: String,
+		corporate: Boolean,
+	)
 }
