@@ -38,7 +38,7 @@ enum class GatewayCode(val message: Int) {
 
 	companion object {
 
-		fun from(raw: String): GatewayCode =
-			entries.firstOrNull { code -> code.name == raw } ?: UNKNOWN
+		fun from(code: String): GatewayCode =
+			entries.firstOrNull { item -> item.name == code } ?: UNKNOWN
 	}
 }
