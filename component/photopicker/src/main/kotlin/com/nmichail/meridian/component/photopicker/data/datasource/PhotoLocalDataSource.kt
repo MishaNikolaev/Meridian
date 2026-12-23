@@ -60,12 +60,12 @@ internal class PhotoLocalDataSourceImpl(
 	}
 
 	private fun readPhotos(key: String): Map<String, String> {
-		val raw = preferences.getString(key, "").orEmpty()
-		if (raw.isEmpty()) {
+		val photos = preferences.getString(key, "").orEmpty()
+		if (photos.isEmpty()) {
 			return emptyMap()
 		}
 
-		return raw.lineSequence().mapNotNull { line ->
+		return photos.lineSequence().mapNotNull { line ->
 			val parts = line.split(" ", limit = 2)
 
 			if (parts.size < 2 || parts[1].isEmpty()) {

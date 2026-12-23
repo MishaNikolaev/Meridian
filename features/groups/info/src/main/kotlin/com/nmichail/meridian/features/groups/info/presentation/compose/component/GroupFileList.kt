@@ -165,12 +165,12 @@ private fun GroupFile.extensionLabel(): String {
 	if (fromName.isNotEmpty() && fromName.length <= 4) {
 		return fromName
 	}
-	return type.mediaType().substringAfter('/', "").uppercase().let { raw ->
-		when (raw) {
+	return type.mediaType().substringAfter('/', "").uppercase().let { subtype ->
+		when (subtype) {
 			"JPEG" -> "JPG"
 			"QUICKTIME" -> "MOV"
 			"MPEG" -> "MP3"
-			else -> raw.substringBefore('+').take(4).ifEmpty { "FILE" }
+			else -> subtype.substringBefore('+').take(4).ifEmpty { "FILE" }
 		}
 	}
 }
