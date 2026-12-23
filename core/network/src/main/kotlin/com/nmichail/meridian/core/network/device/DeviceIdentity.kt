@@ -61,11 +61,11 @@ class DeviceIdentity internal constructor(
 			val generator = Ed25519KeyPairGenerator()
 			generator.init(Ed25519KeyGenerationParameters(SecureRandom()))
 			val privateKey = generator.generateKeyPair().private as Ed25519PrivateKeyParameters
-			val rawPublicKey = privateKey.generatePublicKey().encoded
+			val publicKeyBytes = privateKey.generatePublicKey().encoded
 			return GeneratedKey(
 				privateKey = privateKey,
-				rawPublicKey = rawPublicKey,
-				publicKey = rawPublicKey.encodeBase64(),
+				publicKeyBytes = publicKeyBytes,
+				publicKey = publicKeyBytes.encodeBase64(),
 			)
 		}
 	}
@@ -88,7 +88,7 @@ class DeviceIdentity internal constructor(
 				publicKey = signedPreKey.publicKey,
 				privateKey = signedPreKey.privateKey.encoded.encodeBase64(),
 			),
-			signedPreKeySignature = sign(signedPreKey.rawPublicKey),
+			signedPreKeySignature = sign(signedPreKey.publicKeyBytes),
 			oneTimePreKey = DevicePreKey(
 				id = PREKEY_ID,
 				publicKey = oneTimePreKey.publicKey,
@@ -114,7 +114,7 @@ class DeviceIdentity internal constructor(
 
 private class GeneratedKey(
 	val privateKey: Ed25519PrivateKeyParameters,
-	val rawPublicKey: ByteArray,
+	val publicKeyBytes: ByteArray,
 	val publicKey: String,
 )
 
