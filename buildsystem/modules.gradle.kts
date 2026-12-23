@@ -41,6 +41,7 @@ include(
 	":shared:session",
 	":shared:chat",
 	":shared:bots",
+	":shared:bots:atlassian",
 	":shared:groups",
 	":shared:calls",
 	":shared:busy",
