@@ -81,6 +81,7 @@ class ProfileViewModel @Inject constructor(
 						statusDraft = null,
 						position = profile.position,
 						department = profile.department,
+						division = profile.division,
 						host = profile.host,
 						photo = profile.photo,
 						userId = profile.userId,

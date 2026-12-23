@@ -38,6 +38,7 @@ import com.nmichail.meridian.features.profile.R
 @Composable
 internal fun CorporateFacts(
 	host: String,
+	division: String,
 	department: String,
 	position: String,
 	email: String,
@@ -45,6 +46,9 @@ internal fun CorporateFacts(
 	val lines = listOfNotNull(
 		host.takeIf { value -> value.isNotBlank() }?.let { value ->
 			Triple(R.drawable.ic_profile_server, value, R.string.profile_server)
+		},
+		division.takeIf { value -> value.isNotEmpty() }?.let { value ->
+			Triple(R.drawable.ic_profile_people, value, R.string.profile_division)
 		},
 		department.takeIf { value -> value.isNotEmpty() }?.let { value ->
 			Triple(R.drawable.ic_profile_people, value, R.string.profile_department)

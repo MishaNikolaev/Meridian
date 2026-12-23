@@ -21,6 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,13 +34,16 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.dialog.MUiDialog
 import com.nmichail.meridian.component.ui.dialog.model.MUiDialogModel
 import com.nmichail.meridian.component.ui.dialog.model.MUiDialogType
-import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.SuccessSnackBarEffect
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -56,40 +60,80 @@ fun ProfileScreen(
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
-	LaunchedEffect(Unit) {
-		onIntent(ProfileIntent.LoadInitialData)
-	}
+	ProfileLoad(onIntent = onIntent)
 
 	when (val current = uiState) {
 		is ProfileState.Initial,
 		is ProfileState.Loading,
 		-> Unit
 
-		is ProfileState.Error -> ProfileBody(
-			content = null,
-			message = current.message,
-			onIntent = onIntent,
-		)
+		is ProfileState.Error -> ProfileError(message = current.message)
 
 		is ProfileState.Content -> ProfileBody(
 			content = current,
-			message = null,
 			onIntent = onIntent,
 		)
 	}
 }
 
 @Composable
+private fun ProfileLoad(onIntent: (ProfileIntent) -> Unit) {
+	val lifecycleOwner = LocalLifecycleOwner.current
+
+	LaunchedEffect(Unit) {
+		onIntent(ProfileIntent.LoadInitialData)
+	}
+
+	DisposableEffect(lifecycleOwner) {
+		val observer = LifecycleEventObserver { _, event ->
+			if (event == Lifecycle.Event.ON_RESUME) {
+				onIntent(ProfileIntent.LoadInitialData)
+			}
+		}
+
+		lifecycleOwner.lifecycle.addObserver(observer)
+		onDispose {
+			lifecycleOwner.lifecycle.removeObserver(observer)
+		}
+	}
+}
+
+@Composable
+private fun ProfileError(message: Int) {
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page)
+			.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+	) {
+		ProfileHeader()
+
+		Box(
+			modifier = Modifier
+				.weight(1f)
+				.fillMaxWidth(),
+			contentAlignment = Alignment.Center,
+		) {
+			Text(
+				text = stringResource(message),
+				style = MeridianType.bodyDefault,
+				color = palette.textSecondary,
+				textAlign = TextAlign.Center,
+			)
+		}
+	}
+}
+
+@Composable
 private fun ProfileBody(
-	content: ProfileState.Content?,
-	message: Int?,
+	content: ProfileState.Content,
 	onIntent: (ProfileIntent) -> Unit,
 ) {
 	val snackBarHostState = remember { SnackbarHostState() }
 	val saved = stringResource(R.string.profile_photo_saved)
 
 	SuccessSnackBarEffect(
-		show = content?.photoSaved == true,
+		show = content.photoSaved,
 		message = saved,
 		snackBarHostState = snackBarHostState,
 		onShown = { onIntent(ProfileIntent.DismissPhotoSaved) },
@@ -103,7 +147,6 @@ private fun ProfileBody(
 		) {
 			ProfileList(
 				content = content,
-				message = message,
 				onIntent = onIntent,
 			)
 		}
@@ -119,8 +162,7 @@ private fun ProfileBody(
 
 @Composable
 private fun ColumnScope.ProfileList(
-	content: ProfileState.Content?,
-	message: Int?,
+	content: ProfileState.Content,
 	onIntent: (ProfileIntent) -> Unit,
 ) {
 	Column(
@@ -133,33 +175,24 @@ private fun ColumnScope.ProfileList(
 	) {
 		ProfileHeader()
 
-		if (content != null) {
-			IdentityCard(
-				name = content.name,
-				position = content.position,
-				host = content.host,
-				status = content.status,
-				draft = content.statusDraft,
-				photo = content.photo,
-				installing = content.installing,
-				onIntent = onIntent,
-			)
+		IdentityCard(
+			name = content.name,
+			position = content.position,
+			host = content.host,
+			status = content.status,
+			draft = content.statusDraft,
+			photo = content.photo,
+			installing = content.installing,
+			onIntent = onIntent,
+		)
 
-			CorporateFacts(
-				host = content.host,
-				department = content.department,
-				position = content.position,
-				email = content.email,
-			)
-		}
-
-		if (message != null) {
-			MUiErrorInPlace(
-				message = stringResource(message),
-				retry = stringResource(UiR.string.error_retry),
-				onRetry = { onIntent(ProfileIntent.LoadInitialData) },
-			)
-		}
+		CorporateFacts(
+			host = content.host,
+			division = content.division,
+			department = content.department,
+			position = content.position,
+			email = content.email,
+		)
 
 		var notificationsOpen by remember { mutableStateOf(false) }
 
@@ -168,21 +201,19 @@ private fun ColumnScope.ProfileList(
 			onPlan = { onIntent(ProfileIntent.OpenPlan) },
 			onAbout = { onIntent(ProfileIntent.OpenAbout) },
 			onNotifications = {
-				if (content != null && content.pushSettings.isNotEmpty()) {
+				if (content.pushSettings.isNotEmpty()) {
 					notificationsOpen = true
 				}
 			},
 		)
 
-		if (content != null) {
-			NotificationsDialog(
-				open = notificationsOpen,
-				settings = content.pushSettings,
-				updatingId = content.updatingPushId,
-				onIntent = onIntent,
-				onDismiss = { notificationsOpen = false },
-			)
-		}
+		NotificationsDialog(
+			open = notificationsOpen,
+			settings = content.pushSettings,
+			updatingId = content.updatingPushId,
+			onIntent = onIntent,
+			onDismiss = { notificationsOpen = false },
+		)
 
 		LogoutRow(onIntent = onIntent)
 	}
@@ -249,7 +280,7 @@ private fun LogoutDialog(
 		model = MUiDialogModel(
 			type = MUiDialogType.Basic,
 			title = stringResource(R.string.profile_logout_title),
-			message = stringResource(R.string.profile_logout_message),
+			message = "",
 			cancel = stringResource(R.string.profile_logout_cancel),
 			confirm = stringResource(R.string.profile_logout_confirm),
 			options = emptyList(),
