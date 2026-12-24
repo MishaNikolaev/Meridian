@@ -180,6 +180,7 @@ private fun ColumnScope.ProfileList(
 			position = content.position,
 			host = content.host,
 			status = content.status,
+			vacationUntil = content.vacationUntil,
 			draft = content.statusDraft,
 			photo = content.photo,
 			installing = content.installing,
@@ -211,6 +212,7 @@ private fun ColumnScope.ProfileList(
 			open = notificationsOpen,
 			settings = content.pushSettings,
 			updatingId = content.updatingPushId,
+			locked = content.vacationUntil.isNotEmpty(),
 			onIntent = onIntent,
 			onDismiss = { notificationsOpen = false },
 		)

@@ -78,6 +78,7 @@ class ProfileViewModelTest {
 				name = account.name,
 				email = account.email,
 				status = account.status,
+				vacationUntil = account.vacationUntil,
 				statusDraft = null,
 				position = account.position,
 				department = account.department,
@@ -174,6 +175,18 @@ class ProfileViewModelTest {
 		viewModel.applyIntent(ProfileIntent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
 
 		assertEquals("", (viewModel.state.value as ProfileState.Content).photo)
+	}
+
+	@Test
+	fun `reload profile EXPECT updated vacation status`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		whenever(loadProfileUseCase.invoke()) doReturn account.copy(vacationUntil = "14.01.2027")
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		assertEquals("14.01.2027", (viewModel.state.value as ProfileState.Content).vacationUntil)
 	}
 
 	@Test

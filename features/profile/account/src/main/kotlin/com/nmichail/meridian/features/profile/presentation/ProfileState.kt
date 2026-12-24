@@ -15,6 +15,7 @@ sealed interface ProfileState {
 		val name: String,
 		val email: String,
 		val status: String,
+		val vacationUntil: String,
 		val statusDraft: String?,
 		val position: String,
 		val department: String,
