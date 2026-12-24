@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -173,20 +175,6 @@ private fun PersonToolbar(onIntent: (PersonIntent) -> Unit) {
 					.clickable { onIntent(PersonIntent.Back) },
 			)
 		}
-
-		Box(modifier = Modifier.weight(1f))
-
-		Box(
-			modifier = Modifier.size(24.dp),
-			contentAlignment = Alignment.Center,
-		) {
-			Image(
-				painter = painterResource(R.drawable.ic_person_more),
-				contentDescription = null,
-				colorFilter = ColorFilter.tint(palette.textPrimary),
-				modifier = Modifier.size(width = 4.dp, height = 15.dp),
-			)
-		}
 	}
 }
 
@@ -206,15 +194,7 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 			textAlign = TextAlign.Center,
 		)
 
-		if (card.position.isNotEmpty()) {
-			Text(
-				text = card.position,
-				modifier = Modifier.padding(vertical = 5.dp),
-				style = MeridianType.bodySmall,
-				color = palette.textSecondary,
-				textAlign = TextAlign.Center,
-			)
-		}
+		Spacer(modifier = Modifier.height(8.dp))
 
 		PersonStatusNote(online = card.online, lastSeenAt = card.lastSeenAt)
 
