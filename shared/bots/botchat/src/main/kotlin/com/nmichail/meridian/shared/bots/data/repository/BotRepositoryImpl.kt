@@ -23,6 +23,8 @@ class BotRepositoryImpl @Inject constructor(
 
 	override suspend fun getJiraBotCard(): BotCard = api.getBotCard(Bot(bot = "jira").bot).toCard()
 
+	override suspend fun getVacationBotCard(): BotCard = api.getBotCard(Bot(bot = "vacation").bot).toCard()
+
 	override suspend fun startBot(botId: String): BotCard = api.startBot(botId).toCard()
 
 	override suspend fun getBotMessages(botId: String): List<BotMessage> =

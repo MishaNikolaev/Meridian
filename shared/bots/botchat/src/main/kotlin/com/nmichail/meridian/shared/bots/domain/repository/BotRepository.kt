@@ -11,6 +11,8 @@ interface BotRepository {
 
 	suspend fun getJiraBotCard(): BotCard
 
+	suspend fun getVacationBotCard(): BotCard
+
 	suspend fun startBot(botId: String): BotCard
 
 	suspend fun getBotMessages(botId: String): List<BotMessage>
