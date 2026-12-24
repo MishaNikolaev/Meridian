@@ -37,6 +37,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
+import com.nmichail.meridian.shared.chat.domain.entity.PersonStatus
 import com.nmichail.meridian.shared.chat.domain.entity.Poll
 import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
 import com.nmichail.meridian.shared.chat.domain.entity.Vote
@@ -132,6 +133,15 @@ class ChatRepositoryImpl @Inject constructor(
 		return memberDataSource.getUsers(login)
 			.firstOrNull { user -> user.username.equals(login, ignoreCase = true) }
 			?: throw GatewayException(code = GatewayCode.USER_NOT_FOUND)
+	}
+
+	override suspend fun loadStatus(userId: String): PersonStatus {
+		val dto = api.getProfile(userId)
+
+		return PersonStatus(
+			online = dto.online,
+			lastSeenAt = dto.lastSeenAt.orEmpty(),
+		)
 	}
 
 	override suspend fun loadMessages(chatId: String): ChatThread = loadThread(chatId)
