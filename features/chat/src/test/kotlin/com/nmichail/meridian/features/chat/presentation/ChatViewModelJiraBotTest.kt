@@ -23,6 +23,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
@@ -123,5 +124,45 @@ class ChatViewModelJiraBotTest {
 		val content = viewModel.state.value as ChatState.Content
 
 		assertEquals(1, content.jiraUnread)
+	}
+
+	@Test
+	fun `open code review bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "review", title = "Code Review Bot"))
+
+		verify(router).navigateToBotChat("review")
+	}
+
+	@Test
+	fun `open jira bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "jira", title = "Atlassian Bot"))
+
+		verify(router).navigateToBotChat("jira")
+	}
+
+	@Test
+	fun `open vacation bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "vacation", title = "Vacation Bot"))
+
+		verify(router).navigateToBotChat("vacation")
+	}
+
+	@Test
+	fun `open conference bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "conference", title = "Conference Notifier Bot"))
+
+		verify(router).navigateToBotChat("conference")
+	}
+
+	@Test
+	fun `open other bot from chat list EXPECT bot conversation`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "standup", title = "Standup Bot"))
+
+		verify(router).navigateToConversation(
+			chatId = "bot:standup",
+			title = "Standup Bot",
+			corporate = false,
+			personId = "",
+		)
 	}
 }
