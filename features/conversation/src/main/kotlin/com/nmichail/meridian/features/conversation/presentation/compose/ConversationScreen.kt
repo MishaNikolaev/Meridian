@@ -36,6 +36,7 @@ import com.nmichail.meridian.component.photo.PhotoViewer
 import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
+import com.nmichail.meridian.component.ui.status.statusNote
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.network.R as NetworkR
 import kotlinx.coroutines.delay
@@ -556,7 +557,11 @@ private fun barNote(state: ConversationState.Content): String {
 		return ""
 	}
 
-	return state.description
+	return statusNote(
+		online = state.statusOnline,
+		lastSeenAt = state.statusLastSeen,
+		onlineShown = true,
+	)
 }
 
 @Composable

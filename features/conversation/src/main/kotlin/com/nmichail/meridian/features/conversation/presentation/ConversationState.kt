@@ -48,6 +48,8 @@ sealed interface ConversationState {
 		val personId: String,
 		val barPhoto: String,
 		val description: String,
+		val statusOnline: Boolean,
+		val statusLastSeen: String,
 		val files: List<DraftFile>,
 		val fileName: String,
 		val previews: List<ByteArray>,

@@ -26,6 +26,7 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.DeleteMessageUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadMessagesUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.LoadStatusUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkReadUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReactUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -101,6 +102,7 @@ class ConversationViewModelTest {
 		readForwardDraftUseCase,
 		saveForwardDraftUseCase,
 		clearForwardDraftUseCase,
+		mock<LoadStatusUseCase>(),
 	)
 	private val ownLine = ChatLine(
 		id = "m1",
