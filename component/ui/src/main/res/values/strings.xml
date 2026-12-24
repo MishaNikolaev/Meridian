@@ -28,4 +28,10 @@
 	<string name="calendar_close">Закрыть</string>
 	<string name="calendar_previous_month">Предыдущий месяц</string>
 	<string name="calendar_next_month">Следующий месяц</string>
+
+	<string name="status_online">онлайн</string>
+	<string name="status_seen_today">был в сети сегодня в %1$s</string>
+	<string name="status_seen_yesterday">был в сети вчера в %1$s</string>
+	<string name="status_seen_date">был в сети %1$s</string>
+	<string name="status_seen_long">был в сети давно</string>
 </resources>
