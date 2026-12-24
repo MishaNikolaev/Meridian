@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
+import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
@@ -210,7 +211,7 @@ private fun BotBubble(
 				}
 
 				if (message.text.isNotEmpty()) {
-					BotMessageText(text = message.text, color = ink)
+					BotMessageText(text = message.text, color = ink, onIntent = onIntent)
 				}
 				message.meta.forEach { line ->
 					BotMetaLine(line)
@@ -306,12 +307,23 @@ private fun BotMetaLine(line: String) {
 private fun BotMessageText(
 	text: String,
 	color: Color,
+	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val lines = text.lines()
 	val messageText = if (lines.size > 1 && lines[0].startsWith("Слежу за") && lines[1] == "Команды:") {
 		lines[0] + "\n\n" + lines.drop(1).joinToString("\n")
 	} else {
 		text
+	}
+
+	if (messageText.contains("http") || messageText.contains("meridian.mtc.ru/c/")) {
+		MUiLinkedText(
+			text = messageText,
+			style = MeridianType.bodyRegular,
+			textColor = color,
+			onLinkClick = { url -> onIntent(BotChatIntent.OpenLink(url)) },
+		)
+		return
 	}
 
 	Text(

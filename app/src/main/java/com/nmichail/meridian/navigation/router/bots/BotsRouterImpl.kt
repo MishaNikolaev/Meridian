@@ -4,6 +4,7 @@ import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.features.bots.presentation.BotsRouter
 import com.nmichail.meridian.features.bots.presentation.getBotCardScreen
 import com.nmichail.meridian.features.bots.presentation.getBotChatScreen
+import com.nmichail.meridian.ui.call.getConferenceScreen
 import javax.inject.Inject
 
 class BotsRouterImpl @Inject constructor(
@@ -20,5 +21,13 @@ class BotsRouterImpl @Inject constructor(
 
 	override fun navigateBack() {
 		router.navigateBack()
+	}
+
+	override fun openLink(url: String) {
+		router.openLink(url)
+	}
+
+	override fun openConference(code: String, title: String) {
+		router.navigateTo(getConferenceScreen(code, title, ""))
 	}
 }

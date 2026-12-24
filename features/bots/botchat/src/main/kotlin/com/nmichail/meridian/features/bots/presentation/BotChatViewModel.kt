@@ -30,6 +30,7 @@ class BotChatViewModel @Inject constructor(
 			is BotChatIntent.Draft   -> handleDraft(intent.text)
 			BotChatIntent.Send       -> handleSend()
 			is BotChatIntent.Action  -> handleAction(intent)
+			is BotChatIntent.OpenLink -> handleOpenLink(intent.url)
 		}
 	}
 
@@ -87,9 +88,18 @@ class BotChatViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleOpenLink(url: String) {
+		val code = conferenceCode(url)
+		if (code != null) {
+			router.openConference(code, conferenceTitle(url))
+		} else {
+			router.openLink(url)
+		}
+	}
+
 	private fun handleAction(intent: BotChatIntent.Action) {
 		if (intent.action == "open" && intent.url.isNotBlank()) {
-			setEvent(BotChatEvent.OpenUrl(intent.url))
+			handleOpenLink(intent.url)
 			return
 		}
 
@@ -101,7 +111,7 @@ class BotChatViewModel @Inject constructor(
 			if (intent.action == "open") {
 				val url = (state.value as? BotChatState.Content)?.messages?.lastOrNull()?.url.orEmpty()
 				if (url.isNotBlank()) {
-					setEvent(BotChatEvent.OpenUrl(url))
+					handleOpenLink(url)
 				}
 			}
 		} catch ::handleActionFailure

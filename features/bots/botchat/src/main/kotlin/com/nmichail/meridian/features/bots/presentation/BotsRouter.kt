@@ -7,4 +7,8 @@ interface BotsRouter {
 	fun navigateToCard(botId: String)
 
 	fun navigateBack()
+
+	fun openLink(url: String)
+
+	fun openConference(code: String, title: String)
 }
