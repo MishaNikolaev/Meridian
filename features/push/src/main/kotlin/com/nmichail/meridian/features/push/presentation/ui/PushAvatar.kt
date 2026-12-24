@@ -2,6 +2,7 @@ package com.nmichail.meridian.features.push.presentation.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
@@ -105,6 +106,11 @@ internal fun botAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
 	return output
 }
 
+internal fun vacationAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
+	val photo = BitmapFactory.decodeResource(context.resources, UiR.drawable.vacation_bot_avatar)
+	return Bitmap.createScaledBitmap(photo, size, size, true).asCircle()
+}
+
 @Suppress("MagicNumber")
 internal fun atlassianAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
 	val output = createBitmap(size, size)
@@ -156,6 +162,7 @@ private fun avatarColor(name: String): Int {
 
 internal const val BOT_REVIEW_CHAT = "bot:review"
 internal const val BOT_JIRA_CHAT = "bot:jira"
+internal const val BOT_VACATION_CHAT = "bot:vacation"
 
 private const val AVATAR_SIZE = 256
 private const val TEXT_SIZE_RATIO = 0.38f
