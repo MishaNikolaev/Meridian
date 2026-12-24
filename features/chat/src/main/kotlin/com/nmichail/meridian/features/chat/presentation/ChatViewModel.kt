@@ -462,8 +462,10 @@ class ChatViewModel @Inject constructor(
 		launchTry {
 			val card = botRepository.getConferenceBotCard()
 			val current = state.value as? ChatState.Content ?: return@launchTry
+			val preview = plainMention(card.preview)
+
 			if (
-				current.conferencePreview == card.preview &&
+				current.conferencePreview == preview &&
 				current.conferenceSentAt == card.sentAt &&
 				current.conferenceUnread == card.unread
 			) {
@@ -472,13 +474,19 @@ class ChatViewModel @Inject constructor(
 
 			setState(
 				current.copy(
-					conferencePreview = card.preview,
+					conferencePreview = preview,
 					conferenceSentAt = card.sentAt,
 					conferenceUnread = card.unread,
 				),
 			)
 		} catch { _ ->
 			// ignored
+		}
+	}
+
+	private fun plainMention(value: String): String {
+		return MENTION.replace(value) { match ->
+			"@${match.groupValues[2]}"
 		}
 	}
 
@@ -499,5 +507,6 @@ class ChatViewModel @Inject constructor(
 			Bot(bot = "vacation").bot,
 			Bot(bot = "conference").bot,
 		)
+		val MENTION = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
 	}
 }

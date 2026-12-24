@@ -127,6 +127,24 @@ class ChatViewModelJiraBotTest {
 	}
 
 	@Test
+	fun `load chat list EXPECT conference preview with participant name`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(botRepository.getConferenceBotCard()) doReturn card.copy(
+			preview = "Удалён участник @{12c606f4-198d-46ec-8670-4d551e1a53fe|Соколова Ольга Александровна} из конференции DemoTFI",
+		)
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+
+		assertEquals(
+			"Удалён участник @Соколова Ольга Александровна из конференции DemoTFI",
+			(viewModel.state.value as ChatState.Content).conferencePreview,
+		)
+	}
+
+	@Test
 	fun `open code review bot from chat list EXPECT bot chat screen`() = runTest {
 		viewModel.applyIntent(ChatIntent.OpenBot(id = "review", title = "Code Review Bot"))
 
