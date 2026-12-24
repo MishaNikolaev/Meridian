@@ -102,6 +102,9 @@ internal val previewContent = ChatState.Content(
 	jiraPreview = "",
 	jiraSentAt = "",
 	jiraUnread = 0,
+	vacationPreview = "",
+	vacationSentAt = "",
+	vacationUnread = 0,
 )
 
 internal val previewEmptyContent = ChatState.Content(
@@ -120,6 +123,9 @@ internal val previewEmptyContent = ChatState.Content(
 	jiraPreview = "",
 	jiraSentAt = "",
 	jiraUnread = 0,
+	vacationPreview = "",
+	vacationSentAt = "",
+	vacationUnread = 0,
 )
 
 internal val previewDiscussionsContent = ChatState.Content(
@@ -138,6 +144,9 @@ internal val previewDiscussionsContent = ChatState.Content(
 	jiraPreview = "",
 	jiraSentAt = "",
 	jiraUnread = 0,
+	vacationPreview = "",
+	vacationSentAt = "",
+	vacationUnread = 0,
 )
 
 internal val previewExternalContent = ChatState.Content(
@@ -156,6 +165,9 @@ internal val previewExternalContent = ChatState.Content(
 	jiraPreview = "",
 	jiraSentAt = "",
 	jiraUnread = 0,
+	vacationPreview = "",
+	vacationSentAt = "",
+	vacationUnread = 0,
 )
 
 internal val previewCreateContent = ChatState.Content(
@@ -174,4 +186,7 @@ internal val previewCreateContent = ChatState.Content(
 	jiraPreview = "",
 	jiraSentAt = "",
 	jiraUnread = 0,
+	vacationPreview = "",
+	vacationSentAt = "",
+	vacationUnread = 0,
 )

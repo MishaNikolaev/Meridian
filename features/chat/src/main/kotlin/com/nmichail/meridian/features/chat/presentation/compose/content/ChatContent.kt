@@ -320,6 +320,9 @@ private fun SectionPage(
 			jiraPreview = state.jiraPreview,
 			jiraSentAt = state.jiraSentAt,
 			jiraUnread = state.jiraUnread,
+			vacationPreview = state.vacationPreview,
+			vacationSentAt = state.vacationSentAt,
+			vacationUnread = state.vacationUnread,
 		)
 
 		ChatSection.DISCUSSIONS -> DiscussionsPage(
