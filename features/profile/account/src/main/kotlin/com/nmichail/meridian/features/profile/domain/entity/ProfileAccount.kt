@@ -13,4 +13,6 @@ data class ProfileAccount(
 	val host: String,
 	val photo: String,
 	val userId: String,
+	val online: Boolean,
+	val lastSeenAt: String,
 )

@@ -61,6 +61,8 @@ class PersonViewModelTest {
 		email = "chief@name.ru",
 		phone = "",
 		photo = "",
+		online = false,
+		lastSeenAt = "",
 	)
 
 	@Test
@@ -90,6 +92,8 @@ class PersonViewModelTest {
 				email = card.email,
 				phone = card.phone,
 				photo = card.photo,
+				online = card.online,
+				lastSeenAt = card.lastSeenAt,
 				corporate = true,
 			),
 			viewModel.state.value,
@@ -124,6 +128,8 @@ class PersonViewModelTest {
 				email = card.email,
 				phone = card.phone,
 				photo = card.photo,
+				online = card.online,
+				lastSeenAt = card.lastSeenAt,
 				corporate = true,
 			),
 			viewModel.state.value,
@@ -201,6 +207,8 @@ class PersonViewModelTest {
 				email = card.email,
 				phone = card.phone,
 				photo = card.photo,
+				online = card.online,
+				lastSeenAt = card.lastSeenAt,
 				corporate = true,
 			),
 			viewModel.state.value,

@@ -20,6 +20,8 @@ internal fun ProfileDto.toAccount(email: String, host: String, userId: String): 
 	host = host,
 	photo = photoId.orEmpty(),
 	userId = userId,
+	online = online,
+	lastSeenAt = lastSeenAt.orEmpty(),
 )
 
 internal fun String.statusPayload(): JsonObject = buildJsonObject {

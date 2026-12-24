@@ -14,4 +14,6 @@ data class PersonProfile(
 	val email: String,
 	val phone: String,
 	val photo: String,
+	val online: Boolean,
+	val lastSeenAt: String,
 )

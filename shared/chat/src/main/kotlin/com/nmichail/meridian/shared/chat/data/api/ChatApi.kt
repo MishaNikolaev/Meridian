@@ -7,6 +7,7 @@ import com.nmichail.meridian.shared.chat.data.dto.KeyDto
 import com.nmichail.meridian.shared.chat.data.dto.MessageDto
 import com.nmichail.meridian.shared.chat.data.dto.MessagePageDto
 import com.nmichail.meridian.shared.chat.data.dto.PostMessageDto
+import com.nmichail.meridian.shared.chat.data.dto.StatusDto
 import com.nmichail.meridian.shared.chat.data.dto.ReactionRequestDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadRequestDto
 import com.nmichail.meridian.shared.chat.data.dto.UserCardDto
@@ -19,6 +20,7 @@ import de.jensklingenberg.ktorfit.http.Path
 import de.jensklingenberg.ktorfit.http.Query
 import io.ktor.client.statement.HttpStatement
 
+@Suppress("TooManyFunctions")
 interface ChatApi {
 
 	@GET("api/gateway/chats")
@@ -50,4 +52,7 @@ interface ChatApi {
 
 	@GET("api/gateway/users")
 	suspend fun getUsers(@Query("query") query: String): List<UserCardDto>
+
+	@GET("api/gateway/profile/{userId}")
+	suspend fun getProfile(@Path("userId") userId: String): StatusDto
 }

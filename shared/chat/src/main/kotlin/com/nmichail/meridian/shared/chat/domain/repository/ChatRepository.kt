@@ -5,6 +5,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
+import com.nmichail.meridian.shared.chat.domain.entity.PersonStatus
 import com.nmichail.meridian.shared.chat.domain.entity.Poll
 import com.nmichail.meridian.shared.chat.domain.entity.PollEnd
 import com.nmichail.meridian.shared.chat.domain.entity.Vote
@@ -22,6 +23,8 @@ interface ChatRepository {
 	suspend fun createChat(type: ChatType, title: String, usernames: List<String>): CreatedChat
 
 	suspend fun findPerson(username: String): ChatPerson
+
+	suspend fun loadStatus(userId: String): PersonStatus
 
 	suspend fun loadMessages(chatId: String): ChatThread
 

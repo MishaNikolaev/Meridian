@@ -65,6 +65,8 @@ class ProfileViewModelTest {
 		host = "meridian.mtc.ru",
 		photo = "",
 		userId = "chief",
+		online = true,
+		lastSeenAt = "",
 	)
 
 	@Test
@@ -89,6 +91,8 @@ class ProfileViewModelTest {
 				host = account.host,
 				photo = account.photo,
 				userId = account.userId,
+				online = account.online,
+				lastSeenAt = account.lastSeenAt,
 				installing = false,
 				savingStatus = false,
 				photoSaved = false,

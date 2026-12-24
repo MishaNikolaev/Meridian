@@ -17,4 +17,6 @@ data class PersonDto(
 	val email: String,
 	val phone: String,
 	val photo: String,
+	val online: Boolean = false,
+	val lastSeenAt: String = "",
 )

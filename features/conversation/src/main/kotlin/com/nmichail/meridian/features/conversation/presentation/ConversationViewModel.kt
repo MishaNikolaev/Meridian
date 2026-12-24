@@ -34,6 +34,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.usecase.DeleteMessageUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadMessagesUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.LoadStatusUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadCachedMessagesUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkReadUseCase
@@ -85,6 +86,7 @@ class ConversationViewModel @Inject constructor(
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val saveForwardDraftUseCase: SaveForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
+	private val loadStatusUseCase: LoadStatusUseCase,
 	) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
 
 	override fun initState(): ConversationState = ConversationState.Initial
@@ -195,6 +197,8 @@ class ConversationViewModel @Inject constructor(
 		personId = load.personId,
 		barPhoto = "",
 		description = "",
+		statusOnline = false,
+		statusLastSeen = "",
 		files = emptyList(),
 		fileName = "",
 		previews = emptyList(),
@@ -233,6 +237,32 @@ class ConversationViewModel @Inject constructor(
 		} catch ::handleRefreshFailure
 		handleListen()
 		handleLoadMessages()
+		handleLoadStatus()
+	}
+
+	private fun handleLoadStatus() {
+		val current = state.value as? ConversationState.Content ?: return
+
+		if (current.personId.isEmpty()) {
+			return
+		}
+
+		launchTry {
+			val status = loadStatusUseCase(current.personId)
+			val shown = state.value as? ConversationState.Content ?: return@launchTry
+
+			if (shown.personId != current.personId) {
+				return@launchTry
+			}
+
+			setState(
+				shown.copy(
+					statusOnline = status.online,
+					statusLastSeen = status.lastSeenAt,
+				),
+			)
+		} catch { ignored ->
+		}
 	}
 
 	private fun handleListen() {
@@ -1119,6 +1149,7 @@ class ConversationViewModel @Inject constructor(
 			),
 		)
 		handleDraft(current.draft)
+		handleLoadStatus()
 
 		launchTry {
 			applyFaces(noteFacesUseCase(thread.faceIds()))

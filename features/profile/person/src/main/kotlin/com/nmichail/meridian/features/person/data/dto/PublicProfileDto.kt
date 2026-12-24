@@ -16,4 +16,6 @@ data class PublicProfileDto(
 	val email: String?,
 	val phone: String?,
 	val photoId: String?,
+	val online: Boolean = false,
+	val lastSeenAt: String? = null,
 )

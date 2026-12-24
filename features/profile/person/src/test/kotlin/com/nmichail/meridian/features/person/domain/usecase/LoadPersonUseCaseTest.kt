@@ -31,6 +31,8 @@ class LoadPersonUseCaseTest {
 		email = "chief@name.ru",
 		phone = "",
 		photo = "",
+		online = false,
+		lastSeenAt = "",
 	)
 
 	@Test

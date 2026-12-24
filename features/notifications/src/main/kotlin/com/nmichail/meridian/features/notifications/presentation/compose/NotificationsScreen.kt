@@ -54,21 +54,49 @@ fun NotificationsScreen(
 		onIntent(NotificationsIntent.Load)
 	}
 
+	val current = uiState
+
+	if (current is NotificationsState.Content && current.items.isNotEmpty()) {
+		LazyColumn(
+			modifier = Modifier
+				.fillMaxSize()
+				.background(palette.page),
+			contentPadding = PaddingValues(bottom = 24.dp),
+		) {
+			item(key = "title") {
+				NotificationsTitle()
+			}
+			items(current.items, key = { item -> item.event.id }) { item ->
+				NotificationRow(
+					event = item.event,
+					timeLabel = item.timeLabel,
+					onClick = { onIntent(NotificationsIntent.Open(item.event)) },
+				)
+			}
+		}
+
+		return
+	}
+
+	NotificationsStatus(
+		current = current,
+		onRetry = { onIntent(NotificationsIntent.Load) },
+	)
+}
+
+@Composable
+private fun NotificationsStatus(
+	current: NotificationsState,
+	onRetry: () -> Unit,
+) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.page),
 	) {
-		Text(
-			text = stringResource(R.string.notifications_title),
-			style = MeridianType.titleCard,
-			color = palette.textPrimary,
-			modifier = Modifier
-				.fillMaxWidth()
-				.padding(horizontal = 16.dp, vertical = 16.dp),
-		)
+		NotificationsTitle()
 
-		when (val current = uiState) {
+		when (current) {
 			NotificationsState.Initial,
 			NotificationsState.Loading,
 			-> Box(
@@ -87,28 +115,25 @@ fun NotificationsScreen(
 				MUiErrorInPlace(
 					message = stringResource(current.message),
 					retry = stringResource(UiR.string.error_retry),
-					onRetry = { onIntent(NotificationsIntent.Load) },
+					onRetry = onRetry,
 				)
 			}
 
-			is NotificationsState.Content -> if (current.items.isEmpty()) {
-				NotificationsEmpty()
-			} else {
-				LazyColumn(
-					modifier = Modifier.fillMaxSize(),
-					contentPadding = PaddingValues(bottom = 24.dp),
-				) {
-					items(current.items, key = { item -> item.event.id }) { item ->
-						NotificationRow(
-							event = item.event,
-							timeLabel = item.timeLabel,
-							onClick = { onIntent(NotificationsIntent.Open(item.event)) },
-						)
-					}
-				}
-			}
+			is NotificationsState.Content -> NotificationsEmpty()
 		}
 	}
+}
+
+@Composable
+private fun NotificationsTitle() {
+	Text(
+		text = stringResource(R.string.notifications_title),
+		style = MeridianType.titleCard,
+		color = palette.textPrimary,
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(horizontal = 16.dp, vertical = 16.dp),
+	)
 }
 
 @Composable
