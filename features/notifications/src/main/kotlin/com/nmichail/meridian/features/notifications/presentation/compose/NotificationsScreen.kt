@@ -171,7 +171,9 @@ private fun NotificationRow(
 		} else if (event.chatId == JIRA_CHAT || event.photoId == JIRA_CHAT) {
 			AtlassianNoticeAvatar()
 		} else if (event.chatId == VACATION_CHAT || event.photoId == VACATION_CHAT) {
-			VacationNoticeAvatar()
+			NoticePhotoAvatar(UiR.drawable.vacation_bot_avatar)
+		} else if (event.chatId == CONFERENCE_CHAT || event.photoId == CONFERENCE_CHAT) {
+			NoticePhotoAvatar(UiR.drawable.conference_bot_avatar)
 		} else {
 			PhotoFace(
 				name = event.chatTitle.ifBlank { event.title },
@@ -226,7 +228,7 @@ private fun notificationBody(event: NotificationEvent): String = when (event.kin
 }
 
 @Composable
-private fun BotNoticeAvatar() {
+private fun BotNoticeAvatar(initials: String = "CR") {
 	Box(
 		modifier = Modifier
 			.size(48.dp)
@@ -236,7 +238,7 @@ private fun BotNoticeAvatar() {
 		contentAlignment = Alignment.Center,
 	) {
 		Text(
-			text = "CR",
+			text = initials,
 			style = MeridianType.bodyName.copy(fontWeight = FontWeight.Bold),
 			color = Color.Black,
 		)
@@ -264,9 +266,9 @@ private fun AtlassianNoticeAvatar() {
 }
 
 @Composable
-private fun VacationNoticeAvatar() {
+private fun NoticePhotoAvatar(drawable: Int) {
 	Image(
-		painter = painterResource(UiR.drawable.vacation_bot_avatar),
+		painter = painterResource(drawable),
 		contentDescription = null,
 		modifier = Modifier.size(48.dp).clip(CircleShape),
 		contentScale = ContentScale.Crop,
@@ -276,6 +278,7 @@ private fun VacationNoticeAvatar() {
 private const val BOT_CHAT = "bot:review"
 private const val JIRA_CHAT = "bot:jira"
 private const val VACATION_CHAT = "bot:vacation"
+private const val CONFERENCE_CHAT = "bot:conference"
 
 private fun String.withVoiceLabel(label: String): String {
 	val preview = substringAfter(": ").takeIf { this != it } ?: this
