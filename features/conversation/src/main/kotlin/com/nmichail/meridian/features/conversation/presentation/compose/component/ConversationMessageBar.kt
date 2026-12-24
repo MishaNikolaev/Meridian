@@ -59,11 +59,12 @@ import com.nmichail.meridian.features.conversation.presentation.compose.attach.P
 import com.nmichail.meridian.features.conversation.presentation.compose.message.FileMark
 import com.nmichail.meridian.shared.voice.presentation.compose.RecordBar
 import com.nmichail.meridian.shared.voice.presentation.compose.VoiceButton
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Suppress("LongMethod", "CyclomaticComplexMethod", "MagicNumber")
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MessageBar(
 	draft: String,

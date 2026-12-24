@@ -1,6 +1,7 @@
 package com.nmichail.meridian.core.network.error
 
 import com.nmichail.meridian.core.network.R
+import java.util.concurrent.CancellationException
 
 open class GatewayException(
 	val code: GatewayCode,
@@ -9,7 +10,7 @@ open class GatewayException(
 ) : Exception(message)
 
 fun Throwable.userMessage(): Int {
-	if (this is java.util.concurrent.CancellationException) {
+	if (this is CancellationException) {
 		throw this
 	}
 	val state = (this as? Exception)?.let(ErrorStateConverter()::convert)

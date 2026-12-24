@@ -2,6 +2,8 @@ package com.nmichail.meridian.features.conversation.presentation.compose.attach
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -77,7 +79,7 @@ internal fun AttachSheet(
 	val keyboard = LocalSoftwareKeyboardController.current
 	var photos by remember { mutableStateOf<List<RecentFile>>(emptyList()) }
 	var docs by remember { mutableStateOf<List<RecentFile>>(emptyList()) }
-	var chosen by remember { mutableStateOf<List<android.net.Uri>>(emptyList()) }
+	var chosen by remember { mutableStateOf<List<Uri>>(emptyList()) }
 	val actions = rememberAttachActions(
 		onFile = onFile,
 		onChosen = onPhotos,
@@ -137,10 +139,10 @@ internal fun AttachSheet(
 private fun AttachPanel(
 	photos: List<RecentFile>,
 	docs: List<RecentFile>,
-	chosen: List<android.net.Uri>,
+	chosen: List<Uri>,
 	onDismiss: () -> Unit,
-	onToggle: (android.net.Uri) -> Unit,
-	onPhoto: (android.net.Uri) -> Unit,
+	onToggle: (Uri) -> Unit,
+	onPhoto: (Uri) -> Unit,
 	onCamera: () -> Unit,
 	onBrowse: () -> Unit,
 	onImages: () -> Unit,
@@ -204,8 +206,8 @@ private fun AttachPanel(
 @Composable
 private fun GalleryGrid(
 	photos: List<RecentFile>,
-	chosen: List<android.net.Uri>,
-	onToggle: (android.net.Uri) -> Unit,
+	chosen: List<Uri>,
+	onToggle: (Uri) -> Unit,
 	onCamera: () -> Unit,
 	onAllow: () -> Unit,
 	modifier: Modifier = Modifier,
@@ -336,7 +338,7 @@ private fun rememberAttachActions(
 		}
 	}
 	val storage = rememberStorage(onFile)
-	var cameraUri by remember { mutableStateOf<android.net.Uri?>(null) }
+	var cameraUri by remember { mutableStateOf<Uri?>(null) }
 	val camera = rememberLauncherForActivityResult(TakePicture()) { saved ->
 		val uri = cameraUri
 		if (!saved || uri == null) return@rememberLauncherForActivityResult
@@ -375,7 +377,7 @@ private fun rememberAttachActions(
 		},
 		allowed = { host ->
 			permissions.any { permission ->
-				host.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+				host.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 			}
 		},
 	)
@@ -396,7 +398,7 @@ private fun mediaPermissions(): Array<String> = if (Build.VERSION.SDK_INT >= Bui
 	arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
-private fun Context.cameraUri(): android.net.Uri {
+private fun Context.cameraUri(): Uri {
 	val file = File(File(cacheDir, "files").apply { mkdirs() }, "camera.jpg")
 	file.delete()
 	file.createNewFile()

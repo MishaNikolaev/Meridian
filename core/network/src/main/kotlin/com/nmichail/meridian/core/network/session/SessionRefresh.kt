@@ -10,6 +10,7 @@ import io.ktor.client.plugins.Sender
 import io.ktor.client.plugins.plugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.http.HttpHeaders
+import java.util.Base64
 
 fun HttpClient.installSessionRefresh(refresher: SessionRefresher) {
 	plugin(HttpSend).intercept { request ->
@@ -74,7 +75,7 @@ private fun decode(payload: String): String? {
 	val remainder = payload.length % PAD
 	val padded = if (remainder == 0) payload else payload + "=".repeat(PAD - remainder)
 	return try {
-		String(java.util.Base64.getUrlDecoder().decode(padded), Charsets.UTF_8)
+		String(Base64.getUrlDecoder().decode(padded), Charsets.UTF_8)
 	} catch (_: IllegalArgumentException) {
 		null
 	}

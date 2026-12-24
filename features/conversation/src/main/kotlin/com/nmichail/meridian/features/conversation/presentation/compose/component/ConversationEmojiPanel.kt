@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.component
 
+import android.graphics.Color
 import android.util.DisplayMetrics
 import android.util.TypedValue
 import android.view.ContextThemeWrapper
@@ -65,7 +66,7 @@ internal fun EmojiPanel(
 						ViewGroup.LayoutParams.MATCH_PARENT,
 						ViewGroup.LayoutParams.MATCH_PARENT,
 					)
-					setBackgroundColor(android.graphics.Color.TRANSPARENT)
+					setBackgroundColor(Color.TRANSPARENT)
 					setOnEmojiPickedListener { item -> onPick.value(item.emoji) }
 				}
 			},

@@ -2,6 +2,7 @@ package com.nmichail.meridian.core.network.device
 
 import android.util.Base64
 import java.security.SecureRandom
+import java.util.UUID
 import org.bouncycastle.crypto.generators.Ed25519KeyPairGenerator
 import org.bouncycastle.crypto.params.Ed25519KeyGenerationParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
@@ -21,7 +22,7 @@ class DeviceIdentity internal constructor(
 		fun generate(): DeviceIdentity {
 			val key = generateKeyPair()
 			return DeviceIdentity(
-				deviceId = java.util.UUID.randomUUID().toString(),
+				deviceId = UUID.randomUUID().toString(),
 				publicKey = key.publicKey,
 				privateKey = key.privateKey,
 			)

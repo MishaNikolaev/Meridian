@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 import com.nmichail.meridian.component.photo.PhotoFace
@@ -110,7 +111,7 @@ private fun DayBar(day: Int, onDay: (Int) -> Unit) {
 			style = MeridianType.bodyDefault,
 			color = palette.textPrimary,
 			modifier = Modifier.fillMaxWidth(),
-			textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+			textAlign = TextAlign.Center,
 		)
 		Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
 			repeat(times = PLAN_DAYS) { index ->
@@ -119,7 +120,7 @@ private fun DayBar(day: Int, onDay: (Int) -> Unit) {
 					text = planNumber(index),
 					style = MeridianType.captionSmall,
 					color = if (on) palette.textOnAccent else palette.textPrimary,
-					textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+					textAlign = TextAlign.Center,
 					modifier = Modifier
 						.weight(1f)
 						.clip(RoundedCornerShape(10.dp))
@@ -178,7 +179,7 @@ private fun BusyTable(busyPersons: List<BusyPerson>, contactList: List<Contact>)
 					style = MeridianType.captionSmall,
 					color = palette.textSecondary,
 					modifier = Modifier.weight(1f),
-					textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+					textAlign = TextAlign.Center,
 				)
 			}
 		}

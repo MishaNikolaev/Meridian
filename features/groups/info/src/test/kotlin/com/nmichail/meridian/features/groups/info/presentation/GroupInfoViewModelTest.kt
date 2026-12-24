@@ -6,6 +6,7 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoU
 import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
+import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.validation.username.ValidateUsernameUseCase
@@ -63,7 +64,7 @@ class GroupInfoViewModelTest {
 	private val isChatNotificationsEnabledUseCase: IsChatNotificationsEnabledUseCase = mock()
 	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase = mock()
 	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase = mock()
-	private val matchGroupEpicUseCase: com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase = mock()
+	private val matchGroupEpicUseCase: MatchGroupEpicUseCase = mock()
 	private val router: GroupInfoRouter = mock()
 	private val viewModel = GroupInfoViewModel(
 		readChatProfileUseCase,

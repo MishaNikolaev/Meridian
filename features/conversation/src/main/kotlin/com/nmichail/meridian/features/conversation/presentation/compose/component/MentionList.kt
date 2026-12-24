@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
@@ -151,7 +152,7 @@ private fun AllRow(members: Int, marked: Boolean, onClick: () -> Unit) {
 			contentAlignment = Alignment.Center,
 		) {
 			Image(
-				painter = painterResource(com.nmichail.meridian.component.ui.R.drawable.ic_tab_people),
+				painter = painterResource(UiR.drawable.ic_tab_people),
 				contentDescription = null,
 				colorFilter = ColorFilter.tint(palette.accentPrimary),
 				modifier = Modifier.size(22.dp),

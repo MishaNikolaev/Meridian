@@ -26,7 +26,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import java.time.format.TextStyle
+import java.util.Locale
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
@@ -114,7 +117,7 @@ private fun PlanMonth(days: List<LocalDate>) {
 private fun PlanDays(
 	days: List<LocalDate>,
 	today: LocalDate,
-	dayWidth: androidx.compose.ui.unit.Dp,
+	dayWidth: Dp,
 ) {
 	Column(modifier = Modifier.height(52.dp)) {
 		Box(modifier = Modifier.height(18.dp))
@@ -191,7 +194,7 @@ private fun PlanBarRow(
 	task: JiraIssue,
 	owner: PlanOwner?,
 	days: List<LocalDate>,
-	dayWidth: androidx.compose.ui.unit.Dp,
+	dayWidth: Dp,
 	today: LocalDate,
 	onIntent: (PlanIntent) -> Unit,
 ) {
@@ -261,4 +264,4 @@ internal fun planKey(key: String): String {
 }
 
 private fun weekday(day: LocalDate): String =
-	day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.forLanguageTag("ru")).take(1).uppercase()
+	day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.forLanguageTag("ru")).take(1).uppercase()

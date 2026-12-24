@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
@@ -257,7 +258,7 @@ private fun PlanLegend(tasks: List<JiraIssue>) {
 }
 
 @Composable
-private fun LegendPill(text: String, color: androidx.compose.ui.graphics.Color) {
+private fun LegendPill(text: String, color: Color) {
 	Row(
 		modifier = Modifier
 			.clip(RoundedCornerShape(12.dp))
