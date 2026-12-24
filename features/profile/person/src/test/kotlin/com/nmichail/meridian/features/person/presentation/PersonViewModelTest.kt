@@ -55,6 +55,7 @@ class PersonViewModelTest {
 		office = "Новосибирск, М. Малкова 54",
 		server = "meridian.name.ru",
 		status = "в сети",
+		vacationUntil = "",
 		manager = "Новикова Анна Павловна",
 		managerId = "2f288e3d-c526-4f8d-b4bf-28c4779fd60a",
 		email = "chief@name.ru",

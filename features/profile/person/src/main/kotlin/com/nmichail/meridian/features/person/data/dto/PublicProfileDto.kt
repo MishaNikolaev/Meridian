@@ -6,6 +6,7 @@ import kotlinx.serialization.Serializable
 data class PublicProfileDto(
 	val displayName: String,
 	val statusText: String?,
+	val vacationUntil: String?,
 	val position: String?,
 	val department: String?,
 	val division: String?,
