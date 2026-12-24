@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
@@ -144,6 +145,8 @@ private fun NotificationRow(
 			BotNoticeAvatar()
 		} else if (event.chatId == JIRA_CHAT || event.photoId == JIRA_CHAT) {
 			AtlassianNoticeAvatar()
+		} else if (event.chatId == VACATION_CHAT || event.photoId == VACATION_CHAT) {
+			VacationNoticeAvatar()
 		} else {
 			PhotoFace(
 				name = event.chatTitle.ifBlank { event.title },
@@ -235,8 +238,19 @@ private fun AtlassianNoticeAvatar() {
 	}
 }
 
+@Composable
+private fun VacationNoticeAvatar() {
+	Image(
+		painter = painterResource(UiR.drawable.vacation_bot_avatar),
+		contentDescription = null,
+		modifier = Modifier.size(48.dp).clip(CircleShape),
+		contentScale = ContentScale.Crop,
+	)
+}
+
 private const val BOT_CHAT = "bot:review"
 private const val JIRA_CHAT = "bot:jira"
+private const val VACATION_CHAT = "bot:vacation"
 
 private fun String.withVoiceLabel(label: String): String {
 	val preview = substringAfter(": ").takeIf { this != it } ?: this
