@@ -16,7 +16,7 @@ include(
 
 	":features:mainhost",
 	":features:chat",
-	":features:bots",
+	":features:bots:botchat",
 	":features:bots:github",
 	":features:bots:atlassian",
 	":features:groups",

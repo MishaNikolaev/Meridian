@@ -90,7 +90,7 @@ dependencies {
 	implementation(projects.features.calls.ring)
 	implementation(projects.features.mainhost)
 	implementation(projects.features.chat)
-	implementation(projects.features.bots)
+	implementation(projects.features.bots.botchat)
 	implementation(projects.features.groups)
 	implementation(projects.features.groups.info)
 	implementation(projects.features.search)

@@ -3,6 +3,10 @@ plugins {
 	id("org.jetbrains.kotlin.kapt")
 }
 
+android {
+	namespace = "com.nmichail.meridian.features.bots"
+}
+
 dependencies {
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
