@@ -21,6 +21,7 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 		const val BOT_CHAT = "bot:review"
 		const val JIRA_CHAT = "bot:jira"
 		const val VACATION_CHAT = "bot:vacation"
+		const val CONFERENCE_CHAT = "bot:conference"
 	}
 
 	private val mutex = Mutex()
@@ -101,5 +102,5 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 	}
 
 	private fun NotificationEvent.botChat(): Boolean =
-		chatId == BOT_CHAT || chatId == JIRA_CHAT || chatId == VACATION_CHAT
+		chatId == BOT_CHAT || chatId == JIRA_CHAT || chatId == VACATION_CHAT || chatId == CONFERENCE_CHAT
 }

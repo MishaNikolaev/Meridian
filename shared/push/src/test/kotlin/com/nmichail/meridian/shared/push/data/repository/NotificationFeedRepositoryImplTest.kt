@@ -142,6 +142,14 @@ class NotificationFeedRepositoryImplTest {
 
 		assertEquals("bot:vacation", actual)
 	}
+
+	@Test
+	fun `append conference bot notification EXPECT bot avatar id`() = runTest {
+		repository.append(event(id = "1", messageId = "m1", createdAt = 1, chatId = "bot:conference"))
+		val actual = repository.observe().first().single().photoId
+
+		assertEquals("bot:conference", actual)
+	}
 }
 
 private class MemoryNotificationFeedDataSource : NotificationFeedDataSource {
