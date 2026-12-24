@@ -126,7 +126,7 @@ internal fun atlassianAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap 
 	}
 	canvas.drawCircle(size / 2f, size / 2f, size / 2f, fill)
 	canvas.drawCircle(size / 2f, size / 2f, size / 2f - stroke.strokeWidth / 2f, stroke)
-	val mark = android.graphics.BitmapFactory.decodeResource(context.resources, UiR.drawable.atlassian_mark)
+	val mark = BitmapFactory.decodeResource(context.resources, UiR.drawable.atlassian_mark)
 	val inset = (size * 0.18f).toInt()
 	canvas.drawBitmap(mark, null, Rect(inset, inset, size - inset, size - inset), Paint(Paint.ANTI_ALIAS_FLAG))
 	return output
@@ -162,7 +162,13 @@ private fun avatarColor(name: String): Int {
 
 internal const val BOT_REVIEW_CHAT = "bot:review"
 internal const val BOT_JIRA_CHAT = "bot:jira"
+internal fun conferenceAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
+	val photo = BitmapFactory.decodeResource(context.resources, UiR.drawable.conference_bot_avatar)
+	return Bitmap.createScaledBitmap(photo, size, size, true).asCircle()
+}
+
 internal const val BOT_VACATION_CHAT = "bot:vacation"
+internal const val BOT_CONFERENCE_CHAT = "bot:conference"
 
 private const val AVATAR_SIZE = 256
 private const val TEXT_SIZE_RATIO = 0.38f
