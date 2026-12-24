@@ -17,7 +17,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,14 +60,7 @@ fun PersonScreen(
 	val snackBarHostState = remember { SnackbarHostState() }
 	val context = LocalContext.current
 
-	LaunchedEffect(Unit) {
-		onIntent(
-			PersonIntent.Load(
-				userId = userId,
-				corporate = corporate,
-			),
-		)
-	}
+	PersonLoad(userId = userId, corporate = corporate, onIntent = onIntent)
 
 	LiveDataEffect(event) { value ->
 		val message = when (value) {

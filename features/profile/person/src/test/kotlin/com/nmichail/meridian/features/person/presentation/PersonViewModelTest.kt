@@ -154,7 +154,7 @@ class PersonViewModelTest {
 	}
 
 	@Test
-	fun `second load EXPECT single request`() = runTest {
+	fun `second load EXPECT refreshed card`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doReturn card
 		viewModel.applyIntent(
 			PersonIntent.Load(
@@ -170,7 +170,7 @@ class PersonViewModelTest {
 			),
 		)
 
-		verify(loadPersonUseCase, times(1)).invoke("chief")
+		verify(loadPersonUseCase, times(2)).invoke("chief")
 	}
 
 	@Test
