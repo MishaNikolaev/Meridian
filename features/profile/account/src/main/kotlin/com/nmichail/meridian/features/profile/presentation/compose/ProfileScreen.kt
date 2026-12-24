@@ -178,9 +178,10 @@ private fun ColumnScope.ProfileList(
 		IdentityCard(
 			name = content.name,
 			position = content.position,
-			host = content.host,
 			status = content.status,
 			vacationUntil = content.vacationUntil,
+			online = content.online,
+			lastSeenAt = content.lastSeenAt,
 			draft = content.statusDraft,
 			photo = content.photo,
 			installing = content.installing,

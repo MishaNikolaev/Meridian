@@ -14,4 +14,6 @@ data class ProfileDto(
 	val managerUserId: String?,
 	val email: String?,
 	val photoId: String?,
+	val online: Boolean = false,
+	val lastSeenAt: String? = null,
 )

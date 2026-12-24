@@ -8,7 +8,6 @@
 	<string name="profile_set_status">Установить статус</string>
 	<string name="profile_save_status">Сохранить статус</string>
 	<string name="profile_vacation_title">В отпуске до %1$s</string>
-	<string name="profile_connected">%1$s подключён</string>
 	<string name="profile_corporate">Корпоративная информация</string>
 	<string name="profile_server">Корпоративный сервер</string>
 	<string name="profile_division">Департамент</string>

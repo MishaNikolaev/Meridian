@@ -89,6 +89,8 @@ class ProfileViewModel @Inject constructor(
 					host = loaded.profile.host,
 					photo = loaded.profile.photo,
 					userId = loaded.profile.userId,
+					online = loaded.profile.online,
+					lastSeenAt = loaded.profile.lastSeenAt,
 					installing = content?.installing ?: false,
 					savingStatus = content?.savingStatus ?: false,
 					photoSaved = content?.photoSaved ?: false,

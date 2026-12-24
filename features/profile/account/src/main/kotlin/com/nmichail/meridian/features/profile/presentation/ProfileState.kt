@@ -25,6 +25,8 @@ sealed interface ProfileState {
 		val host: String,
 		val photo: String,
 		val userId: String,
+		val online: Boolean,
+		val lastSeenAt: String,
 		val installing: Boolean,
 		val savingStatus: Boolean,
 		val photoSaved: Boolean,

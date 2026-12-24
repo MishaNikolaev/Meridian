@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +31,7 @@ import com.nmichail.meridian.component.photo.PhotoPicker
 import com.nmichail.meridian.component.ui.field.MUiTextField
 import com.nmichail.meridian.component.ui.field.model.MUiFieldIcon
 import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
+import com.nmichail.meridian.component.ui.status.statusNote
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.R
@@ -41,9 +41,10 @@ import com.nmichail.meridian.features.profile.presentation.ProfileIntent
 internal fun IdentityCard(
 	name: String,
 	position: String,
-	host: String,
 	status: String,
 	vacationUntil: String,
+	online: Boolean,
+	lastSeenAt: String,
 	draft: String?,
 	photo: String,
 	installing: Boolean,
@@ -92,9 +93,7 @@ internal fun IdentityCard(
 					)
 				}
 
-				if (host.isNotBlank()) {
-					ProfileHost(host = host)
-				}
+				ProfileStatusNote(online = online, lastSeenAt = lastSeenAt)
 			}
 		}
 
@@ -117,25 +116,23 @@ internal fun IdentityCard(
 }
 
 @Composable
-private fun ProfileHost(host: String) {
-	Row(
-		modifier = Modifier.padding(top = 8.dp),
-		verticalAlignment = Alignment.CenterVertically,
-		horizontalArrangement = Arrangement.spacedBy(6.dp),
-	) {
-		Box(
-			modifier = Modifier
-				.size(8.dp)
-				.clip(CircleShape)
-				.background(palette.statusSuccess),
-		)
+private fun ProfileStatusNote(online: Boolean, lastSeenAt: String) {
+	val note = statusNote(
+		online = online,
+		lastSeenAt = lastSeenAt,
+		onlineShown = false,
+	)
 
-		Text(
-			text = stringResource(R.string.profile_connected, host),
-			style = MeridianType.captionDefault,
-			color = palette.statusSuccess,
-		)
+	if (note.isEmpty()) {
+		return
 	}
+
+	Text(
+		text = note,
+		style = MeridianType.captionDefault,
+		color = palette.textSecondary,
+		modifier = Modifier.padding(top = 8.dp),
+	)
 }
 
 @Composable
