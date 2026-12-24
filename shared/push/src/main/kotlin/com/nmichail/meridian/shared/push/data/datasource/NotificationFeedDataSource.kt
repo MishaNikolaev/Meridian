@@ -27,6 +27,7 @@ class NotificationFeedDataSourceImpl @Inject constructor(
 		const val KEY = "feed"
 		const val BOT_CHAT = "bot:review"
 		const val JIRA_CHAT = "bot:jira"
+		const val VACATION_CHAT = "bot:vacation"
 	}
 
 	private val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -52,9 +53,12 @@ class NotificationFeedDataSourceImpl @Inject constructor(
 	}
 
 	private fun NotificationEvent.withBotPhoto(): NotificationEvent {
-		if ((chatId != BOT_CHAT && chatId != JIRA_CHAT) || photoId.isNotBlank()) {
+		if (!botChat() || photoId.isNotBlank()) {
 			return this
 		}
 		return copy(photoId = chatId)
 	}
+
+	private fun NotificationEvent.botChat(): Boolean =
+		chatId == BOT_CHAT || chatId == JIRA_CHAT || chatId == VACATION_CHAT
 }
