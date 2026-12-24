@@ -163,7 +163,7 @@ private fun BotChatContent(
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			items(chat.messages, key = { it.id }) { message ->
-				BotBubble(message = message, onIntent = onIntent)
+				BotBubble(message = message, selfId = chat.selfId, onIntent = onIntent)
 			}
 		}
 		BotComposer(chat = chat, onIntent = onIntent)
@@ -173,6 +173,7 @@ private fun BotChatContent(
 @Composable
 private fun BotBubble(
 	message: BotMessage,
+	selfId: String,
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	Column(
@@ -211,7 +212,7 @@ private fun BotBubble(
 				}
 
 				if (message.text.isNotEmpty()) {
-					BotMessageText(text = message.text, color = ink, onIntent = onIntent)
+					BotMessageText(text = message.text, color = ink, selfId = selfId, onIntent = onIntent)
 				}
 				message.meta.forEach { line ->
 					BotMetaLine(line)
@@ -307,6 +308,7 @@ private fun BotMetaLine(line: String) {
 private fun BotMessageText(
 	text: String,
 	color: Color,
+	selfId: String,
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val lines = text.lines()
@@ -316,12 +318,15 @@ private fun BotMessageText(
 		text
 	}
 
-	if (messageText.contains("http") || messageText.contains("meridian.mtc.ru/c/")) {
+	if (listOf("http", "meridian.mtc.ru/c/", "@").any(messageText::contains)) {
 		MUiLinkedText(
 			text = messageText,
 			style = MeridianType.bodyRegular,
 			textColor = color,
+			mentionColor = palette.accentPrimary,
+			selfId = selfId,
 			onLinkClick = { url -> onIntent(BotChatIntent.OpenLink(url)) },
+			onMentionClick = { username -> onIntent(BotChatIntent.OpenPerson(username)) },
 		)
 		return
 	}

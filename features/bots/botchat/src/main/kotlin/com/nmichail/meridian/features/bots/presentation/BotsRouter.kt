@@ -11,4 +11,6 @@ interface BotsRouter {
 	fun openLink(url: String)
 
 	fun openConference(code: String, title: String)
+
+	fun navigateToPerson(userId: String, corporate: Boolean)
 }

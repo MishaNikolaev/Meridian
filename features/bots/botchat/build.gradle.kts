@@ -22,6 +22,8 @@ dependencies {
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.shared.bots.botchat)
+	implementation(projects.shared.organization)
+	implementation(projects.shared.session)
 	implementation(projects.features.bots.github)
 	implementation(projects.features.bots.atlassian)
 

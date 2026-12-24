@@ -7,6 +7,8 @@ import com.nmichail.meridian.shared.bots.domain.usecase.ActBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotMessagesUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.SendBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.StartBotUseCase
+import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
+import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -24,12 +26,16 @@ class BotChatViewModelTest {
 	private val loadBotMessagesUseCase: LoadBotMessagesUseCase = mock()
 	private val sendBotMessageUseCase: SendBotMessageUseCase = mock()
 	private val actBotMessageUseCase: ActBotMessageUseCase = mock()
+	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
+	private val getUserIdUseCase: GetUserIdUseCase = mock()
 	private val router: BotsRouter = mock()
 	private val viewModel = BotChatViewModel(
 		startBotUseCase,
 		loadBotMessagesUseCase,
 		sendBotMessageUseCase,
 		actBotMessageUseCase,
+		readOrganizationMembersUseCase,
+		getUserIdUseCase,
 		mock<ErrorDelegate>(),
 		router,
 	)

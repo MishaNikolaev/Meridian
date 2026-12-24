@@ -5,11 +5,12 @@ import com.nmichail.meridian.core.presentation.di.ViewModelKey
 import com.nmichail.meridian.features.bots.presentation.BotCardViewModel
 import com.nmichail.meridian.features.bots.presentation.BotChatViewModel
 import com.nmichail.meridian.shared.bots.di.BotsModule as BotsDataModule
+import com.nmichail.meridian.shared.organization.di.OrganizationModule
 import dagger.Binds
 import dagger.Module
 import dagger.multibindings.IntoMap
 
-@Module(includes = [BotsDataModule::class])
+@Module(includes = [BotsDataModule::class, OrganizationModule::class])
 abstract class BotsModule {
 
 	@Binds

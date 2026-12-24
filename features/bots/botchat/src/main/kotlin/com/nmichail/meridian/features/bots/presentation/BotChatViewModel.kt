@@ -9,6 +9,8 @@ import com.nmichail.meridian.shared.bots.domain.usecase.ActBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotMessagesUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.SendBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.StartBotUseCase
+import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
+import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
 
 class BotChatViewModel @Inject constructor(
@@ -16,6 +18,8 @@ class BotChatViewModel @Inject constructor(
 	private val loadBotMessagesUseCase: LoadBotMessagesUseCase,
 	private val sendBotMessageUseCase: SendBotMessageUseCase,
 	private val actBotMessageUseCase: ActBotMessageUseCase,
+	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
+	private val getUserIdUseCase: GetUserIdUseCase,
 	private val errorDelegate: ErrorDelegate,
 	private val router: BotsRouter,
 ) : BaseViewModel<BotChatState, BotChatIntent, BotChatEvent>() {
@@ -31,6 +35,7 @@ class BotChatViewModel @Inject constructor(
 			BotChatIntent.Send       -> handleSend()
 			is BotChatIntent.Action  -> handleAction(intent)
 			is BotChatIntent.OpenLink -> handleOpenLink(intent.url)
+			is BotChatIntent.OpenPerson -> handleOpenPerson(intent.username)
 		}
 	}
 
@@ -88,6 +93,17 @@ class BotChatViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleOpenPerson(username: String) {
+		launchTry {
+			val member = readOrganizationMembersUseCase().firstOrNull { member ->
+				member.userId.equals(username, ignoreCase = true) ||
+					member.username.equals(username, ignoreCase = true) ||
+					member.displayName.equals(username, ignoreCase = true)
+			} ?: return@launchTry
+			router.navigateToPerson(member.userId, corporate = true)
+		} catch ::handleActionFailure
+	}
+
 	private fun handleOpenLink(url: String) {
 		val code = conferenceCode(url)
 		if (code != null) {
@@ -131,6 +147,7 @@ class BotChatViewModel @Inject constructor(
 				sending = false,
 				messageId = messageId ?: current?.messageId.orEmpty(),
 				botId = botId,
+				selfId = getUserIdUseCase().orEmpty(),
 			),
 		)
 	}

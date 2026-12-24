@@ -25,6 +25,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
@@ -37,6 +38,7 @@ import com.nmichail.meridian.core.validation.link.webLinkLabel
 
 private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.mtc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
 private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
+private val markedMention = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
 
 @Composable
 fun MUiLinkedText(
@@ -52,6 +54,8 @@ fun MUiLinkedText(
 	mentionColor: Color? = null,
 	onLinkClick: (String) -> Unit = {},
 	onLinkLongClick: (String) -> Unit = {},
+	onMentionClick: (String) -> Unit = {},
+	selfId: String = "",
 ) {
 	var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
 
@@ -63,12 +67,15 @@ fun MUiLinkedText(
 		style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
 	)
 
+	val currentOnMentionClick = rememberUpdatedState(onMentionClick)
 	val annotatedString = rememberLinkedString(
 		text = text,
 		linkText = linkText,
 		linkStyles = linkStyles,
 		mentionColor = mentionColor,
+		selfId = selfId,
 		onLinkClick = { address -> currentOnLinkClick.value(address) },
+		onMentionClick = { mention -> currentOnMentionClick.value(mention) },
 	)
 
 	Text(
@@ -100,12 +107,14 @@ private fun rememberLinkedString(
 	linkText: String?,
 	linkStyles: TextLinkStyles,
 	mentionColor: Color?,
+	selfId: String,
 	onLinkClick: (String) -> Unit,
-): AnnotatedString = remember(text, linkText, linkStyles, mentionColor) {
+	onMentionClick: (String) -> Unit,
+): AnnotatedString = remember(text, linkText, linkStyles, mentionColor, selfId) {
 	if (linkText != null) {
 		linkedPhrase(text, linkText, linkStyles, onLinkClick)
 	} else {
-		linkedText(text, linkStyles, mentionColor, onLinkClick)
+		linkedText(text, linkStyles, mentionColor, selfId, onLinkClick, onMentionClick)
 	}
 }
 
@@ -119,21 +128,23 @@ private fun linkedText(
 	text: String,
 	linkStyles: TextLinkStyles,
 	mentionColor: Color?,
+	selfId: String,
 	onLinkClick: (String) -> Unit,
+	onMentionClick: (String) -> Unit,
 ): AnnotatedString = AnnotatedString.Builder().apply {
 	var offset = 0
 	for (link in textLinks(text)) {
 		if (link.range.first < offset) {
 			continue
 		}
-		append(plainText(text.substring(offset, link.range.first), mentionColor))
+		append(plainText(text.substring(offset, link.range.first), mentionColor, selfId, linkStyles, onMentionClick))
 		withLink(LinkAnnotation.Clickable(link.address, linkStyles, { onLinkClick(link.address) })) {
 			append(withSystemEmoji(link.label))
 		}
 		offset = link.range.last + 1
 	}
 
-	append(plainText(text.substring(offset), mentionColor))
+	append(plainText(text.substring(offset), mentionColor, selfId, linkStyles, onMentionClick))
 }.toAnnotatedString()
 
 private fun textLinks(text: String): List<TextLink> {
@@ -151,14 +162,63 @@ private fun textLinks(text: String): List<TextLink> {
 	return (web + conferences + emails).sortedBy { link -> link.range.first }.toList()
 }
 
-private fun plainText(text: String, mentionColor: Color?): AnnotatedString =
-	AnnotatedString.Builder(withSystemEmoji(text)).apply {
-		if (mentionColor != null) {
-			mentionPattern.findAll(text).forEach { match ->
-				addStyle(SpanStyle(color = mentionColor), match.range.first, match.range.last + 1)
-			}
+private data class MentionHit(
+	val range: IntRange,
+	val label: String,
+	val target: String,
+	val mine: Boolean,
+)
+
+private fun mentionHits(text: String, selfId: String): List<MentionHit> {
+	val marked = markedMention.findAll(text).map { match ->
+		MentionHit(
+			range = match.range,
+			label = "@${match.groupValues[2]}",
+			target = match.groupValues[1],
+			mine = selfId.isNotBlank() && match.groupValues[1].equals(selfId, ignoreCase = true),
+		)
+	}
+	val plain = mentionPattern.findAll(text).map { match ->
+		MentionHit(
+			range = match.range,
+			label = match.value,
+			target = match.value.removePrefix("@"),
+			mine = false,
+		)
+	}
+	return (marked + plain).sortedBy { hit -> hit.range.first }.toList()
+}
+
+private fun plainText(
+	text: String,
+	mentionColor: Color?,
+	selfId: String,
+	linkStyles: TextLinkStyles,
+	onMentionClick: (String) -> Unit,
+): AnnotatedString = AnnotatedString.Builder().apply {
+	var offset = 0
+	mentionHits(text, selfId).forEach { hit ->
+		if (hit.range.first < offset) {
+			return@forEach
 		}
-	}.toAnnotatedString()
+		append(withSystemEmoji(text.substring(offset, hit.range.first)))
+		val style = SpanStyle(
+			color = mentionColor ?: Color.Unspecified,
+			fontWeight = if (hit.mine) FontWeight.Bold else null,
+		)
+		withLink(
+			LinkAnnotation.Clickable(
+				tag = hit.target,
+				styles = if (mentionColor == null && !hit.mine) linkStyles else TextLinkStyles(style),
+				linkInteractionListener = { onMentionClick(hit.target) },
+			),
+		) {
+			append(hit.label)
+		}
+		offset = hit.range.last + 1
+	}
+	append(withSystemEmoji(text.substring(offset)))
+}.toAnnotatedString()
 
 private fun linkedPhrase(
 	text: String,
