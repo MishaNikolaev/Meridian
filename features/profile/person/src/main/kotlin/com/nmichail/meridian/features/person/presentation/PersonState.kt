@@ -15,6 +15,7 @@ sealed interface PersonState {
 		val office: String,
 		val server: String,
 		val status: String,
+		val vacationUntil: String,
 		val manager: String,
 		val managerId: String,
 		val email: String,

@@ -228,6 +228,8 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 			status = card.status,
 			corporate = card.corporate,
 		)
+
+		PersonVacationBanner(until = card.vacationUntil)
 	}
 }
 
@@ -375,4 +377,21 @@ private fun PersonButton(
 			color = ink,
 		)
 	}
+}
+
+@Composable
+private fun PersonVacationBanner(until: String) {
+	if (until.isEmpty()) {
+		return
+	}
+
+	Text(
+		text = stringResource(R.string.person_vacation_title, until),
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(top = 8.dp),
+		style = MeridianType.bodySmall,
+		color = palette.textPrimary,
+		textAlign = TextAlign.Center,
+	)
 }

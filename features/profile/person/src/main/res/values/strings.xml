@@ -6,6 +6,7 @@
 	<string name="person_write_self">Вы не можете написать себе</string>
 	<string name="person_video">Видео</string>
 	<string name="person_external">Внешний</string>
+	<string name="person_vacation_title">В отпуске до %1$s</string>
 	<string name="person_company">Корпоративная информация</string>
 	<string name="person_server">Корпоративный сервер</string>
 	<string name="person_division">Департамент</string>
