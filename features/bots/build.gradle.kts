@@ -17,7 +17,7 @@ dependencies {
 	implementation(projects.core.presentation)
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
-	implementation(projects.shared.bots)
+	implementation(projects.shared.bots.botchat)
 	implementation(projects.features.bots.github)
 	implementation(projects.features.bots.atlassian)
 

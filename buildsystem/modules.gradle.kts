@@ -42,7 +42,7 @@ include(
 
 	":shared:session",
 	":shared:chat",
-	":shared:bots",
+	":shared:bots:botchat",
 	":shared:bots:atlassian",
 	":shared:groups",
 	":shared:calls",

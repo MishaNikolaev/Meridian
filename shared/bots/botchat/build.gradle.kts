@@ -6,6 +6,10 @@ plugins {
 	id("org.jetbrains.kotlin.kapt")
 }
 
+android {
+	namespace = "com.nmichail.meridian.shared.bots"
+}
+
 dependencies {
 	implementation(libs.bundles.coroutines)
 	implementation(libs.androidx.core.ktx)

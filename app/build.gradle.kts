@@ -77,7 +77,7 @@ dependencies {
 	implementation(projects.core.validation)
 	implementation(projects.shared.session)
 	implementation(projects.shared.chat)
-	implementation(projects.shared.bots)
+	implementation(projects.shared.bots.botchat)
 	implementation(projects.shared.groups)
 	implementation(projects.shared.calls)
 	implementation(projects.shared.push)
