@@ -27,6 +27,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 
 @ExtendWith(TestCoroutineExtension::class)
@@ -83,6 +84,8 @@ class ProfileViewModelTest {
 				position = account.position,
 				department = account.department,
 				division = account.division,
+				manager = account.manager,
+				managerId = account.managerId,
 				host = account.host,
 				photo = account.photo,
 				userId = account.userId,
@@ -216,6 +219,28 @@ class ProfileViewModelTest {
 		viewModel.applyIntent(ProfileIntent.OpenPlan)
 
 		verify(router).navigateToBusy()
+	}
+
+	@Test
+	fun `open manager EXPECT person screen`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		viewModel.applyIntent(ProfileIntent.OpenManager)
+
+		verify(router).navigateToPerson(account.managerId)
+	}
+
+	@Test
+	fun `open manager without id EXPECT stay`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account.copy(managerId = "")
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		viewModel.applyIntent(ProfileIntent.OpenManager)
+
+		verify(router, never()).navigateToPerson(any())
 	}
 
 	@Test

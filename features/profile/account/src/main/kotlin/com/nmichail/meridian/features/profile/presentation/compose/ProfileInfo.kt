@@ -34,6 +34,7 @@ import com.nmichail.meridian.component.ui.theme.label
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.themeChoice
 import com.nmichail.meridian.features.profile.R
+import com.nmichail.meridian.features.profile.presentation.ProfileIntent
 
 @Composable
 internal fun CorporateFacts(
@@ -41,24 +42,20 @@ internal fun CorporateFacts(
 	division: String,
 	department: String,
 	position: String,
+	manager: String,
+	managerId: String,
 	email: String,
+	onIntent: (ProfileIntent) -> Unit,
 ) {
-	val lines = listOfNotNull(
-		host.takeIf { value -> value.isNotBlank() }?.let { value ->
-			Triple(R.drawable.ic_profile_server, value, R.string.profile_server)
-		},
-		division.takeIf { value -> value.isNotEmpty() }?.let { value ->
-			Triple(R.drawable.ic_profile_people, value, R.string.profile_division)
-		},
-		department.takeIf { value -> value.isNotEmpty() }?.let { value ->
-			Triple(R.drawable.ic_profile_people, value, R.string.profile_department)
-		},
-		position.takeIf { value -> value.isNotEmpty() }?.let { value ->
-			Triple(R.drawable.ic_profile_work, value, R.string.profile_position)
-		},
-		email.takeIf { value -> value.isNotEmpty() }?.let { value ->
-			Triple(R.drawable.ic_profile_mail, value, R.string.profile_email)
-		},
+	val lines = corporateLines(
+		host = host,
+		division = division,
+		department = department,
+		position = position,
+		manager = manager,
+		managerId = managerId,
+		email = email,
+		onIntent = onIntent,
 	)
 
 	if (lines.isEmpty()) {
@@ -76,7 +73,7 @@ internal fun CorporateFacts(
 				.padding(vertical = 4.dp),
 		) {
 			lines.forEachIndexed { index, line ->
-				InfoLine(icon = line.first, value = line.second, label = line.third)
+				InfoLine(line)
 
 				if (index != lines.lastIndex) {
 					BoxDivider(start = 44.dp)
@@ -86,21 +83,72 @@ internal fun CorporateFacts(
 	}
 }
 
+private fun corporateLines(
+	host: String,
+	division: String,
+	department: String,
+	position: String,
+	manager: String,
+	managerId: String,
+	email: String,
+	onIntent: (ProfileIntent) -> Unit,
+): List<FactLine> = listOfNotNull(
+	host.takeIf { value -> value.isNotBlank() }?.let { value ->
+		FactLine(R.drawable.ic_profile_server, value, R.string.profile_server)
+	},
+	division.takeIf { value -> value.isNotEmpty() }?.let { value ->
+		FactLine(R.drawable.ic_profile_people, value, R.string.profile_division)
+	},
+	department.takeIf { value -> value.isNotEmpty() }?.let { value ->
+		FactLine(R.drawable.ic_profile_people, value, R.string.profile_department)
+	},
+	position.takeIf { value -> value.isNotEmpty() }?.let { value ->
+		FactLine(R.drawable.ic_profile_work, value, R.string.profile_position)
+	},
+	manager.takeIf { value -> value.isNotEmpty() }?.let { value ->
+		FactLine(
+			icon = R.drawable.ic_profile_people,
+			value = value,
+			label = R.string.profile_manager,
+			link = managerId.isNotEmpty(),
+			onClick = if (managerId.isEmpty()) {
+				null
+			} else {
+				{ onIntent(ProfileIntent.OpenManager) }
+			},
+		)
+	},
+	email.takeIf { value -> value.isNotEmpty() }?.let { value ->
+		FactLine(R.drawable.ic_profile_mail, value, R.string.profile_email)
+	},
+)
+
+private data class FactLine(
+	val icon: Int,
+	val value: String,
+	val label: Int,
+	val link: Boolean = false,
+	val onClick: (() -> Unit)? = null,
+)
+
 @Composable
-private fun InfoLine(
-	icon: Int,
-	value: String,
-	label: Int,
-) {
+private fun InfoLine(line: FactLine) {
+	val action = if (line.onClick == null) {
+		Modifier
+	} else {
+		Modifier.clickable(onClick = line.onClick)
+	}
+
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
+			.then(action)
 			.padding(horizontal = 12.dp, vertical = 7.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Image(
-			painter = painterResource(icon),
+			painter = painterResource(line.icon),
 			contentDescription = null,
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier.size(20.dp),
@@ -108,13 +156,13 @@ private fun InfoLine(
 
 		Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
 			Text(
-				text = value,
+				text = line.value,
 				style = MeridianType.bodyDefault,
-				color = palette.textPrimary,
+				color = if (line.link) palette.accentPrimary else palette.textPrimary,
 			)
 
 			Text(
-				text = stringResource(label),
+				text = stringResource(line.label),
 				style = MeridianType.captionSmall,
 				color = palette.textSecondary,
 			)

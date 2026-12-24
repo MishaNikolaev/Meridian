@@ -192,7 +192,10 @@ private fun ColumnScope.ProfileList(
 			division = content.division,
 			department = content.department,
 			position = content.position,
+			manager = content.manager,
+			managerId = content.managerId,
 			email = content.email,
+			onIntent = onIntent,
 		)
 
 		var notificationsOpen by remember { mutableStateOf(false) }

@@ -22,6 +22,8 @@ sealed interface ProfileIntent {
 
 	data object OpenPlan : ProfileIntent
 
+	data object OpenManager : ProfileIntent
+
 	data class TogglePushSetting(
 		val id: Int,
 		val enabled: Boolean,

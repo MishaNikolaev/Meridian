@@ -52,6 +52,7 @@ class ProfileViewModel @Inject constructor(
 			is ProfileIntent.SaveStatus        -> handleSaveStatus()
 			is ProfileIntent.DismissPhotoSaved -> handleDismissPhotoSaved()
 			is ProfileIntent.OpenPlan          -> handleOpenPlan()
+			is ProfileIntent.OpenManager       -> handleOpenManager()
 			is ProfileIntent.TogglePushSetting -> handleTogglePushSetting(intent)
 		}
 	}
@@ -83,6 +84,8 @@ class ProfileViewModel @Inject constructor(
 					position = loaded.profile.position,
 					department = loaded.profile.department,
 					division = loaded.profile.division,
+					manager = loaded.profile.manager,
+					managerId = loaded.profile.managerId,
 					host = loaded.profile.host,
 					photo = loaded.profile.photo,
 					userId = loaded.profile.userId,
@@ -267,6 +270,15 @@ class ProfileViewModel @Inject constructor(
 
 	private fun handleOpenPlan() {
 		router.navigateToBusy()
+	}
+
+	private fun handleOpenManager() {
+		val managerId = (state.value as? ProfileState.Content)?.managerId.orEmpty()
+		if (managerId.isEmpty()) {
+			return
+		}
+
+		router.navigateToPerson(managerId)
 	}
 
 	private fun handleLogout() {

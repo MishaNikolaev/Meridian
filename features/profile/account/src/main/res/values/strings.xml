@@ -14,6 +14,7 @@
 	<string name="profile_division">Департамент</string>
 	<string name="profile_department">Отдел</string>
 	<string name="profile_position">Должность</string>
+	<string name="profile_manager">Руководитель</string>
 	<string name="profile_email">Email</string>
 	<string name="profile_more">Приложение</string>
 	<string name="profile_about">О приложении</string>

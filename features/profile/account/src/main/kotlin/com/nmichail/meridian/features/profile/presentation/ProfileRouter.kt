@@ -8,6 +8,8 @@ interface ProfileRouter {
 
 	fun navigateToBusy()
 
+	fun navigateToPerson(userId: String)
+
 	fun navigateBack()
 
 	fun navigateToUrl(url: String)
