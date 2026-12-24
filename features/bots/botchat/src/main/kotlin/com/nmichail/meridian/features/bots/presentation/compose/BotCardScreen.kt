@@ -141,6 +141,8 @@ private fun BotIdentity(card: BotCardState.Content) {
 			AtlassianAvatar(size = 88)
 		} else if (card.botId == Bot(bot = "vacation").bot) {
 			VacationAvatar(size = 88)
+		} else if (card.botId == Bot(bot = "conference").bot) {
+			ConferenceAvatar(size = 88)
 		} else {
 			GithubBotAvatar(size = 88)
 		}
