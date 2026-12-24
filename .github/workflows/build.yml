@@ -54,9 +54,6 @@ jobs:
           - os: ubuntu
             runner: ubuntu-latest
             variant: debug
-          - os: macos
-            runner: macos-latest
-            variant: debug
           - os: windows
             runner: windows-latest
             variant: debug

@@ -30,6 +30,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
 import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
+import com.nmichail.meridian.features.bots.presentation.compose.VacationAvatar
 import com.nmichail.meridian.features.chat.R
 
 internal val BOTS = listOf(
@@ -54,6 +55,9 @@ fun BotList(
 	jiraPreview: String,
 	jiraSentAt: String,
 	jiraUnread: Int,
+	vacationPreview: String,
+	vacationSentAt: String,
+	vacationUnread: Int,
 ) {
 	LazyColumn(modifier = modifier.fillMaxSize()) {
 		items(
@@ -63,19 +67,25 @@ fun BotList(
 			BotRow(
 				bot = bot,
 				onOpen = onOpen,
-				preview = listedPreview(bot, reviewPreview, jiraPreview),
-				time = listedTime(bot, reviewSentAt, jiraSentAt),
-				unread = listedUnread(bot, reviewUnread, jiraUnread),
+				preview = listedPreview(bot, reviewPreview, jiraPreview, vacationPreview),
+				time = listedTime(bot, reviewSentAt, jiraSentAt, vacationSentAt),
+				unread = listedUnread(bot, reviewUnread, jiraUnread, vacationUnread),
 			)
 		}
 	}
 }
 
 @Composable
-private fun listedPreview(bot: ListedBot, reviewPreview: String, jiraPreview: String): String {
+private fun listedPreview(
+	bot: ListedBot,
+	reviewPreview: String,
+	jiraPreview: String,
+	vacationPreview: String,
+): String {
 	val live = when (bot.id) {
 		"review" -> reviewPreview
 		"jira" -> jiraPreview
+		"vacation" -> vacationPreview
 		else -> ""
 	}
 	if (live.isNotBlank()) {
@@ -85,19 +95,31 @@ private fun listedPreview(bot: ListedBot, reviewPreview: String, jiraPreview: St
 }
 
 @Composable
-private fun listedTime(bot: ListedBot, reviewSentAt: String, jiraSentAt: String): String? {
+private fun listedTime(
+	bot: ListedBot,
+	reviewSentAt: String,
+	jiraSentAt: String,
+	vacationSentAt: String,
+): String? {
 	val live = when (bot.id) {
 		"review" -> reviewSentAt
 		"jira" -> jiraSentAt
+		"vacation" -> vacationSentAt
 		else -> return bot.time?.let { stringResource(it) }
 	}
 	return formatChatTime(live).takeIf { it.isNotBlank() }
 }
 
-private fun listedUnread(bot: ListedBot, reviewUnread: Int, jiraUnread: Int): Int =
+private fun listedUnread(
+	bot: ListedBot,
+	reviewUnread: Int,
+	jiraUnread: Int,
+	vacationUnread: Int,
+): Int =
 	when (bot.id) {
 		"review" -> reviewUnread
 		"jira" -> jiraUnread
+		"vacation" -> vacationUnread
 		else -> bot.unread
 	}
 
@@ -168,6 +190,10 @@ private fun BotMark(bot: ListedBot) {
 	}
 	if (bot.id == "review") {
 		GithubBotAvatar(size = 48)
+		return
+	}
+	if (bot.id == "vacation") {
+		VacationAvatar(size = 48)
 		return
 	}
 
@@ -249,6 +275,9 @@ private fun PreviewBotList() {
 			jiraPreview = "",
 			jiraSentAt = "",
 			jiraUnread = 0,
+			vacationPreview = "",
+			vacationSentAt = "",
+			vacationUnread = 0,
 		)
 	}
 }

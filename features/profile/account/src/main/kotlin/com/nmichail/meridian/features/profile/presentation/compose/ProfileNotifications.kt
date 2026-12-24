@@ -46,6 +46,7 @@ internal fun NotificationsDialog(
 	open: Boolean,
 	settings: List<PushSettings>,
 	updatingId: Int?,
+	locked: Boolean,
 	onIntent: (ProfileIntent) -> Unit,
 	onDismiss: () -> Unit,
 ) {
@@ -69,6 +70,7 @@ internal fun NotificationsDialog(
 		NotificationsDialogCard(
 			settings = settings,
 			updatingId = updatingId,
+			locked = locked,
 			onDismiss = onDismiss,
 			onToggle = { id, enabled ->
 				if (enabled && !notificationsGranted(context)) {
@@ -90,6 +92,7 @@ internal fun NotificationsDialog(
 private fun NotificationsDialogCard(
 	settings: List<PushSettings>,
 	updatingId: Int?,
+	locked: Boolean,
 	onDismiss: () -> Unit,
 	onToggle: (id: Int, enabled: Boolean) -> Unit,
 ) {
@@ -118,6 +121,7 @@ private fun NotificationsDialogCard(
 		NotificationsSettingsList(
 			settings = settings,
 			updatingId = updatingId,
+			locked = locked,
 			onToggle = onToggle,
 		)
 
@@ -142,13 +146,14 @@ private fun NotificationsDialogCard(
 private fun NotificationsSettingsList(
 	settings: List<PushSettings>,
 	updatingId: Int?,
+	locked: Boolean,
 	onToggle: (id: Int, enabled: Boolean) -> Unit,
 ) {
 	Column(modifier = Modifier.fillMaxWidth()) {
 		settings.forEach { item ->
 			PushSettingRow(
 				item = item,
-				enabled = updatingId == null,
+				enabled = updatingId == null && !locked,
 				onToggle = { enabled -> onToggle(item.id, enabled) },
 			)
 		}

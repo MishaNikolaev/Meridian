@@ -25,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoMark
 import com.nmichail.meridian.component.photo.PhotoPicker
@@ -42,6 +43,7 @@ internal fun IdentityCard(
 	position: String,
 	host: String,
 	status: String,
+	vacationUntil: String,
 	draft: String?,
 	photo: String,
 	installing: Boolean,
@@ -101,6 +103,8 @@ internal fun IdentityCard(
 			draft = draft,
 			onIntent = onIntent,
 		)
+
+		VacationBanner(until = vacationUntil)
 	}
 
 	PhotoPicker(
@@ -223,4 +227,19 @@ private fun StatusButton(
 			color = palette.textPrimary,
 		)
 	}
+}
+
+@Composable
+private fun VacationBanner(until: String) {
+	if (until.isEmpty()) {
+		return
+	}
+
+	Text(
+		text = stringResource(R.string.profile_vacation_title, until),
+		modifier = Modifier.fillMaxWidth(),
+		style = MeridianType.bodySmall,
+		color = palette.textPrimary,
+		textAlign = TextAlign.Center,
+	)
 }

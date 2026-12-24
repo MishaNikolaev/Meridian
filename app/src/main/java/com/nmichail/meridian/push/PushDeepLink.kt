@@ -30,6 +30,10 @@ internal fun applyPushDeepLink(
 		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = messageId))
 		return
 	}
+	if (chatId == "bot:vacation") {
+		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "vacation").bot, messageId = messageId))
+		return
+	}
 	val title = intent.getStringExtra(PushExtras.EXTRA_CHAT_TITLE).orEmpty()
 	val personId = intent.getStringExtra(PushExtras.EXTRA_PERSON_ID).orEmpty()
 	val corporate = intent.getBooleanExtra(PushExtras.EXTRA_CORPORATE, false)

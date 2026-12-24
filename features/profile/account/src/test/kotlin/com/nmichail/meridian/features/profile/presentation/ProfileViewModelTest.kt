@@ -27,6 +27,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import org.mockito.kotlin.never
 import org.mockito.kotlin.whenever
 
 @ExtendWith(TestCoroutineExtension::class)
@@ -55,9 +56,12 @@ class ProfileViewModelTest {
 		name = "Волков Сергей Андреевич",
 		email = "chief@name.ru",
 		status = "",
+		vacationUntil = "",
 		position = "Стажёр-программист",
 		department = "Группа перспективных проектов",
 		division = "Департамент разработки",
+		manager = "Новикова Анна Павловна",
+		managerId = "manager",
 		host = "meridian.mtc.ru",
 		photo = "",
 		userId = "chief",
@@ -75,10 +79,13 @@ class ProfileViewModelTest {
 				name = account.name,
 				email = account.email,
 				status = account.status,
+				vacationUntil = account.vacationUntil,
 				statusDraft = null,
 				position = account.position,
 				department = account.department,
 				division = account.division,
+				manager = account.manager,
+				managerId = account.managerId,
 				host = account.host,
 				photo = account.photo,
 				userId = account.userId,
@@ -174,6 +181,18 @@ class ProfileViewModelTest {
 	}
 
 	@Test
+	fun `reload profile EXPECT updated vacation status`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		whenever(loadProfileUseCase.invoke()) doReturn account.copy(vacationUntil = "14.01.2027")
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		assertEquals("14.01.2027", (viewModel.state.value as ProfileState.Content).vacationUntil)
+	}
+
+	@Test
 	fun `save status EXPECT status saved`() = runTest {
 		val status = "На смене"
 		whenever(loadProfileUseCase.invoke()) doReturn account
@@ -200,6 +219,28 @@ class ProfileViewModelTest {
 		viewModel.applyIntent(ProfileIntent.OpenPlan)
 
 		verify(router).navigateToBusy()
+	}
+
+	@Test
+	fun `open manager EXPECT person screen`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		viewModel.applyIntent(ProfileIntent.OpenManager)
+
+		verify(router).navigateToPerson(account.managerId)
+	}
+
+	@Test
+	fun `open manager without id EXPECT stay`() = runTest {
+		whenever(loadProfileUseCase.invoke()) doReturn account.copy(managerId = "")
+		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
+		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+
+		viewModel.applyIntent(ProfileIntent.OpenManager)
+
+		verify(router, never()).navigateToPerson(any())
 	}
 
 	@Test

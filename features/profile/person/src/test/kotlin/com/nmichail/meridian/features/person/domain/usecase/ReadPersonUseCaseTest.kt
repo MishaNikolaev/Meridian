@@ -25,6 +25,7 @@ class ReadPersonUseCaseTest {
 		office = "Новосибирск",
 		server = "meridian.name.ru",
 		status = "в сети",
+		vacationUntil = "",
 		manager = "Новикова Анна Павловна",
 		managerId = "manager",
 		email = "chief@name.ru",

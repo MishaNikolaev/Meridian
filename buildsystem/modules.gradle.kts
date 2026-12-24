@@ -16,7 +16,7 @@ include(
 
 	":features:mainhost",
 	":features:chat",
-	":features:bots",
+	":features:bots:botchat",
 	":features:bots:github",
 	":features:bots:atlassian",
 	":features:groups",
@@ -42,7 +42,7 @@ include(
 
 	":shared:session",
 	":shared:chat",
-	":shared:bots",
+	":shared:bots:botchat",
 	":shared:bots:atlassian",
 	":shared:groups",
 	":shared:calls",

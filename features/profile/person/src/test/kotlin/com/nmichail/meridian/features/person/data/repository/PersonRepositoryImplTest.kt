@@ -36,6 +36,7 @@ class PersonRepositoryImplTest {
 		office = "Новосибирск",
 		server = server,
 		status = "в сети",
+		vacationUntil = "",
 		manager = "Новикова Анна Павловна",
 		managerId = "manager",
 		email = "chief@name.ru",
@@ -50,6 +51,7 @@ class PersonRepositoryImplTest {
 		office = profile.office,
 		server = profile.server,
 		status = profile.status,
+		vacationUntil = profile.vacationUntil,
 		manager = profile.manager,
 		managerId = profile.managerId,
 		email = profile.email,
@@ -59,6 +61,7 @@ class PersonRepositoryImplTest {
 	private val remote = PublicProfileDto(
 		displayName = profile.name,
 		statusText = profile.status,
+		vacationUntil = profile.vacationUntil,
 		position = profile.position,
 		department = profile.department,
 		division = profile.division,

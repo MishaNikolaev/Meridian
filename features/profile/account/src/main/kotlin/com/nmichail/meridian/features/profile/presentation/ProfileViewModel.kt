@@ -6,8 +6,10 @@ import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProces
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
+import com.nmichail.meridian.features.profile.domain.entity.ProfileAccount
 import com.nmichail.meridian.features.profile.domain.usecase.LoadProfileUseCase
 import com.nmichail.meridian.features.profile.domain.usecase.SaveStatusUseCase
+import com.nmichail.meridian.shared.push.domain.entity.PushSettings
 import com.nmichail.meridian.shared.push.domain.usecase.GetPushSettingsUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.UpdatePushSettingsUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.LogoutUseCase
@@ -32,6 +34,11 @@ class ProfileViewModel @Inject constructor(
 		const val STATUS_LIMIT = 140
 	}
 
+	private data class LoadedAccount(
+		val profile: ProfileAccount,
+		val settings: List<PushSettings>,
+	)
+
 	override fun initState(): ProfileState = ProfileState.Initial(loggingOut = false)
 
 	override fun applyIntent(intent: ProfileIntent) {
@@ -45,6 +52,7 @@ class ProfileViewModel @Inject constructor(
 			is ProfileIntent.SaveStatus        -> handleSaveStatus()
 			is ProfileIntent.DismissPhotoSaved -> handleDismissPhotoSaved()
 			is ProfileIntent.OpenPlan          -> handleOpenPlan()
+			is ProfileIntent.OpenManager       -> handleOpenManager()
 			is ProfileIntent.TogglePushSetting -> handleTogglePushSetting(intent)
 		}
 	}
@@ -52,54 +60,85 @@ class ProfileViewModel @Inject constructor(
 	private fun handleLoadInitialData() {
 		val current = state.value
 
-		if (current is ProfileState.Loading || current is ProfileState.Content) {
+		if (current is ProfileState.Loading || current.busy()) {
 			return
 		}
 
-		setState(ProfileState.Loading(loggingOut = current.loggingOut()))
+		if (current !is ProfileState.Content) {
+			setState(ProfileState.Loading(loggingOut = current.loggingOut()))
+		}
 
 		launchTry {
-			coroutineScope {
-				val profileDeferred = async { loadProfileUseCase() }
-				val settingsDeferred = async {
-					try {
-						getPushSettingsUseCase()
-					} catch (_: Exception) {
-						emptyList()
-					}
-				}
-				val profile = profileDeferred.await()
-				val settings = settingsDeferred.await()
+			val loaded = loadAccount()
+			val content = state.value as? ProfileState.Content
 
-				savePersonPhotoUseCase(profile.userId, profile.photo)
+			savePersonPhotoUseCase(loaded.profile.userId, loaded.profile.photo)
 
-				setState(
-					ProfileState.Content(
-						name = profile.name,
-						email = profile.email,
-						status = profile.status,
-						statusDraft = null,
-						position = profile.position,
-						department = profile.department,
-						division = profile.division,
-						host = profile.host,
-						photo = profile.photo,
-						userId = profile.userId,
-						installing = false,
-						savingStatus = false,
-						photoSaved = false,
-						loggingOut = state.value.loggingOut(),
-						pushSettings = settings,
-						updatingPushId = null,
-					),
-				)
+			setState(
+				ProfileState.Content(
+					name = loaded.profile.name,
+					email = loaded.profile.email,
+					status = loaded.profile.status,
+					vacationUntil = loaded.profile.vacationUntil,
+					statusDraft = content?.statusDraft,
+					position = loaded.profile.position,
+					department = loaded.profile.department,
+					division = loaded.profile.division,
+					manager = loaded.profile.manager,
+					managerId = loaded.profile.managerId,
+					host = loaded.profile.host,
+					photo = loaded.profile.photo,
+					userId = loaded.profile.userId,
+					installing = content?.installing ?: false,
+					savingStatus = content?.savingStatus ?: false,
+					photoSaved = content?.photoSaved ?: false,
+					loggingOut = state.value.loggingOut(),
+					pushSettings = loaded.settings,
+					updatingPushId = content?.updatingPushId,
+				),
+			)
+		} catch { error ->
+			handleRefreshFailure(error)
+		}
+	}
+
+	private suspend fun loadAccount() = coroutineScope {
+		val profileDeferred = async { loadProfileUseCase() }
+		val settingsDeferred = async {
+			try {
+				getPushSettingsUseCase()
+			} catch (_: Exception) {
+				emptyList()
 			}
-		} catch ::handleLoadFailure
+		}
+
+		LoadedAccount(
+			profile = profileDeferred.await(),
+			settings = settingsDeferred.await(),
+		)
+	}
+
+	private fun handleRefreshFailure(error: Exception) {
+		if (state.value is ProfileState.Content) {
+			errorDelegate.processNonBlockingError(error)
+			return
+		}
+
+		handleLoadFailure(error)
+	}
+
+	private fun ProfileState.busy(): Boolean {
+		val content = this as? ProfileState.Content ?: return false
+
+		return content.statusDraft != null ||
+			content.savingStatus ||
+			content.installing ||
+			content.updatingPushId != null
 	}
 
 	private fun handleTogglePushSetting(intent: ProfileIntent.TogglePushSetting) {
 		val current = state.value as? ProfileState.Content ?: return
-		if (current.updatingPushId != null) {
+		if (current.updatingPushId != null || current.vacationUntil.isNotEmpty()) {
 			return
 		}
 
@@ -231,6 +270,15 @@ class ProfileViewModel @Inject constructor(
 
 	private fun handleOpenPlan() {
 		router.navigateToBusy()
+	}
+
+	private fun handleOpenManager() {
+		val managerId = (state.value as? ProfileState.Content)?.managerId.orEmpty()
+		if (managerId.isEmpty()) {
+			return
+		}
+
+		router.navigateToPerson(managerId)
 	}
 
 	private fun handleLogout() {

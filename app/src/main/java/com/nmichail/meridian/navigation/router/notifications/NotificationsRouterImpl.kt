@@ -37,6 +37,10 @@ class NotificationsRouterImpl @Inject constructor(
 			router.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = focusedMessageId.orEmpty()))
 			return
 		}
+		if (chatId == "bot:vacation") {
+			router.navigateTo(getBotChatScreen(botId = Bot(bot = "vacation").bot, messageId = focusedMessageId.orEmpty()))
+			return
+		}
 		router.navigateTo(
 			getConversationScreen(
 				chatId = chatId,

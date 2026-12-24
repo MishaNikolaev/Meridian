@@ -160,7 +160,7 @@ class ChatViewModel @Inject constructor(
 			return
 		}
 
-		if (id == Bot(bot = "review").bot || id == Bot(bot = "jira").bot) {
+		if (id == Bot(bot = "review").bot || id == Bot(bot = "jira").bot || id == Bot(bot = "vacation").bot) {
 			router.navigateToBotChat(id)
 			return
 		}
@@ -211,6 +211,7 @@ class ChatViewModel @Inject constructor(
 			)
 			handleLoadReview()
 			handleLoadJira()
+			handleLoadVacation()
 		} catch ::handleRefreshFailure
 	}
 
@@ -307,6 +308,7 @@ class ChatViewModel @Inject constructor(
 		)
 		handleLoadReview()
 		handleLoadJira()
+		handleLoadVacation()
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
@@ -350,6 +352,9 @@ class ChatViewModel @Inject constructor(
 					jiraPreview = "",
 					jiraSentAt = "",
 					jiraUnread = 0,
+					vacationPreview = "",
+					vacationSentAt = "",
+					vacationUnread = 0,
 				),
 			)
 		}
@@ -416,6 +421,31 @@ class ChatViewModel @Inject constructor(
 					jiraPreview = card.preview,
 					jiraSentAt = card.sentAt,
 					jiraUnread = card.unread,
+				),
+			)
+		} catch { _ ->
+			// ignored
+		}
+	}
+
+	private fun handleLoadVacation() {
+		launchTry {
+			val card = botRepository.getVacationBotCard()
+			val current = state.value as? ChatState.Content ?: return@launchTry
+
+			if (
+				current.vacationPreview == card.preview &&
+				current.vacationSentAt == card.sentAt &&
+				current.vacationUnread == card.unread
+			) {
+				return@launchTry
+			}
+
+			setState(
+				current.copy(
+					vacationPreview = card.preview,
+					vacationSentAt = card.sentAt,
+					vacationUnread = card.unread,
 				),
 			)
 		} catch { _ ->

@@ -200,6 +200,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -231,6 +234,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -263,6 +269,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -351,6 +360,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -383,6 +395,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -435,6 +450,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -474,6 +492,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -515,6 +536,13 @@ class ChatViewModelTest {
 		viewModel.applyIntent(ChatIntent.OpenBot(id = "jira", title = "Atlassian Bot"))
 
 		verify(router).navigateToBotChat("jira")
+	}
+
+	@Test
+	fun `open vacation bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "vacation", title = "Vacation Bot"))
+
+		verify(router).navigateToBotChat("vacation")
 	}
 
 	@Test
@@ -568,6 +596,9 @@ class ChatViewModelTest {
 				jiraPreview = "",
 				jiraSentAt = "",
 				jiraUnread = 0,
+				vacationPreview = "",
+				vacationSentAt = "",
+				vacationUnread = 0,
 			),
 			viewModel.state.value,
 		)
