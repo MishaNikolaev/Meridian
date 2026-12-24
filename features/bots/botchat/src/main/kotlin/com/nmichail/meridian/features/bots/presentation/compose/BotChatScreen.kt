@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
+import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
@@ -162,7 +163,7 @@ private fun BotChatContent(
 			verticalArrangement = Arrangement.spacedBy(6.dp),
 		) {
 			items(chat.messages, key = { it.id }) { message ->
-				BotBubble(message = message, onIntent = onIntent)
+				BotBubble(message = message, selfId = chat.selfId, onIntent = onIntent)
 			}
 		}
 		BotComposer(chat = chat, onIntent = onIntent)
@@ -172,6 +173,7 @@ private fun BotChatContent(
 @Composable
 private fun BotBubble(
 	message: BotMessage,
+	selfId: String,
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	Column(
@@ -210,7 +212,7 @@ private fun BotBubble(
 				}
 
 				if (message.text.isNotEmpty()) {
-					BotMessageText(text = message.text, color = ink)
+					BotMessageText(text = message.text, color = ink, selfId = selfId, onIntent = onIntent)
 				}
 				message.meta.forEach { line ->
 					BotMetaLine(line)
@@ -306,12 +308,27 @@ private fun BotMetaLine(line: String) {
 private fun BotMessageText(
 	text: String,
 	color: Color,
+	selfId: String,
+	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val lines = text.lines()
 	val messageText = if (lines.size > 1 && lines[0].startsWith("Слежу за") && lines[1] == "Команды:") {
 		lines[0] + "\n\n" + lines.drop(1).joinToString("\n")
 	} else {
 		text
+	}
+
+	if (listOf("http", "meridian.mtc.ru/c/", "@").any(messageText::contains)) {
+		MUiLinkedText(
+			text = messageText,
+			style = MeridianType.bodyRegular,
+			textColor = color,
+			mentionColor = palette.accentPrimary,
+			selfId = selfId,
+			onLinkClick = { url -> onIntent(BotChatIntent.OpenLink(url)) },
+			onMentionClick = { username -> onIntent(BotChatIntent.OpenPerson(username)) },
+		)
+		return
 	}
 
 	Text(

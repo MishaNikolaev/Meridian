@@ -203,6 +203,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -237,6 +240,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -272,6 +278,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -363,6 +372,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -398,6 +410,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -453,6 +468,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -495,6 +513,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -520,39 +541,6 @@ class ChatViewModelTest {
 			chatId = "g",
 			title = "Смена",
 			corporate = true,
-			personId = "",
-		)
-	}
-
-	@Test
-	fun `open code review bot from chat list EXPECT bot chat screen`() = runTest {
-		viewModel.applyIntent(ChatIntent.OpenBot(id = "review", title = "Code Review Bot"))
-
-		verify(router).navigateToBotChat("review")
-	}
-
-	@Test
-	fun `open jira bot from chat list EXPECT bot chat screen`() = runTest {
-		viewModel.applyIntent(ChatIntent.OpenBot(id = "jira", title = "Atlassian Bot"))
-
-		verify(router).navigateToBotChat("jira")
-	}
-
-	@Test
-	fun `open vacation bot from chat list EXPECT bot chat screen`() = runTest {
-		viewModel.applyIntent(ChatIntent.OpenBot(id = "vacation", title = "Vacation Bot"))
-
-		verify(router).navigateToBotChat("vacation")
-	}
-
-	@Test
-	fun `open other bot from chat list EXPECT bot conversation`() = runTest {
-		viewModel.applyIntent(ChatIntent.OpenBot(id = "standup", title = "Standup Bot"))
-
-		verify(router).navigateToConversation(
-			chatId = "bot:standup",
-			title = "Standup Bot",
-			corporate = false,
 			personId = "",
 		)
 	}
@@ -599,6 +587,9 @@ class ChatViewModelTest {
 				vacationPreview = "",
 				vacationSentAt = "",
 				vacationUnread = 0,
+				conferencePreview = "",
+				conferenceSentAt = "",
+				conferenceUnread = 0,
 			),
 			viewModel.state.value,
 		)

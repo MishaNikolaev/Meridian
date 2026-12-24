@@ -19,6 +19,8 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -61,7 +63,12 @@ class ChatRealtimeImpl internal constructor(
 			return
 		}
 
-		readingJob = scope.launch { readSocket() }
+		readingJob = scope.launch {
+			while (isActive) {
+				readSocket()
+				delay(RECONNECT_MS)
+			}
+		}
 	}
 
 	override fun disconnect() {
@@ -163,6 +170,8 @@ class ChatRealtimeImpl internal constructor(
 		null
 	}
 }
+
+private const val RECONNECT_MS = 2_000L
 
 private fun JsonObject.text(key: String): String? =
 	(this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { value -> value.isNotBlank() }

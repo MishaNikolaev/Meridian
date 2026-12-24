@@ -44,6 +44,7 @@ class ConferenceFormFragment : FullScreenFragment() {
 						link = content.conferenceLink.orEmpty(),
 						title = content.draftTitle,
 						guests = content.guests,
+						people = content.candidates,
 						onIntent = viewModel::applyIntent,
 					)
 
@@ -80,6 +81,7 @@ class ConferenceFormFragment : FullScreenFragment() {
 			slot = content.slot,
 			title = content.draftTitle,
 			guests = content.guests,
+			people = content.candidates,
 			onIntent = onIntent,
 		)
 	}

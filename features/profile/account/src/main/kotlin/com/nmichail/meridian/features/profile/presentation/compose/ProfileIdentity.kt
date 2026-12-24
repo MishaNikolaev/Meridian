@@ -40,7 +40,6 @@ import com.nmichail.meridian.features.profile.presentation.ProfileIntent
 @Composable
 internal fun IdentityCard(
 	name: String,
-	position: String,
 	status: String,
 	vacationUntil: String,
 	online: Boolean,
@@ -83,15 +82,6 @@ internal fun IdentityCard(
 					style = MeridianType.titleCard,
 					color = palette.textPrimary,
 				)
-
-				if (position.isNotEmpty()) {
-					Text(
-						text = position,
-						style = MeridianType.bodySmall,
-						color = palette.textSecondary,
-						modifier = Modifier.padding(top = 4.dp),
-					)
-				}
 
 				ProfileStatusNote(online = online, lastSeenAt = lastSeenAt)
 			}

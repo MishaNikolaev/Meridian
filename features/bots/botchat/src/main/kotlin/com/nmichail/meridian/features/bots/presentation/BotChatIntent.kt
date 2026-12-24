@@ -20,4 +20,8 @@ sealed interface BotChatIntent {
 		val action: String,
 		val url: String,
 	) : BotChatIntent
+
+	data class OpenLink(val url: String) : BotChatIntent
+
+	data class OpenPerson(val username: String) : BotChatIntent
 }

@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.config.NetworkConfig
@@ -44,6 +45,7 @@ class CallsViewModelTest {
 	private val loadCallsUseCase: LoadCallsUseCase = mock()
 	private val getUserIdUseCase: GetUserIdUseCase = mock()
 	private val noteFacesUseCase: NoteFacesUseCase = mock()
+	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val errorDelegate: ErrorDelegate = mock()
 	private val networkConfig: NetworkConfig = mock()
 	private val router: CallsRouter = mock()
@@ -129,6 +131,7 @@ class CallsViewModelTest {
 		loadCallsUseCase = loadCallsUseCase,
 		getUserIdUseCase = getUserIdUseCase,
 		noteFacesUseCase = noteFacesUseCase,
+		loadPhotoUseCase = loadPhotoUseCase,
 		errorDelegate = errorDelegate,
 		networkConfig = networkConfig,
 		router = router,
@@ -460,7 +463,7 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.OpenPeople)
 
 		assertEquals(
-			listOf(ConferencePerson(userId = "user", name = "user", photo = "")),
+			listOf(ConferencePerson(userId = "user", name = "user", photo = "", photoId = "")),
 			(viewModel.state.value as CallsState.Content).candidates,
 		)
 	}

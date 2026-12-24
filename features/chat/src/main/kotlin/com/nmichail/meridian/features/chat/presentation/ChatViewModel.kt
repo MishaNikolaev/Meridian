@@ -160,7 +160,7 @@ class ChatViewModel @Inject constructor(
 			return
 		}
 
-		if (id == Bot(bot = "review").bot || id == Bot(bot = "jira").bot || id == Bot(bot = "vacation").bot) {
+		if (id in LIVE_BOTS) {
 			router.navigateToBotChat(id)
 			return
 		}
@@ -212,6 +212,7 @@ class ChatViewModel @Inject constructor(
 			handleLoadReview()
 			handleLoadJira()
 			handleLoadVacation()
+			handleLoadConference()
 		} catch ::handleRefreshFailure
 	}
 
@@ -309,6 +310,7 @@ class ChatViewModel @Inject constructor(
 		handleLoadReview()
 		handleLoadJira()
 		handleLoadVacation()
+		handleLoadConference()
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
@@ -355,6 +357,9 @@ class ChatViewModel @Inject constructor(
 					vacationPreview = "",
 					vacationSentAt = "",
 					vacationUnread = 0,
+					conferencePreview = "",
+					conferenceSentAt = "",
+					conferenceUnread = 0,
 				),
 			)
 		}
@@ -453,6 +458,38 @@ class ChatViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleLoadConference() {
+		launchTry {
+			val card = botRepository.getConferenceBotCard()
+			val current = state.value as? ChatState.Content ?: return@launchTry
+			val preview = plainMention(card.preview)
+
+			if (
+				current.conferencePreview == preview &&
+				current.conferenceSentAt == card.sentAt &&
+				current.conferenceUnread == card.unread
+			) {
+				return@launchTry
+			}
+
+			setState(
+				current.copy(
+					conferencePreview = preview,
+					conferenceSentAt = card.sentAt,
+					conferenceUnread = card.unread,
+				),
+			)
+		} catch { _ ->
+			// ignored
+		}
+	}
+
+	private fun plainMention(value: String): String {
+		return MENTION.replace(value) { match ->
+			"@${match.groupValues[2]}"
+		}
+	}
+
 	private fun Chat.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
 
 	private fun ChatDiscussion.isCorporate(): Boolean = type != ChatType.DIRECT || corporate
@@ -462,4 +499,14 @@ class ChatViewModel @Inject constructor(
 			DefaultErrorEvent.NoConnection -> ChatEvent.NoConnection
 			DefaultErrorEvent.Default      -> ChatEvent.Error
 		}
+
+	private companion object {
+		val LIVE_BOTS = setOf(
+			Bot(bot = "review").bot,
+			Bot(bot = "jira").bot,
+			Bot(bot = "vacation").bot,
+			Bot(bot = "conference").bot,
+		)
+		val MENTION = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
+	}
 }

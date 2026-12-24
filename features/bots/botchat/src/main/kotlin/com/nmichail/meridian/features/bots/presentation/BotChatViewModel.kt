@@ -9,6 +9,8 @@ import com.nmichail.meridian.shared.bots.domain.usecase.ActBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotMessagesUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.SendBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.StartBotUseCase
+import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
+import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
 
 class BotChatViewModel @Inject constructor(
@@ -16,6 +18,8 @@ class BotChatViewModel @Inject constructor(
 	private val loadBotMessagesUseCase: LoadBotMessagesUseCase,
 	private val sendBotMessageUseCase: SendBotMessageUseCase,
 	private val actBotMessageUseCase: ActBotMessageUseCase,
+	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
+	private val getUserIdUseCase: GetUserIdUseCase,
 	private val errorDelegate: ErrorDelegate,
 	private val router: BotsRouter,
 ) : BaseViewModel<BotChatState, BotChatIntent, BotChatEvent>() {
@@ -30,6 +34,8 @@ class BotChatViewModel @Inject constructor(
 			is BotChatIntent.Draft   -> handleDraft(intent.text)
 			BotChatIntent.Send       -> handleSend()
 			is BotChatIntent.Action  -> handleAction(intent)
+			is BotChatIntent.OpenLink -> handleOpenLink(intent.url)
+			is BotChatIntent.OpenPerson -> handleOpenPerson(intent.username)
 		}
 	}
 
@@ -87,9 +93,29 @@ class BotChatViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleOpenPerson(username: String) {
+		launchTry {
+			val member = readOrganizationMembersUseCase().firstOrNull { member ->
+				member.userId.equals(username, ignoreCase = true) ||
+					member.username.equals(username, ignoreCase = true) ||
+					member.displayName.equals(username, ignoreCase = true)
+			} ?: return@launchTry
+			router.navigateToPerson(member.userId, corporate = true)
+		} catch ::handleActionFailure
+	}
+
+	private fun handleOpenLink(url: String) {
+		val code = conferenceCode(url)
+		if (code != null) {
+			router.openConference(code, conferenceTitle(url))
+		} else {
+			router.openLink(url)
+		}
+	}
+
 	private fun handleAction(intent: BotChatIntent.Action) {
 		if (intent.action == "open" && intent.url.isNotBlank()) {
-			setEvent(BotChatEvent.OpenUrl(intent.url))
+			handleOpenLink(intent.url)
 			return
 		}
 
@@ -101,7 +127,7 @@ class BotChatViewModel @Inject constructor(
 			if (intent.action == "open") {
 				val url = (state.value as? BotChatState.Content)?.messages?.lastOrNull()?.url.orEmpty()
 				if (url.isNotBlank()) {
-					setEvent(BotChatEvent.OpenUrl(url))
+					handleOpenLink(url)
 				}
 			}
 		} catch ::handleActionFailure
@@ -121,6 +147,7 @@ class BotChatViewModel @Inject constructor(
 				sending = false,
 				messageId = messageId ?: current?.messageId.orEmpty(),
 				botId = botId,
+				selfId = getUserIdUseCase().orEmpty(),
 			),
 		)
 	}

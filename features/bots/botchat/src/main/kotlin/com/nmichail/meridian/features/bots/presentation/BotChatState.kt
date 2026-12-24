@@ -14,6 +14,7 @@ sealed interface BotChatState {
 		val sending: Boolean,
 		val messageId: String,
 		val botId: String,
+		val selfId: String,
 	) : BotChatState
 
 	data class Error(

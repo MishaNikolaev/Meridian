@@ -117,10 +117,6 @@ class PersonViewModel @Inject constructor(
 			return
 		}
 
-		if (current is PersonState.Content && current.userId == intent.userId) {
-			return
-		}
-
 		launchTry {
 			val person = readPersonUseCase(intent.userId)
 

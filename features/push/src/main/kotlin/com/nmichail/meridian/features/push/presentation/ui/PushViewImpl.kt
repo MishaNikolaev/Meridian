@@ -103,10 +103,12 @@ class PushViewImpl @Inject constructor(
 				val review = push.chatId == BOT_REVIEW_CHAT
 				val jira = push.chatId == BOT_JIRA_CHAT
 				val vacation = push.chatId == BOT_VACATION_CHAT
-				val bot = review || jira || vacation
+				val conference = push.chatId == BOT_CONFERENCE_CHAT
+				val bot = review || jira || vacation || conference
 				val icon = when {
 					jira -> atlassianAvatar(context)
 					vacation -> vacationAvatar(context)
+					conference -> conferenceAvatar(context)
 					review -> botAvatar(context)
 					else -> loadPushAvatar(context, imageLoader, push.photoId, name)
 				}
@@ -183,6 +185,7 @@ private fun publishBotShortcut(
 	val fallback = when (chatId) {
 		BOT_JIRA_CHAT -> "Atlassian Bot"
 		BOT_VACATION_CHAT -> "Vacation Bot"
+		BOT_CONFERENCE_CHAT -> "Conference Notifier Bot"
 		else -> "Code Review Bot"
 	}
 	val person = Person.Builder()

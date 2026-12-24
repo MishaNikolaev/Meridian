@@ -323,6 +323,9 @@ private fun SectionPage(
 			vacationPreview = state.vacationPreview,
 			vacationSentAt = state.vacationSentAt,
 			vacationUnread = state.vacationUnread,
+			conferencePreview = state.conferencePreview,
+			conferenceSentAt = state.conferenceSentAt,
+			conferenceUnread = state.conferenceUnread,
 		)
 
 		ChatSection.DISCUSSIONS -> DiscussionsPage(

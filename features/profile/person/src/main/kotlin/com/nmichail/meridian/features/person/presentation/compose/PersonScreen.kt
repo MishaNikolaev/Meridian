@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -17,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -61,14 +62,7 @@ fun PersonScreen(
 	val snackBarHostState = remember { SnackbarHostState() }
 	val context = LocalContext.current
 
-	LaunchedEffect(Unit) {
-		onIntent(
-			PersonIntent.Load(
-				userId = userId,
-				corporate = corporate,
-			),
-		)
-	}
+	PersonLoad(userId = userId, corporate = corporate, onIntent = onIntent)
 
 	LiveDataEffect(event) { value ->
 		val message = when (value) {
@@ -181,20 +175,6 @@ private fun PersonToolbar(onIntent: (PersonIntent) -> Unit) {
 					.clickable { onIntent(PersonIntent.Back) },
 			)
 		}
-
-		Box(modifier = Modifier.weight(1f))
-
-		Box(
-			modifier = Modifier.size(24.dp),
-			contentAlignment = Alignment.Center,
-		) {
-			Image(
-				painter = painterResource(R.drawable.ic_person_more),
-				contentDescription = null,
-				colorFilter = ColorFilter.tint(palette.textPrimary),
-				modifier = Modifier.size(width = 4.dp, height = 15.dp),
-			)
-		}
 	}
 }
 
@@ -214,15 +194,7 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 			textAlign = TextAlign.Center,
 		)
 
-		if (card.position.isNotEmpty()) {
-			Text(
-				text = card.position,
-				modifier = Modifier.padding(vertical = 5.dp),
-				style = MeridianType.bodySmall,
-				color = palette.textSecondary,
-				textAlign = TextAlign.Center,
-			)
-		}
+		Spacer(modifier = Modifier.height(8.dp))
 
 		PersonStatusNote(online = card.online, lastSeenAt = card.lastSeenAt)
 

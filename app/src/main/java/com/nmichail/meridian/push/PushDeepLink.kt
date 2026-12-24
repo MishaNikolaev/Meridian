@@ -21,19 +21,28 @@ internal fun applyPushDeepLink(
 	if (chatId.isEmpty()) {
 		return
 	}
+
 	val messageId = intent.getStringExtra(PushExtras.EXTRA_MESSAGE_ID).orEmpty()
 	if (chatId == "bot:review") {
 		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "review").bot, messageId = messageId))
 		return
 	}
+
 	if (chatId == "bot:jira") {
 		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = messageId))
 		return
 	}
+
 	if (chatId == "bot:vacation") {
 		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "vacation").bot, messageId = messageId))
 		return
 	}
+
+	if (chatId == "bot:conference") {
+		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "conference").bot, messageId = messageId))
+		return
+	}
+
 	val title = intent.getStringExtra(PushExtras.EXTRA_CHAT_TITLE).orEmpty()
 	val personId = intent.getStringExtra(PushExtras.EXTRA_PERSON_ID).orEmpty()
 	val corporate = intent.getBooleanExtra(PushExtras.EXTRA_CORPORATE, false)

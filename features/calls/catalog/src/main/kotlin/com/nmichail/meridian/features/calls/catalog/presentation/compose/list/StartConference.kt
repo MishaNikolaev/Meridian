@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoPicker
 import com.nmichail.meridian.component.ui.R as UiR
@@ -39,6 +40,7 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
+import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 
@@ -47,6 +49,7 @@ internal fun StartConference(
 	link: String,
 	title: String,
 	guests: List<PlannedGuest>,
+	people: List<ConferencePerson>,
 	onIntent: (CallsIntent) -> Unit,
 ) {
 
@@ -69,7 +72,7 @@ internal fun StartConference(
 					onIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
 				}
 				ConferenceLinkLine(link = link, title = title)
-				Participants(guests = guests)
+				Participants(guests = guests, people = people)
 				FormLine(
 					icon = R.drawable.ic_call_person_add,
 					caption = stringResource(R.string.calls_invite),
@@ -253,7 +256,7 @@ internal fun FormButton(label: String, onClick: () -> Unit, inset: Boolean = tru
 			.background(palette.textPrimary)
 			.clickable(onClick = onClick)
 			.padding(vertical = 15.dp),
-		textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+		textAlign = TextAlign.Center,
 	)
 }
 
