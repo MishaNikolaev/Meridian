@@ -6,9 +6,12 @@ import kotlinx.serialization.Serializable
 data class ProfileDto(
 	val displayName: String,
 	val statusText: String?,
+	val vacationUntil: String?,
 	val position: String?,
 	val department: String?,
 	val division: String?,
+	val managerName: String?,
+	val managerUserId: String?,
 	val email: String?,
 	val photoId: String?,
 )
