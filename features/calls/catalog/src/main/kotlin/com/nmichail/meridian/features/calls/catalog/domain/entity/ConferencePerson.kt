@@ -4,4 +4,5 @@ data class ConferencePerson(
 	val userId: String,
 	val name: String,
 	val photo: String,
+	val photoId: String,
 )

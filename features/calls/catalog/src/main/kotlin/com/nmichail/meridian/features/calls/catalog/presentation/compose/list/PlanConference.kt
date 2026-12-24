@@ -27,6 +27,7 @@ import com.nmichail.meridian.component.ui.dialog.model.MUiDialogType
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
+import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import java.time.LocalDateTime
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
@@ -38,6 +39,7 @@ internal fun PlanConference(
 	slot: Int?,
 	title: String,
 	guests: List<PlannedGuest>,
+	people: List<ConferencePerson>,
 	onIntent: (CallsIntent) -> Unit,
 ) {
 	var length by rememberSaveable { mutableIntStateOf(1) }
@@ -76,7 +78,7 @@ internal fun PlanConference(
 				)
 				LengthLine(options = lengths, selected = length, onSelect = { length = it })
 			}
-			PlanPeople(guests = guests, onPeople = { onIntent(CallsIntent.OpenPeople) })
+			PlanPeople(guests = guests, people = people, onPeople = { onIntent(CallsIntent.OpenPeople) })
 			PlanOptions()
 		}
 		Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -133,14 +135,18 @@ private fun LengthLine(options: List<String>, selected: Int, onSelect: (Int) -> 
 }
 
 @Composable
-private fun PlanPeople(guests: List<PlannedGuest>, onPeople: () -> Unit) {
+private fun PlanPeople(
+	guests: List<PlannedGuest>,
+	people: List<ConferencePerson>,
+	onPeople: () -> Unit,
+) {
 	Text(
 		text = stringResource(R.string.calls_people),
 		style = MeridianType.captionSmall,
 		color = palette.textSecondary,
 	)
 	FormCard {
-		Participants(guests = guests)
+		Participants(guests = guests, people = people)
 		FormLine(
 			icon = R.drawable.ic_call_person_add,
 			caption = stringResource(R.string.calls_add_people),

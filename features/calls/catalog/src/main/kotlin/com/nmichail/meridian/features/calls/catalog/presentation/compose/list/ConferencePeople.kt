@@ -91,7 +91,7 @@ private fun PersonLine(
 	) {
 		PhotoFace(
 			name = person.name,
-			photoId = "",
+			photoId = person.photoId,
 			photoUri = person.photo,
 			size = 46.dp,
 			style = MeridianType.captionDefault,
@@ -119,7 +119,10 @@ private fun PersonLine(
 }
 
 @Composable
-internal fun Participants(guests: List<PlannedGuest>) {
+internal fun Participants(
+	guests: List<PlannedGuest>,
+	people: List<ConferencePerson> = emptyList(),
+) {
 	if (guests.isEmpty()) {
 		Text(
 			text = stringResource(R.string.calls_people_none),
@@ -131,12 +134,15 @@ internal fun Participants(guests: List<PlannedGuest>) {
 	}
 
 	guests.forEach { guest ->
-		ParticipantLine(guest = guest)
+		ParticipantLine(
+			guest = guest,
+			person = people.find { person -> person.userId == guest.userId },
+		)
 	}
 }
 
 @Composable
-private fun ParticipantLine(guest: PlannedGuest) {
+private fun ParticipantLine(guest: PlannedGuest, person: ConferencePerson?) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -146,7 +152,8 @@ private fun ParticipantLine(guest: PlannedGuest) {
 	) {
 		PhotoFace(
 			name = guest.name,
-			photoId = "",
+			photoId = person?.photoId.orEmpty(),
+			photoUri = person?.photo.orEmpty(),
 			size = 40.dp,
 			style = MeridianType.captionDefault,
 		)

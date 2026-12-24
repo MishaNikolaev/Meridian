@@ -7,6 +7,7 @@ import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCas
 import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.config.NetworkConfig
@@ -36,12 +37,13 @@ import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "LargeClass")
 class CallsViewModel @Inject constructor(
 	private val loadBusyPeopleUseCase: LoadBusyPeopleUseCase,
 	private val loadCallsUseCase: LoadCallsUseCase,
 	private val getUserIdUseCase: GetUserIdUseCase,
 	private val noteFacesUseCase: NoteFacesUseCase,
+	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val errorDelegate: ErrorDelegate,
 	private val networkConfig: NetworkConfig,
 	private val router: CallsRouter,
@@ -322,9 +324,9 @@ class CallsViewModel @Inject constructor(
 		}
 		launchTry {
 			savePlannedConferencesUseCase(userId, next)
-			val latest = state.value as? CallsState.Content ?: return@launchTry
+			val content = state.value as? CallsState.Content ?: return@launchTry
 			setState(
-				latest.copy(
+				content.copy(
 					screen = CallsDestination.List,
 					planned = next,
 					conferenceCode = null,
@@ -486,10 +488,12 @@ class CallsViewModel @Inject constructor(
 								userId = contact.userId,
 								name = contact.name,
 								photo = contact.photo,
+								photoId = "",
 							)
 						},
 				),
 			)
+			loadCandidatePhotos()
 		} catch { error ->
 			errorDelegate.processNonBlockingError(error)
 		}
@@ -508,14 +512,44 @@ class CallsViewModel @Inject constructor(
 				candidates = filterContactsUseCase(next.contactList, next.guestQuery)
 					.filter { contact -> contact.userId != userId }
 					.map { contact ->
+						val previous = current.candidates.find { person -> person.userId == contact.userId }
 						ConferencePerson(
 							userId = contact.userId,
 							name = contact.name,
 							photo = contact.photo,
+							photoId = previous?.photoId.orEmpty(),
 						)
 					},
 			),
 		)
+	}
+
+	private fun loadCandidatePhotos() {
+		val current = state.value as? CallsState.Content ?: return
+		launchTry {
+			val photos = current.candidates.associate { person ->
+				person.userId to if (person.photo.isNotEmpty()) {
+					""
+				} else {
+					loadPhotoUseCase(person.userId)?.photoId.orEmpty()
+				}
+			}
+			val content = state.value as? CallsState.Content ?: return@launchTry
+
+			if (content.screen != CallsDestination.People) {
+				return@launchTry
+			}
+
+			setState(
+				content.copy(
+					candidates = content.candidates.map { person ->
+						person.copy(photoId = photos[person.userId].orEmpty())
+					},
+				),
+			)
+		} catch { error ->
+			errorDelegate.processNonBlockingError(error)
+		}
 	}
 
 	private fun handlePickGuest(userId: String) {
@@ -537,7 +571,6 @@ class CallsViewModel @Inject constructor(
 				current.copy(
 					screen = current.destination,
 					guestQuery = "",
-					candidates = emptyList(),
 				),
 			)
 			return
@@ -585,9 +618,9 @@ class CallsViewModel @Inject constructor(
 				return@launchTry
 			}
 
-			val latest = state.value as? CallsState.Content ?: return@launchTry
+			val content = state.value as? CallsState.Content ?: return@launchTry
 
-			setState(latest.copy(finished = finished, planned = planned))
+			setState(content.copy(finished = finished, planned = planned))
 		} catch { error ->
 			errorDelegate.processNonBlockingError(error)
 		}
