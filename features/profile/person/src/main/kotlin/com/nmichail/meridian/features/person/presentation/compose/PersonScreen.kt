@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
@@ -40,6 +39,7 @@ import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
+import com.nmichail.meridian.component.ui.status.statusNote
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
@@ -224,6 +224,8 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 			)
 		}
 
+		PersonStatusNote(online = card.online, lastSeenAt = card.lastSeenAt)
+
 		PersonStatus(
 			status = card.status,
 			corporate = card.corporate,
@@ -248,6 +250,26 @@ private fun PersonMark(name: String, userId: String, photo: String) {
 }
 
 @Composable
+private fun PersonStatusNote(online: Boolean, lastSeenAt: String) {
+	val text = statusNote(
+		online = online,
+		lastSeenAt = lastSeenAt,
+		onlineShown = true,
+	)
+
+	if (text.isEmpty()) {
+		return
+	}
+
+	Text(
+		text = text,
+		style = MeridianType.captionDefault,
+		color = if (online) palette.statusOnline else palette.textSecondary,
+		textAlign = TextAlign.Center,
+	)
+}
+
+@Composable
 private fun PersonStatus(status: String, corporate: Boolean) {
 	if (status.isEmpty() && corporate) {
 		return
@@ -262,17 +284,9 @@ private fun PersonStatus(status: String, corporate: Boolean) {
 				modifier = Modifier
 					.clip(RoundedCornerShape(14.dp))
 					.background(palette.surface)
-					.padding(start = 10.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
-				horizontalArrangement = Arrangement.spacedBy(6.dp),
+					.padding(horizontal = 12.dp, vertical = 5.dp),
 				verticalAlignment = Alignment.CenterVertically,
 			) {
-				Box(
-					modifier = Modifier
-						.size(8.dp)
-						.clip(CircleShape)
-						.background(palette.statusOnline),
-				)
-
 				Text(
 					text = status,
 					style = MeridianType.captionDefault,

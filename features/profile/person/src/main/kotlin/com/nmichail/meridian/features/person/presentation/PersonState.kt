@@ -21,6 +21,8 @@ sealed interface PersonState {
 		val email: String,
 		val phone: String,
 		val photo: String,
+		val online: Boolean,
+		val lastSeenAt: String,
 		val corporate: Boolean,
 	) : PersonState
 

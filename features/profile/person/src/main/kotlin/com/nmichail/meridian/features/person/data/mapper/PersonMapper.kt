@@ -20,6 +20,8 @@ internal fun PublicProfileDto.toProfile(server: String): PersonProfile = PersonP
 	email = email.orEmpty(),
 	phone = phone.orEmpty(),
 	photo = photoId.orEmpty(),
+	online = online,
+	lastSeenAt = lastSeenAt.orEmpty(),
 )
 
 internal fun Json.readPeople(jsonText: String): Map<String, PersonDto> = try {
@@ -44,6 +46,8 @@ internal fun PersonProfile.toDto(): PersonDto = PersonDto(
 	email = email,
 	phone = phone,
 	photo = photo,
+	online = online,
+	lastSeenAt = lastSeenAt,
 )
 
 internal fun PersonDto.toProfile(): PersonProfile = PersonProfile(
@@ -60,4 +64,6 @@ internal fun PersonDto.toProfile(): PersonProfile = PersonProfile(
 	email = email,
 	phone = phone,
 	photo = photo,
+	online = online,
+	lastSeenAt = lastSeenAt,
 )

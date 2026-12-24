@@ -31,6 +31,8 @@ class ReadPersonUseCaseTest {
 		email = "chief@name.ru",
 		phone = "",
 		photo = "",
+		online = false,
+		lastSeenAt = "",
 	)
 
 	@Test

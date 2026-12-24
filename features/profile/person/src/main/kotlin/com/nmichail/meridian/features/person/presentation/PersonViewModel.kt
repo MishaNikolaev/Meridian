@@ -128,52 +128,34 @@ class PersonViewModel @Inject constructor(
 				setState(PersonState.Loading)
 			} else {
 				savePersonPhotoUseCase(intent.userId, person.photo)
-
-				setState(
-					PersonState.Content(
-						userId = intent.userId,
-						name = person.name,
-						position = capitalizeUseCase(person.position),
-						department = person.department,
-						division = person.division,
-						office = person.office,
-						server = person.server,
-						status = person.status,
-						vacationUntil = person.vacationUntil,
-						manager = person.manager,
-						managerId = person.managerId,
-						email = person.email,
-						phone = person.phone,
-						photo = person.photo,
-						corporate = corporatePerson(intent.corporate, person),
-					),
-				)
+				setState(personContent(intent, person))
 			}
 
 			val card = loadPersonUseCase(intent.userId)
 			savePersonPhotoUseCase(intent.userId, card.photo)
-
-			setState(
-				PersonState.Content(
-					userId = intent.userId,
-					name = card.name,
-					position = capitalizeUseCase(card.position),
-					department = card.department,
-					division = card.division,
-					office = card.office,
-					server = card.server,
-					status = card.status,
-					vacationUntil = card.vacationUntil,
-					manager = card.manager,
-					managerId = card.managerId,
-					email = card.email,
-					phone = card.phone,
-					photo = card.photo,
-					corporate = corporatePerson(intent.corporate, card),
-				),
-			)
+			setState(personContent(intent, card))
 		} catch ::handleOpenFailure
 	}
+
+	private fun personContent(intent: PersonIntent.Load, person: PersonProfile) = PersonState.Content(
+		userId = intent.userId,
+		name = person.name,
+		position = capitalizeUseCase(person.position),
+		department = person.department,
+		division = person.division,
+		office = person.office,
+		server = person.server,
+		status = person.status,
+		vacationUntil = person.vacationUntil,
+		manager = person.manager,
+		managerId = person.managerId,
+		email = person.email,
+		phone = person.phone,
+		photo = person.photo,
+		online = person.online,
+		lastSeenAt = person.lastSeenAt,
+		corporate = corporatePerson(intent.corporate, person),
+	)
 
 	private fun corporatePerson(corporate: Boolean, person: PersonProfile): Boolean =
 		corporate || person.department.isNotEmpty() || person.position.isNotEmpty() || person.division.isNotEmpty()

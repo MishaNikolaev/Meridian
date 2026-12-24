@@ -42,6 +42,8 @@ class PersonRepositoryImplTest {
 		email = "chief@name.ru",
 		phone = "",
 		photo = "",
+		online = false,
+		lastSeenAt = "",
 	)
 	private val person = PersonDto(
 		name = profile.name,
@@ -57,6 +59,8 @@ class PersonRepositoryImplTest {
 		email = profile.email,
 		phone = profile.phone,
 		photo = profile.photo,
+		online = profile.online,
+		lastSeenAt = profile.lastSeenAt,
 	)
 	private val remote = PublicProfileDto(
 		displayName = profile.name,
