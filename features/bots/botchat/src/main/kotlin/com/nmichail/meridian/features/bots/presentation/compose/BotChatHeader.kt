@@ -79,6 +79,8 @@ private fun BotChatTitle(
 	) {
 		if (botId == Bot(bot = "jira").bot) {
 			AtlassianAvatar(size = 40)
+		} else if (botId == Bot(bot = "vacation").bot) {
+			VacationAvatar(size = 40)
 		} else {
 			GithubBotAvatar(size = 40)
 		}
@@ -94,10 +96,10 @@ private fun BotChatTitle(
 				)
 
 				Text(
-					text = if (botId == Bot(bot = "jira").bot) {
-						stringResource(AtlassianR.string.atlassian_bot_title)
-					} else {
-						stringResource(GithubR.string.github_bot_title)
+					text = when (botId) {
+						Bot(bot = "jira").bot -> stringResource(AtlassianR.string.atlassian_bot_title)
+						Bot(bot = "vacation").bot -> stringResource(R.string.bot_vacation_title)
+						else -> stringResource(GithubR.string.github_bot_title)
 					},
 					style = MeridianType.bodyDefault,
 					color = palette.textPrimary,
