@@ -312,10 +312,10 @@ private fun JoinMark(onJoin: () -> Unit) {
 	Text(
 		text = stringResource(R.string.calls_join),
 		style = MeridianType.captionDefault,
-		color = palette.textOnAccent,
+		color = palette.page,
 		modifier = Modifier
 			.clip(RoundedCornerShape(14.dp))
-			.background(palette.accentPrimary)
+			.background(palette.textPrimary)
 			.clickable(onClick = onJoin)
 			.padding(horizontal = 14.dp, vertical = 7.dp),
 	)
