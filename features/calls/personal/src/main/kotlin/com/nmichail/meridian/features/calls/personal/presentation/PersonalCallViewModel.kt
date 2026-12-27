@@ -9,7 +9,7 @@ import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallIceUseCase
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallIceUseCase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallConnection
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding

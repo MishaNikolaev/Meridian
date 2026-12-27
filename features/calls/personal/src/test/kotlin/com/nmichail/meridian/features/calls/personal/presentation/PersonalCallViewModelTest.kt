@@ -10,7 +10,7 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoU
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatUseCase
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
 import com.nmichail.meridian.features.calls.ring.OutgoingRing
-import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallIceUseCase
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallIceUseCase
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
 import com.nmichail.meridian.features.calls.signal.domain.usecase.LoadSignalsUseCase
 import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseCase

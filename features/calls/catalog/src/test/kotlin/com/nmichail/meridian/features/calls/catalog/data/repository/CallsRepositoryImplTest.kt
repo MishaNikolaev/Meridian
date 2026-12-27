@@ -23,7 +23,6 @@ class CallsRepositoryImplTest {
 	private val repository = CallsRepositoryImpl(
 		calls = calls,
 		readChatUseCase = readChatUseCase,
-		networkConfig = mock(),
 		sessionRepository = sessionRepository,
 	)
 

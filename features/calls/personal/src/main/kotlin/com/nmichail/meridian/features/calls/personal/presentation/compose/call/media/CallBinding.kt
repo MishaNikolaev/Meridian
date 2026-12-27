@@ -2,7 +2,7 @@ package com.nmichail.meridian.features.calls.personal.presentation.compose.call.
 
 import android.content.Context
 import com.nmichail.meridian.core.di.ApplicationContext
-import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRelay
+import com.nmichail.meridian.shared.calls.domain.entity.CallRelay
 import com.nmichail.meridian.component.playback.CallService
 import javax.inject.Inject
 

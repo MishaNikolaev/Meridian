@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.domain.entity
+package com.nmichail.meridian.shared.calls.domain.entity
 
 data class CallRelay(
 	val stunServer: String,
