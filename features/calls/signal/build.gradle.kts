@@ -1,8 +1,5 @@
 plugins {
 	alias(libs.plugins.meridian.android.library)
-	alias(libs.plugins.kotlin.serialization)
-	alias(libs.plugins.ksp)
-	alias(libs.plugins.ktorfit)
 	id("org.jetbrains.kotlin.kapt")
 }
 
@@ -10,14 +7,12 @@ dependencies {
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
-	implementation(libs.ktorfit)
-	implementation(libs.kotlinx.serialization.json)
 
 	implementation(projects.core.di)
 	implementation(projects.core.network)
 	implementation(projects.core.presentation)
-	implementation(projects.shared.chat)
 	implementation(projects.shared.calls)
+	implementation(projects.shared.signal)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

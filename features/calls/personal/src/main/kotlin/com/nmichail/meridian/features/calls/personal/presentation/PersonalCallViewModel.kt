@@ -14,9 +14,9 @@ import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallConnection
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
 import com.nmichail.meridian.features.calls.ring.OutgoingRing
-import com.nmichail.meridian.features.calls.signal.domain.entity.SignalCall
-import com.nmichail.meridian.features.calls.signal.domain.usecase.LoadSignalsUseCase
-import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseCase
+import com.nmichail.meridian.shared.signal.domain.entity.SignalCall
+import com.nmichail.meridian.shared.signal.domain.usecase.LoadSignalsUseCase
+import com.nmichail.meridian.shared.signal.domain.usecase.SendSignalUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage

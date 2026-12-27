@@ -26,7 +26,7 @@ dependencies {
 	implementation(projects.features.calls.catalog)
 	implementation(projects.features.calls.conference)
 	implementation(projects.features.calls.ring)
-	implementation(projects.features.calls.signal)
+	implementation(projects.shared.signal)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

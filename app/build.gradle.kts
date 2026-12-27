@@ -80,6 +80,7 @@ dependencies {
 	implementation(projects.shared.bots.botchat)
 	implementation(projects.shared.groups)
 	implementation(projects.shared.calls)
+	implementation(projects.shared.signal)
 	implementation(projects.shared.push)
 	implementation(projects.features.push)
 	implementation(platform(libs.firebase.bom))

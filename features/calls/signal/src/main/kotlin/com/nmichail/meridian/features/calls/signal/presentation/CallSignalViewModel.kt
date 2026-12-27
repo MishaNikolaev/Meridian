@@ -3,9 +3,9 @@ package com.nmichail.meridian.features.calls.signal.presentation
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.calls.signal.domain.entity.SignalCall
-import com.nmichail.meridian.features.calls.signal.domain.usecase.LoadSignalsUseCase
-import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseCase
+import com.nmichail.meridian.shared.signal.domain.entity.SignalCall
+import com.nmichail.meridian.shared.signal.domain.usecase.LoadSignalsUseCase
+import com.nmichail.meridian.shared.signal.domain.usecase.SendSignalUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.StartCallUseCase
 import com.nmichail.meridian.shared.calls.domain.usecase.UpdateCallUseCase
 import javax.inject.Inject

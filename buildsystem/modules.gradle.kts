@@ -48,6 +48,7 @@ include(
 	":shared:bots:atlassian",
 	":shared:groups",
 	":shared:calls",
+	":shared:signal",
 	":shared:busy",
 	":shared:organization",
 	":shared:dateconverter",

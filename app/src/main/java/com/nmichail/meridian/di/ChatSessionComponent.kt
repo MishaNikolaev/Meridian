@@ -9,8 +9,8 @@ import com.nmichail.meridian.shared.group.di.GroupModule
 import com.nmichail.meridian.shared.group.di.GroupSessionApi
 import com.nmichail.meridian.shared.calls.di.PhoneModule
 import com.nmichail.meridian.shared.calls.di.PhoneSessionApi
-import com.nmichail.meridian.features.calls.signal.di.SignalModule
-import com.nmichail.meridian.features.calls.signal.di.SignalSessionApi
+import com.nmichail.meridian.shared.signal.di.SignalModule
+import com.nmichail.meridian.shared.signal.di.SignalSessionApi
 import dagger.Component
 
 @ChatSessionScope
