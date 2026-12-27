@@ -2,28 +2,37 @@ package com.nmichail.meridian.features.calls.conference.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
+import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
+import com.nmichail.meridian.features.calls.conference.domain.repository.ConferenceRepository
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceBinding
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceSession
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 class ConferenceViewModel @Inject constructor(
 	private val conferenceBinding: ConferenceBinding,
+	private val conferenceRepository: ConferenceRepository,
 	private val getUserIdUseCase: GetUserIdUseCase,
 	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val errorDelegate: ErrorDelegate,
 	private val router: ConferenceRouter,
 ) : BaseViewModel<ConferenceState, ConferenceIntent, ConferenceEvent>() {
+	private companion object {
+		const val RECORD_REFRESH_MS = 5_000L
+	}
 
 	private var conferenceJob: Job? = null
 	private var session: ConferenceSession? = null
+	private var recordCheckedAt = 0L
+	private var autoRecordChecked = false
 	private val pictures = Mutex()
 
 	override fun initState(): ConferenceState = ConferenceState.Initial
@@ -41,17 +50,35 @@ class ConferenceViewModel @Inject constructor(
 			is ConferenceIntent.ToggleMicrophone -> handleToggleMicrophone()
 			is ConferenceIntent.ToggleCamera     -> handleToggleCamera()
 			is ConferenceIntent.ToggleSpeaker    -> handleToggleSpeaker()
+			is ConferenceIntent.ToggleRecord     -> handleToggleRecord()
 			is ConferenceIntent.Minimize         -> handleMinimize()
 			is ConferenceIntent.End              -> handleEnd()
 		}
 	}
 
 	private fun handleMeeting(title: String, code: String, photoId: String = "") {
+		when (val current = state.value) {
+			is ConferenceState.Loading -> if (current.code == code) {
+				setState(current.copy(minimized = false))
+				if (conferenceJob?.isActive != true) {
+					setEvent(ConferenceEvent.Permissions)
+				}
+				return
+			}
+
+			is ConferenceState.Content -> if (current.code == code) {
+				setState(current.copy(minimized = false))
+				return
+			}
+
+			else                       -> Unit
+		}
 		val named = title.trim().ifEmpty { handleSaveTitle(code) }
 		val picture = photoId.ifBlank { keptPhoto(code) }
 		conferenceJob?.cancel()
 		conferenceJob = null
 		session = null
+		autoRecordChecked = false
 		conferenceBinding.close()
 		setState(
 			ConferenceState.Loading(
@@ -77,6 +104,9 @@ class ConferenceViewModel @Inject constructor(
 		when (val current = state.value) {
 			is ConferenceState.Loading -> if (current.code == code) {
 				setState(current.copy(minimized = false))
+				if (conferenceJob?.isActive != true) {
+					setEvent(ConferenceEvent.Permissions)
+				}
 				return
 			}
 
@@ -131,13 +161,18 @@ class ConferenceViewModel @Inject constructor(
 				session = null
 				conferenceBinding.close()
 			}
+			val message = if (error is ForbiddenException) {
+				R.string.calls_conference_wait
+			} else {
+				R.string.calls_conference_failed
+			}
 			when (val current = state.value) {
 				is ConferenceState.Loading -> if (current.code == code) {
-					setState(ConferenceState.Error(message = R.string.calls_conference_failed))
+					setState(ConferenceState.Error(message = message))
 				}
 
 				is ConferenceState.Content -> if (current.code == code) {
-					setState(ConferenceState.Error(message = R.string.calls_conference_failed))
+					setState(ConferenceState.Error(message = message))
 				}
 
 				else                       -> Unit
@@ -169,19 +204,46 @@ class ConferenceViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleToggleRecord() {
+		val current = state.value as? ConferenceState.Content ?: return
+		launchTry {
+			val status = if (current.recording) {
+				conferenceRepository.stopRecord(current.code)
+			} else {
+				conferenceRepository.startRecord(current.code, current.title)
+			}
+			val content = state.value as? ConferenceState.Content ?: return@launchTry
+			if (content.code == current.code) {
+				setState(content.copy(recording = status.recording))
+			}
+		} catch { error ->
+			errorDelegate.processNonBlockingError(error)
+		}
+	}
+
 	private fun handleMinimize() {
-		val current = state.value as? ConferenceState.Content ?: return handleEnd()
-		setState(current.copy(minimized = true))
-		router.closeConference()
+		when (val current = state.value) {
+			is ConferenceState.Loading -> {
+				setState(current.copy(minimized = true))
+				router.closeConference()
+			}
+
+			is ConferenceState.Content -> {
+				setState(current.copy(minimized = true))
+				router.closeConference()
+			}
+
+			else                       -> handleEnd()
+		}
 	}
 
 	private fun handleEnd() {
 		handleSaveFinished()
+		setState(ConferenceState.Initial)
 		conferenceJob?.cancel()
 		conferenceJob = null
 		session = null
 		conferenceBinding.close()
-		setState(ConferenceState.Initial)
 		router.closeConference()
 	}
 
@@ -234,6 +296,7 @@ class ConferenceViewModel @Inject constructor(
 							participantProfiles = current.participantProfiles + extras,
 							media = media,
 							minimized = current.minimized,
+							recording = false,
 						),
 					)
 				}
@@ -252,6 +315,62 @@ class ConferenceViewModel @Inject constructor(
 				else                       -> Unit
 			}
 		}
+		handleRecord(code)
+	}
+
+	private suspend fun handleRecord(code: String) {
+		val started = handleAutoRecord(code)
+		val now = System.currentTimeMillis()
+		if (started || now - recordCheckedAt < RECORD_REFRESH_MS) {
+			return
+		}
+		recordCheckedAt = now
+		val status = try {
+			conferenceRepository.recordStatus(code)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (_: Exception) {
+			return
+		}
+		val content = state.value as? ConferenceState.Content ?: return
+		if (content.code == code && content.recording != status.recording) {
+			setState(content.copy(recording = status.recording))
+		}
+	}
+
+	private suspend fun handleAutoRecord(code: String): Boolean {
+		if (autoRecordChecked) {
+			return false
+		}
+		val content = state.value as? ConferenceState.Content ?: return false
+		if (content.code != code) {
+			return false
+		}
+		val wanted = try {
+			conferenceRepository.plannedRecord(code)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (_: Exception) {
+			return false
+		}
+		if (!wanted || content.recording) {
+			autoRecordChecked = true
+			return false
+		}
+		val status = try {
+			conferenceRepository.startRecord(code, content.title)
+		} catch (error: CancellationException) {
+			throw error
+		} catch (error: Exception) {
+			errorDelegate.processNonBlockingError(error)
+			return false
+		}
+		autoRecordChecked = true
+		val current = state.value as? ConferenceState.Content ?: return true
+		if (current.code == code) {
+			setState(current.copy(recording = status.recording))
+		}
+		return true
 	}
 
 	private suspend fun loadFaces(code: String, media: ConferenceMedia): Map<String, PersonPhoto?> {

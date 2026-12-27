@@ -9,7 +9,7 @@ internal fun ConferenceVideo.attach(context: Context): TextureViewRenderer =
 	TextureViewRenderer(context).also { renderer ->
 		session.initVideoRenderer(renderer)
 		renderer.setMirror(mirror)
-		renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FIT)
+		renderer.setScalingType(RendererCommon.ScalingType.SCALE_ASPECT_FILL)
 		track.addRenderer(renderer)
 	}
 

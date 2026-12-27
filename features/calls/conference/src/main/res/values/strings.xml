@@ -36,8 +36,9 @@
 	<string name="calls_failed">Не удалось загрузить</string>
 	<string name="calls_live_title">Конференция</string>
 	<string name="calls_live_meta">%1$s  %2$s</string>
-	<string name="calls_conference_connecting">Подключение…</string>
 	<string name="calls_conference_failed">Не получилось созвониться</string>
+	<string name="calls_conference_wait">Организатор ещё не начал конференцию</string>
+	<string name="calls_conference_back">Назад</string>
 	<plurals name="calls_conference_participants">
 		<item quantity="one">%d участник</item>
 		<item quantity="few">%d участника</item>
@@ -55,6 +56,9 @@
 	<string name="calls_slot_17_18">17:00–18:00</string>
 	<string name="calls_slot_18_19">18:00–19:00</string>
 	<string name="calls_conference_minimize">Свернуть конференцию</string>
+	<string name="calls_recording">Идёт запись</string>
+	<string name="calls_record_start">Начать запись</string>
+	<string name="calls_record_stop">Остановить запись</string>
 	<string name="calls_conference_restore">Открыть конференцию</string>
 	<string name="calls_active">Идёт звонок</string>
 </resources>
