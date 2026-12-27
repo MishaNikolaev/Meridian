@@ -37,13 +37,9 @@ import com.nmichail.meridian.features.chat.R
 internal val BOTS = listOf(
 	ListedBot("review", R.string.bot_review_title, R.string.catalog_review_preview, R.string.bot_review_initials, null, 0),
 	ListedBot("jira", R.string.bot_jira_title, R.string.bot_jira_preview, R.string.bot_review_initials, null, 0),
-	ListedBot("notifications", R.string.bot_notifications_title, R.string.bot_notifications_preview, R.string.bot_notifications_initials, R.string.bot_notifications_time, unread = 5),
 	ListedBot("recordings", R.string.bot_recordings_title, R.string.bot_recordings_preview, R.string.bot_recordings_initials, R.string.bot_recordings_time, 0),
 	ListedBot("conference", R.string.bot_conference_title, R.string.bot_conference_preview, R.string.bot_conference_initials, R.string.bot_conference_time, 0),
 	ListedBot("vacation", R.string.bot_vacation_title, R.string.bot_vacation_preview, R.string.bot_vacation_initials, R.string.bot_vacation_time, 0),
-	ListedBot("poll", R.string.bot_poll_title, R.string.bot_poll_preview, R.string.bot_poll_initials, null, 0),
-	ListedBot("webhook", R.string.bot_webhook_title, R.string.bot_webhook_preview, R.string.bot_webhook_initials, null, 0),
-	ListedBot("standup", R.string.bot_standup_title, R.string.bot_standup_preview, R.string.bot_standup_initials, null, 0),
 )
 
 @Composable
