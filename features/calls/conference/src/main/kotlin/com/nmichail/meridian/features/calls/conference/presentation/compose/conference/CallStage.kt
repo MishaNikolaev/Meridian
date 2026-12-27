@@ -12,6 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -21,7 +25,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.CallControl
@@ -80,6 +86,8 @@ internal fun CallControls(
 	onCamera: () -> Unit,
 	onSpeaker: () -> Unit,
 	onClose: () -> Unit,
+	onMore: (() -> Unit)? = null,
+	recording: Boolean = false,
 ) {
 	Row(
 		modifier = modifier
@@ -117,11 +125,9 @@ internal fun CallControls(
 			onClick = onSpeaker,
 		)
 
-		CallControl(
-			icon = R.drawable.ic_call_more,
-			color = palette.callControl,
-			size = 54.dp,
-			onClick = null,
+		MoreControl(
+			recording = recording,
+			onMore = onMore,
 		)
 
 		CallControl(
@@ -130,6 +136,56 @@ internal fun CallControls(
 			size = 54.dp,
 			onClick = onClose,
 		)
+	}
+}
+
+@Composable
+private fun MoreControl(
+	recording: Boolean,
+	onMore: (() -> Unit)?,
+) {
+	var open by remember { mutableStateOf(false) }
+
+	Box {
+		CallControl(
+			icon = R.drawable.ic_call_more,
+			color = palette.callControl,
+			size = 54.dp,
+			onClick = if (onMore == null) {
+				null
+			} else {
+				{ open = true }
+			},
+		)
+
+		if (onMore != null) {
+			DropdownMenu(
+				expanded = open,
+				onDismissRequest = { open = false },
+				containerColor = palette.surface,
+				shape = RoundedCornerShape(14.dp),
+			) {
+				DropdownMenuItem(
+					text = {
+						Text(
+							text = stringResource(
+								if (recording) {
+									R.string.calls_record_stop
+								} else {
+									R.string.calls_record_start
+								},
+							),
+							style = MeridianType.bodyDefault,
+							color = palette.textPrimary,
+						)
+					},
+					onClick = {
+						open = false
+						onMore()
+					},
+				)
+			}
+		}
 	}
 }
 

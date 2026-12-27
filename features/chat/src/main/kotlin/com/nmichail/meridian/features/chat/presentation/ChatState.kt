@@ -38,6 +38,9 @@ sealed interface ChatState {
 		val conferencePreview: String,
 		val conferenceSentAt: String,
 		val conferenceUnread: Int,
+		val recordingsPreview: String,
+		val recordingsSentAt: String,
+		val recordingsUnread: Int,
 	) : ChatState
 
 	data object Error : ChatState

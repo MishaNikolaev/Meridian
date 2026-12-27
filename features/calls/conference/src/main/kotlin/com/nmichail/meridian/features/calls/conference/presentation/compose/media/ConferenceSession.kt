@@ -9,13 +9,20 @@ import com.nmichail.meridian.features.calls.conference.domain.usecase.JoinConfer
 import com.twilio.audioswitch.AudioDevice
 import io.livekit.android.ConnectOptions
 import io.livekit.android.LiveKit
+import io.livekit.android.RoomOptions
 import io.livekit.android.audio.AudioSwitchHandler
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
+import io.livekit.android.room.participant.AudioTrackPublishDefaults
 import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.participant.VideoTrackPublishDefaults
+import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoEncoding
+import io.livekit.android.room.track.VideoPreset169
 import io.livekit.android.room.track.VideoTrack
 import io.livekit.android.util.flow
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
@@ -26,12 +33,36 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 
 class ConferenceSession(
 	context: Context,
 	private val joinConferenceUseCase: JoinConferenceUseCase,
 ) {
-	private val room = LiveKit.create(context)
+
+	private companion object {
+		const val CONNECT_MS = 20_000L
+	}
+
+	private val room = LiveKit.create(
+		context,
+		options = RoomOptions(
+			adaptiveStream = false,
+			dynacast = false,
+			videoTrackCaptureDefaults = LocalVideoTrackOptions(
+				captureParams = VideoPreset169.H1080.capture,
+			),
+			videoTrackPublishDefaults = VideoTrackPublishDefaults(
+				videoEncoding = VideoEncoding(maxBitrate = 8_000_000, maxFps = 30),
+				simulcast = false,
+			),
+			audioTrackPublishDefaults = AudioTrackPublishDefaults(
+				audioBitrate = 128_000,
+				dtx = false,
+				red = true,
+			),
+		),
+	)
 
 	fun connect(
 		code: String,
@@ -42,16 +73,22 @@ class ConferenceSession(
 	): Flow<ConferenceMedia> = flow {
 		val access = joinConferenceUseCase(code, title, photo)
 		try {
-			room.connect(
-				url = access.url,
-				token = access.token,
-				options = ConnectOptions(autoSubscribe = true),
-			)
+			try {
+				withTimeout(CONNECT_MS) {
+					room.connect(
+						url = access.url,
+						token = access.token,
+						options = ConnectOptions(autoSubscribe = true),
+					)
 
-			val state = room::state.flow.first { current ->
-				current == Room.State.CONNECTED || current == Room.State.DISCONNECTED
+					val state = room::state.flow.first { current ->
+						current == Room.State.CONNECTED || current == Room.State.DISCONNECTED
+					}
+					check(state == Room.State.CONNECTED) { "Conference media connection did not become ready" }
+				}
+			} catch (_: TimeoutCancellationException) {
+				error("Conference media connection timed out")
 			}
-			check(state == Room.State.CONNECTED) { "Conference media connection did not become ready" }
 			if (microphone) {
 				room.localParticipant.setMicrophoneEnabled(true)
 			}
@@ -135,10 +172,12 @@ class ConferenceSession(
 			localVideo = localVideo,
 			microphone = localParticipant.isMicrophoneEnabled,
 			camera = localParticipant.isCameraEnabled || localVideo != null,
+			speaking = localParticipant.isSpeaking,
 			participants = remoteParticipants.map { (identity, participant) ->
 				ConferenceParticipant(
 					userId = identity.value,
 					video = participant.loadVideo(this, mirror = false),
+					speaking = participant.isSpeaking,
 				)
 			},
 			title = title,

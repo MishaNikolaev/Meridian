@@ -39,12 +39,21 @@ internal fun ConferenceLobby(
 	title: String,
 	link: String,
 	host: Boolean,
+	opened: Boolean,
 	onStart: () -> Unit,
 	onLeave: () -> Unit,
 ) {
 	val name = title.ifBlank { stringResource(R.string.calls_live_title) }
 	val heading = if (host) R.string.calls_lobby_wait else R.string.calls_lobby_invited
-	val body = stringResource(if (host) R.string.calls_lobby_body else R.string.calls_lobby_guest, name)
+	val waiting = !host && !opened
+	val body = stringResource(
+		when {
+			host    -> R.string.calls_lobby_body
+			waiting -> R.string.calls_lobby_wait_guest
+			else    -> R.string.calls_lobby_guest
+		},
+		name,
+	)
 	val action = if (host) R.string.calls_start else R.string.calls_enter
 
 	Column(
@@ -74,11 +83,13 @@ internal fun ConferenceLobby(
 
 		Spacer(modifier = Modifier.weight(1f))
 		LobbyControls(link.withConferenceTitle(title))
-		FormButton(
-			label = stringResource(action),
-			onClick = onStart,
-			inset = false,
-		)
+		if (!waiting) {
+			FormButton(
+				label = stringResource(action),
+				onClick = onStart,
+				inset = false,
+			)
+		}
 
 		Text(
 			text = stringResource(R.string.calls_leave),

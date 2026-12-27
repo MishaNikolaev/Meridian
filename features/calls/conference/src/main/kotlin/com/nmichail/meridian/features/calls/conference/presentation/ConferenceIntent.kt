@@ -24,6 +24,8 @@ sealed interface ConferenceIntent {
 
 	data object ToggleSpeaker : ConferenceIntent
 
+	data object ToggleRecord : ConferenceIntent
+
 	data object Minimize : ConferenceIntent
 
 	data object End : ConferenceIntent

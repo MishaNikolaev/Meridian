@@ -23,23 +23,8 @@ internal fun applyPushDeepLink(
 	}
 
 	val messageId = intent.getStringExtra(PushExtras.EXTRA_MESSAGE_ID).orEmpty()
-	if (chatId == "bot:review") {
-		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "review").bot, messageId = messageId))
-		return
-	}
-
-	if (chatId == "bot:jira") {
-		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = messageId))
-		return
-	}
-
-	if (chatId == "bot:vacation") {
-		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "vacation").bot, messageId = messageId))
-		return
-	}
-
-	if (chatId == "bot:conference") {
-		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = "conference").bot, messageId = messageId))
+	if (chatId in LIVE_BOT_CHATS) {
+		globalRouter.navigateTo(getBotChatScreen(botId = Bot(bot = chatId.removePrefix("bot:")).bot, messageId = messageId))
 		return
 	}
 
@@ -122,3 +107,11 @@ private fun openCallPush(
 		),
 	)
 }
+
+private val LIVE_BOT_CHATS = setOf(
+	"bot:review",
+	"bot:jira",
+	"bot:vacation",
+	"bot:conference",
+	"bot:recordings",
+)

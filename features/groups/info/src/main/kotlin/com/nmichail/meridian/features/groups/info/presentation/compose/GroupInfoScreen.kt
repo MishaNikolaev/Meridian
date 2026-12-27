@@ -31,11 +31,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -50,6 +52,7 @@ import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoEvent
@@ -409,17 +412,26 @@ private fun DescriptionCard(description: String) {
 	MUiLinkedText(
 		text = description,
 		style = MeridianType.bodySmall,
-		textColor = palette.textPrimary,
 		modifier = Modifier
 			.fillMaxWidth()
 			.clip(RoundedCornerShape(20.dp))
 			.background(palette.surface)
 			.padding(horizontal = 16.dp, vertical = 14.dp),
+		linkText = null,
+		textColor = palette.textPrimary,
+		linkColor = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,
+		maxLines = Int.MAX_VALUE,
+		overflow = TextOverflow.Clip,
+		onTextLayout = null,
+		mentionColor = null,
 		onLinkClick = { url ->
 			try {
 				context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
 			} catch (_: ActivityNotFoundException) {
 			}
 		},
+		onLinkLongClick = {},
+		onMentionClick = {},
+		selfId = "",
 	)
 }

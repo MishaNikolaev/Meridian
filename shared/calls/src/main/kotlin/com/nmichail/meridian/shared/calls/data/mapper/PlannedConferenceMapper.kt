@@ -14,6 +14,8 @@ internal fun PlannedConferenceDto.toConference() = PlannedConference(
 	guests = guests.map { guest -> PlannedGuest(userId = guest.userId, name = guest.name) },
 	startsAt = startsAt,
 	endsAt = endsAt,
+	record = record,
+	opened = opened,
 )
 
 internal fun PlannedConference.toDto(userId: String) = PlannedConferenceDto(
@@ -25,4 +27,6 @@ internal fun PlannedConference.toDto(userId: String) = PlannedConferenceDto(
 	guests = guests.map { guest -> PlannedGuestDto(userId = guest.userId, name = guest.name) },
 	startsAt = startsAt,
 	endsAt = endsAt,
+	record = record,
+	opened = opened,
 )

@@ -31,19 +31,16 @@ import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
 import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.bots.presentation.compose.ConferenceAvatar
+import com.nmichail.meridian.features.bots.presentation.compose.RecordingsAvatar
 import com.nmichail.meridian.features.bots.presentation.compose.VacationAvatar
 import com.nmichail.meridian.features.chat.R
 
 internal val BOTS = listOf(
 	ListedBot("review", R.string.bot_review_title, R.string.catalog_review_preview, R.string.bot_review_initials, null, 0),
 	ListedBot("jira", R.string.bot_jira_title, R.string.bot_jira_preview, R.string.bot_review_initials, null, 0),
-	ListedBot("notifications", R.string.bot_notifications_title, R.string.bot_notifications_preview, R.string.bot_notifications_initials, R.string.bot_notifications_time, unread = 5),
 	ListedBot("recordings", R.string.bot_recordings_title, R.string.bot_recordings_preview, R.string.bot_recordings_initials, R.string.bot_recordings_time, 0),
 	ListedBot("conference", R.string.bot_conference_title, R.string.bot_conference_preview, R.string.bot_conference_initials, R.string.bot_conference_time, 0),
 	ListedBot("vacation", R.string.bot_vacation_title, R.string.bot_vacation_preview, R.string.bot_vacation_initials, R.string.bot_vacation_time, 0),
-	ListedBot("poll", R.string.bot_poll_title, R.string.bot_poll_preview, R.string.bot_poll_initials, null, 0),
-	ListedBot("webhook", R.string.bot_webhook_title, R.string.bot_webhook_preview, R.string.bot_webhook_initials, null, 0),
-	ListedBot("standup", R.string.bot_standup_title, R.string.bot_standup_preview, R.string.bot_standup_initials, null, 0),
 )
 
 @Composable
@@ -62,6 +59,9 @@ fun BotList(
 	conferencePreview: String,
 	conferenceSentAt: String,
 	conferenceUnread: Int,
+	recordingsPreview: String,
+	recordingsSentAt: String,
+	recordingsUnread: Int,
 ) {
 	LazyColumn(modifier = modifier.fillMaxSize()) {
 		items(
@@ -71,9 +71,9 @@ fun BotList(
 			BotRow(
 				bot = bot,
 				onOpen = onOpen,
-				preview = listedPreview(bot, reviewPreview, jiraPreview, vacationPreview, conferencePreview),
-				time = listedTime(bot, reviewSentAt, jiraSentAt, vacationSentAt, conferenceSentAt),
-				unread = listedUnread(bot, reviewUnread, jiraUnread, vacationUnread, conferenceUnread),
+				preview = listedPreview(bot, reviewPreview, jiraPreview, vacationPreview, conferencePreview, recordingsPreview),
+				time = listedTime(bot, reviewSentAt, jiraSentAt, vacationSentAt, conferenceSentAt, recordingsSentAt),
+				unread = listedUnread(bot, reviewUnread, jiraUnread, vacationUnread, conferenceUnread, recordingsUnread),
 			)
 		}
 	}
@@ -86,12 +86,14 @@ private fun listedPreview(
 	jiraPreview: String,
 	vacationPreview: String,
 	conferencePreview: String,
+	recordingsPreview: String,
 ): String {
 	val live = when (bot.id) {
 		"review" -> reviewPreview
 		"jira" -> jiraPreview
 		"vacation" -> vacationPreview
 		"conference" -> conferencePreview
+		"recordings" -> recordingsPreview
 		else -> ""
 	}
 	if (live.isNotBlank()) {
@@ -107,12 +109,14 @@ private fun listedTime(
 	jiraSentAt: String,
 	vacationSentAt: String,
 	conferenceSentAt: String,
+	recordingsSentAt: String,
 ): String? {
 	val live = when (bot.id) {
 		"review" -> reviewSentAt
 		"jira" -> jiraSentAt
 		"vacation" -> vacationSentAt
 		"conference" -> conferenceSentAt
+		"recordings" -> recordingsSentAt
 		else -> return bot.time?.let { stringResource(it) }
 	}
 	return formatChatTime(live).takeIf { it.isNotBlank() }
@@ -124,12 +128,14 @@ private fun listedUnread(
 	jiraUnread: Int,
 	vacationUnread: Int,
 	conferenceUnread: Int,
+	recordingsUnread: Int,
 ): Int =
 	when (bot.id) {
 		"review" -> reviewUnread
 		"jira" -> jiraUnread
 		"vacation" -> vacationUnread
 		"conference" -> conferenceUnread
+		"recordings" -> recordingsUnread
 		else -> bot.unread
 	}
 
@@ -210,15 +216,12 @@ private fun BotMark(bot: ListedBot) {
 		ConferenceAvatar(size = 48)
 		return
 	}
-
-	val color = when (bot.id) {
-		"recordings" -> palette.accentPrimary
-		"notifications", "poll" -> palette.accentExternal
-		"conference" -> palette.statusError
-		"vacation" -> palette.statusSuccess
-		"webhook" -> palette.statusWarning
-		else -> palette.accentButton
+	if (bot.id == "recordings") {
+		RecordingsAvatar(size = 48)
+		return
 	}
+
+	val color = palette.accentButton
 
 	Box(
 		modifier = Modifier
@@ -295,6 +298,9 @@ private fun PreviewBotList() {
 			conferencePreview = "",
 			conferenceSentAt = "",
 			conferenceUnread = 0,
+			recordingsPreview = "",
+			recordingsSentAt = "",
+			recordingsUnread = 0,
 		)
 	}
 }

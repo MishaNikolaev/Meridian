@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -19,6 +20,7 @@ import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.Co
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.FindTime
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.PlanConference
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.StartConference
+import kotlinx.coroutines.delay
 
 fun getConferenceFormScreen(): FullScreen = FullScreen(
 	key = ConferenceFormFragment::class.java.name,
@@ -26,6 +28,9 @@ fun getConferenceFormScreen(): FullScreen = FullScreen(
 )
 
 class ConferenceFormFragment : FullScreenFragment() {
+	private companion object {
+		const val LOBBY_REFRESH_MS = 2_000L
+	}
 
 	private val viewModel by lazy { CallsComponentHolder.callsViewModel() }
 
@@ -39,6 +44,15 @@ class ConferenceFormFragment : FullScreenFragment() {
 			Screen {
 				val state by viewModel.state.collectAsStateWithLifecycle()
 				val content = state as? CallsState.Content ?: return@Screen
+				LaunchedEffect(content.screen, content.conferenceCode) {
+					if (content.screen != CallsDestination.Meeting || content.lobbyHost || content.lobbyOpened) {
+						return@LaunchedEffect
+					}
+					while (true) {
+						delay(LOBBY_REFRESH_MS)
+						viewModel.applyIntent(CallsIntent.LoadInitialData)
+					}
+				}
 				when (content.screen) {
 					CallsDestination.Start   -> StartConference(
 						link = content.conferenceLink.orEmpty(),
@@ -60,6 +74,7 @@ class ConferenceFormFragment : FullScreenFragment() {
 						title = content.lobbyTitle,
 						link = content.conferenceLink.orEmpty(),
 						host = content.lobbyHost,
+						opened = content.lobbyOpened,
 						onStart = {
 							viewModel.applyIntent(CallsIntent.OpenMeeting(title = content.lobbyTitle))
 						},

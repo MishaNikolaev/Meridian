@@ -64,14 +64,13 @@ class ConferencesRepositoryImpl @Inject constructor(
 	}
 
 	override suspend fun readPlanned(userId: String): List<PlannedConference> {
-		val local = readLocal(userId)
 		val remote = try {
 			plannedApi.loadPlanned().map { item -> item.toConference() }
 		} catch (_: Exception) {
-			return local
+			return readLocal(userId)
 		}
-		val codes = remote.map { item -> item.code }.toSet()
-		return remote + local.filter { item -> item.code !in codes }
+		writeLocal(userId, remote)
+		return remote
 	}
 
 	override suspend fun savePlanned(userId: String, items: List<PlannedConference>) {

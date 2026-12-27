@@ -5,6 +5,7 @@ data class ConferenceMedia(
 	val localVideo: ConferenceVideo?,
 	val microphone: Boolean,
 	val camera: Boolean,
+	val speaking: Boolean,
 	val participants: List<ConferenceParticipant>,
 	val title: String,
 	val photo: String,

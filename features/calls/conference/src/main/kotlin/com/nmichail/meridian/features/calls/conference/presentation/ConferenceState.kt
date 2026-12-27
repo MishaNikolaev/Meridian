@@ -24,6 +24,7 @@ sealed interface ConferenceState {
 		val media: ConferenceMedia,
 		val minimized: Boolean,
 		val photoId: String,
+		val recording: Boolean,
 	) : ConferenceState
 
 	data class Error(

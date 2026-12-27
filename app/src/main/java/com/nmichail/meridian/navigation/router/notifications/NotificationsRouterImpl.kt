@@ -29,20 +29,13 @@ class NotificationsRouterImpl @Inject constructor(
 		if (ChatSessionHolder.current() == null) {
 			return
 		}
-		if (chatId == "bot:review") {
-			router.navigateTo(getBotChatScreen(botId = Bot(bot = "review").bot, messageId = focusedMessageId.orEmpty()))
-			return
-		}
-		if (chatId == "bot:jira") {
-			router.navigateTo(getBotChatScreen(botId = Bot(bot = "jira").bot, messageId = focusedMessageId.orEmpty()))
-			return
-		}
-		if (chatId == "bot:vacation") {
-			router.navigateTo(getBotChatScreen(botId = Bot(bot = "vacation").bot, messageId = focusedMessageId.orEmpty()))
-			return
-		}
-		if (chatId == "bot:conference") {
-			router.navigateTo(getBotChatScreen(botId = Bot(bot = "conference").bot, messageId = focusedMessageId.orEmpty()))
+		if (chatId in LIVE_BOT_CHATS) {
+			router.navigateTo(
+				getBotChatScreen(
+					botId = Bot(bot = chatId.removePrefix("bot:")).bot,
+					messageId = focusedMessageId.orEmpty(),
+				),
+			)
 			return
 		}
 		router.navigateTo(
@@ -77,3 +70,11 @@ class NotificationsRouterImpl @Inject constructor(
 		)
 	}
 }
+
+private val LIVE_BOT_CHATS = setOf(
+	"bot:review",
+	"bot:jira",
+	"bot:vacation",
+	"bot:conference",
+	"bot:recordings",
+)

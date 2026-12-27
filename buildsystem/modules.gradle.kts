@@ -43,6 +43,7 @@ include(
 	":shared:session",
 	":shared:chat",
 	":shared:bots:botchat",
+	":shared:bots:recordings",
 	":shared:bots:atlassian",
 	":shared:groups",
 	":shared:calls",

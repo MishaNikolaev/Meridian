@@ -26,6 +26,8 @@ class ReadPlannedConferencesUseCaseTest {
 			guests = emptyList(),
 			startsAt = 0,
 			endsAt = 0,
+			record = false,
+			opened = false,
 		),
 	)
 

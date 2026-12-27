@@ -37,10 +37,6 @@
 	<string name="catalog_review_initials">CR</string>
 	<string name="catalog_review_title">Code Review Bot</string>
 	<string name="catalog_review_preview">Напоминает о ревью и мерж-реквестах</string>
-	<string name="catalog_notifications_initials">NB</string>
-	<string name="catalog_notifications_title">Notifications Bot</string>
-	<string name="catalog_notifications_preview">Уведомления из Jira и CI в личные сообщения</string>
-	<string name="catalog_notifications_time">11:20</string>
 	<string name="catalog_knowledge_initials">БЗ</string>
 	<string name="catalog_knowledge_title">База знаний</string>
 	<string name="catalog_knowledge_preview">Инструкции, регламенты и FAQ</string>
@@ -54,10 +50,6 @@
 	<string name="bot_review_initials">CR</string>
 	<string name="bot_jira_title">Atlassian Bot</string>
 	<string name="bot_jira_preview">Пишет, когда вам назначили задачу</string>
-	<string name="bot_notifications_title">Notifications Bot</string>
-	<string name="bot_notifications_preview">JAS-7743: статус изменён на In Review</string>
-	<string name="bot_notifications_initials">NB</string>
-	<string name="bot_notifications_time">11:20</string>
 	<string name="bot_recordings_title">Recordings Bot</string>
 	<string name="bot_recordings_preview">Запись от 27.09.2026 12:01: аудио встречи готово</string>
 	<string name="bot_recordings_initials">RB</string>
@@ -70,15 +62,6 @@
 	<string name="bot_vacation_preview">Заявка на отпуск с 14 по 28 июля согласована</string>
 	<string name="bot_vacation_initials">VB</string>
 	<string name="bot_vacation_time">Пн</string>
-	<string name="bot_poll_title">Poll Bot</string>
-	<string name="bot_poll_preview">Бот для создания опросов в чатах и каналах</string>
-	<string name="bot_poll_initials">PB</string>
-	<string name="bot_webhook_title">Webhook Bot</string>
-	<string name="bot_webhook_preview">Создание, редактирование и удаление вебхуков</string>
-	<string name="bot_webhook_initials">WB</string>
-	<string name="bot_standup_title">Standup Bot</string>
-	<string name="bot_standup_preview">Ежедневные короткие отчёты команды</string>
-	<string name="bot_standup_initials">SB</string>
 	<string name="chat_server_name">сервером</string>
 	<string name="chat_server_title">Сервер недоступен</string>
 	<string name="chat_server_text">Не удаётся связаться с %1$s. Возможно, идут технические работы</string>

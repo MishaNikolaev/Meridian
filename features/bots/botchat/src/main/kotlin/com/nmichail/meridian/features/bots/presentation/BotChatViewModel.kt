@@ -1,7 +1,9 @@
 package com.nmichail.meridian.features.bots.presentation
 
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
+import com.nmichail.meridian.core.network.error.presentation.DefaultErrorEvent
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
+import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.shared.bots.domain.entity.BotMessage
@@ -9,6 +11,7 @@ import com.nmichail.meridian.shared.bots.domain.usecase.ActBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotMessagesUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.SendBotMessageUseCase
 import com.nmichail.meridian.shared.bots.domain.usecase.StartBotUseCase
+import com.nmichail.meridian.shared.bots.recordings.domain.usecase.DownloadRecordUseCase
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
 import javax.inject.Inject
@@ -18,6 +21,7 @@ class BotChatViewModel @Inject constructor(
 	private val loadBotMessagesUseCase: LoadBotMessagesUseCase,
 	private val sendBotMessageUseCase: SendBotMessageUseCase,
 	private val actBotMessageUseCase: ActBotMessageUseCase,
+	private val downloadRecordUseCase: DownloadRecordUseCase,
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase,
 	private val getUserIdUseCase: GetUserIdUseCase,
 	private val errorDelegate: ErrorDelegate,
@@ -105,6 +109,16 @@ class BotChatViewModel @Inject constructor(
 	}
 
 	private fun handleOpenLink(url: String) {
+		val recording = recordingLink(url)
+		if (recording != null) {
+			launchTry {
+				val file = downloadRecordUseCase(recording.id, recording.format)
+				setEvent(BotChatEvent.OpenFile(name = file.name, type = file.type, bytes = file.bytes))
+			} catch { error ->
+				handleDownloadFailure(error)
+			}
+			return
+		}
 		val code = conferenceCode(url)
 		if (code != null) {
 			router.openConference(code, conferenceTitle(url))
@@ -175,6 +189,17 @@ class BotChatViewModel @Inject constructor(
 				messageId = current?.messageId.orEmpty(),
 			),
 			backIntent = BotChatIntent.Back,
+		)
+	}
+
+	private fun handleDownloadFailure(error: Exception) {
+		val result = errorDelegate.processNonBlockingError(error)
+		val recommended = (result as? NonBlockingErrorProcessResult.NotHandled)?.recommended ?: return
+		setEvent(
+			when (recommended) {
+				DefaultErrorEvent.NoConnection -> BotChatEvent.NoConnection
+				DefaultErrorEvent.Default      -> BotChatEvent.Error
+			},
 		)
 	}
 }

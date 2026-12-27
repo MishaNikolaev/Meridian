@@ -43,6 +43,7 @@ internal fun PlanConference(
 	onIntent: (CallsIntent) -> Unit,
 ) {
 	var length by rememberSaveable { mutableIntStateOf(1) }
+	var record by rememberSaveable { mutableStateOf(false) }
 	val lengths = stringArrayResource(R.array.calls_lengths).toList()
 	val date = planLabel(day)
 	val time = slot?.let { index -> stringResource(planSlotLabels[index]) }
@@ -61,29 +62,19 @@ internal fun PlanConference(
 			.verticalScroll(rememberScrollState()),
 	) {
 		FormBar(title = stringResource(R.string.calls_plan_title), onBack = { onIntent(CallsIntent.Back) })
-		Column(
-			modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-			verticalArrangement = Arrangement.spacedBy(10.dp),
-		) {
-			FormCard {
-				FormName(value = title, onValue = { onIntent(CallsIntent.ChangeDraftTitle(it)) })
-				ConferencePhotoLine { bytes, type ->
-					onIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
-				}
-				FormLine(
-					icon = R.drawable.ic_call_calendar,
-					caption = stringResource(R.string.calls_date),
-					value = whenText,
-					modifier = Modifier.clickable { onIntent(CallsIntent.OpenFind) },
-				)
-				LengthLine(options = lengths, selected = length, onSelect = { length = it })
-			}
-			PlanPeople(guests = guests, people = people, onPeople = { onIntent(CallsIntent.OpenPeople) })
-			PlanOptions()
-		}
-		Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-			FormCard { ConferenceLinkLine(link = link, title = title) }
-		}
+		PlanBody(
+			title = title,
+			whenText = whenText,
+			lengths = lengths,
+			length = length,
+			guests = guests,
+			people = people,
+			record = record,
+			link = link,
+			onLength = { length = it },
+			onRecord = { record = it },
+			onIntent = onIntent,
+		)
 		FormButton(
 			label = stringResource(R.string.calls_plan),
 			onClick = {
@@ -94,6 +85,7 @@ internal fun PlanConference(
 						details = details,
 						startsAt = planStartsAt(day, slot, moment),
 						endsAt = planEndsAt(day, slot, length, moment),
+						record = record,
 					),
 				)
 			},
@@ -157,7 +149,46 @@ private fun PlanPeople(
 }
 
 @Composable
-private fun PlanOptions() {
+private fun PlanBody(
+	title: String,
+	whenText: String,
+	lengths: List<String>,
+	length: Int,
+	guests: List<PlannedGuest>,
+	people: List<ConferencePerson>,
+	record: Boolean,
+	link: String,
+	onLength: (Int) -> Unit,
+	onRecord: (Boolean) -> Unit,
+	onIntent: (CallsIntent) -> Unit,
+) {
+	Column(
+		modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+		verticalArrangement = Arrangement.spacedBy(10.dp),
+	) {
+		FormCard {
+			FormName(value = title, onValue = { onIntent(CallsIntent.ChangeDraftTitle(it)) })
+			ConferencePhotoLine { bytes, type ->
+				onIntent(CallsIntent.InstallPhoto(bytes = bytes, type = type))
+			}
+			FormLine(
+				icon = R.drawable.ic_call_calendar,
+				caption = stringResource(R.string.calls_date),
+				value = whenText,
+				modifier = Modifier.clickable { onIntent(CallsIntent.OpenFind) },
+			)
+			LengthLine(options = lengths, selected = length, onSelect = onLength)
+		}
+		PlanPeople(guests = guests, people = people, onPeople = { onIntent(CallsIntent.OpenPeople) })
+		PlanOptions(record = record, onRecord = onRecord)
+	}
+	Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+		FormCard { ConferenceLinkLine(link = link, title = title) }
+	}
+}
+
+@Composable
+private fun PlanOptions(record: Boolean, onRecord: (Boolean) -> Unit) {
 	Text(
 		text = stringResource(R.string.calls_settings),
 		style = MeridianType.captionSmall,
@@ -169,10 +200,11 @@ private fun PlanOptions() {
 			hint = stringResource(R.string.calls_lobby_hint),
 			initiallyChecked = true,
 		)
-		PlanSwitch(
+		SwitchLine(
 			title = stringResource(R.string.calls_record),
 			hint = "",
-			initiallyChecked = false,
+			checked = record,
+			onClick = { onRecord(!record) },
 		)
 		PlanSwitch(
 			title = stringResource(R.string.calls_repeat),

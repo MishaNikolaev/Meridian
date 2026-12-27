@@ -50,6 +50,7 @@ private const val MINUTE = 60
 internal fun ConferencePage(
 	finished: List<FinishedConference>,
 	planned: List<PlannedConference>,
+	userId: String,
 	onStart: () -> Unit,
 	onPlan: () -> Unit,
 	onJoin: (String) -> Unit,
@@ -81,7 +82,7 @@ internal fun ConferencePage(
 				Modifier.weight(1f)
 			)
 		}
-		PlannedRows(planned = planned, onJoin = onJoin, onPassed = onPassed)
+		PlannedRows(planned = planned, userId = userId, onJoin = onJoin, onPassed = onPassed)
 		if (finished.isNotEmpty()) {
 			SectionTitle(stringResource(R.string.calls_finished))
 			finished.forEach { item ->
@@ -104,6 +105,7 @@ internal fun ConferencePage(
 @Composable
 private fun PlannedRows(
 	planned: List<PlannedConference>,
+	userId: String,
 	onJoin: (String) -> Unit,
 	onPassed: () -> Unit,
 ) {
@@ -126,7 +128,7 @@ private fun PlannedRows(
 				name = name,
 				details = item.details,
 				initials = name,
-				canJoin = true,
+				canJoin = item.opened || item.organizerId == userId || item.organizerId.isBlank(),
 			),
 			photoId = item.photoId,
 			onJoin = { onJoin(item.code) },

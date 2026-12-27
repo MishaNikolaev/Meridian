@@ -26,6 +26,7 @@ sealed interface CallsIntent {
 		val details: String,
 		val startsAt: Long,
 		val endsAt: Long,
+		val record: Boolean,
 	) : CallsIntent
 
 	data object ArchivePassed : CallsIntent

@@ -22,6 +22,8 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 		const val JIRA_CHAT = "bot:jira"
 		const val VACATION_CHAT = "bot:vacation"
 		const val CONFERENCE_CHAT = "bot:conference"
+		const val RECORDINGS_CHAT = "bot:recordings"
+		val BOT_CHATS = setOf(BOT_CHAT, JIRA_CHAT, VACATION_CHAT, CONFERENCE_CHAT, RECORDINGS_CHAT)
 	}
 
 	private val mutex = Mutex()
@@ -101,6 +103,5 @@ class NotificationFeedRepositoryImpl @Inject constructor(
 		return copy(photoId = chatId)
 	}
 
-	private fun NotificationEvent.botChat(): Boolean =
-		chatId == BOT_CHAT || chatId == JIRA_CHAT || chatId == VACATION_CHAT || chatId == CONFERENCE_CHAT
+	private fun NotificationEvent.botChat(): Boolean = chatId in BOT_CHATS
 }

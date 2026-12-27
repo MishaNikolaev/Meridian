@@ -28,18 +28,17 @@ interface ReactionDataSource {
 class ReactionDataSourceImpl internal constructor(
 	private val preferences: SharedPreferences,
 ) : ReactionDataSource {
-
-	@Inject
-	constructor(
-		@ApplicationContext context: Context,
-	) : this(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE))
-
 	private companion object {
 		const val PREFERENCES = "meridian"
 		const val REACTIONS = "message_reactions"
 		const val USED = "reaction_recent"
 		const val USED_LIMIT = 32
 	}
+
+	@Inject
+	constructor(
+		@ApplicationContext context: Context,
+	) : this(context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE))
 
 	override fun loadReactions(): Map<String, Set<String>> {
 		val text = preferences.getString(REACTIONS, null).orEmpty()

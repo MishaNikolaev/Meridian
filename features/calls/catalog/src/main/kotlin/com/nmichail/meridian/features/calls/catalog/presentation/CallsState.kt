@@ -31,10 +31,12 @@ sealed interface CallsState {
 		val lobbyTitle: String,
 		val lobbyOrganizer: String,
 		val lobbyHost: Boolean,
+		val lobbyOpened: Boolean,
 		val guests: List<PlannedGuest>,
 		val candidates: List<ConferencePerson>,
 		val guestQuery: String,
 		val openedTitle: String,
+		val selfId: String,
 		val destination: CallsDestination,
 		val contactList: List<Contact>,
 	) : CallsState

@@ -10,6 +10,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import android.util.Log
 import coil3.ImageLoader
+import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.features.push.R
 import com.nmichail.meridian.features.push.domain.entity.PushDataEntity
@@ -104,11 +105,13 @@ class PushViewImpl @Inject constructor(
 				val jira = push.chatId == BOT_JIRA_CHAT
 				val vacation = push.chatId == BOT_VACATION_CHAT
 				val conference = push.chatId == BOT_CONFERENCE_CHAT
-				val bot = review || jira || vacation || conference
+				val recordings = push.chatId == BOT_RECORDINGS_CHAT
+				val bot = push.chatId in BOT_CHATS
 				val icon = when {
 					jira -> atlassianAvatar(context)
-					vacation -> vacationAvatar(context)
-					conference -> conferenceAvatar(context)
+					vacation -> photoAvatar(context, UiR.drawable.vacation_bot_avatar)
+					conference -> photoAvatar(context, UiR.drawable.conference_bot_avatar)
+					recordings -> botAvatar(context, initials = "RB", ink = RECORDINGS_INK)
 					review -> botAvatar(context)
 					else -> loadPushAvatar(context, imageLoader, push.photoId, name)
 				}
@@ -186,6 +189,7 @@ private fun publishBotShortcut(
 		BOT_JIRA_CHAT -> "Atlassian Bot"
 		BOT_VACATION_CHAT -> "Vacation Bot"
 		BOT_CONFERENCE_CHAT -> "Conference Notifier Bot"
+		BOT_RECORDINGS_CHAT -> "Recordings Bot"
 		else -> "Code Review Bot"
 	}
 	val person = Person.Builder()

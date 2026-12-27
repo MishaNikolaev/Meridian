@@ -1,7 +1,9 @@
 package com.nmichail.meridian.features.conversation.presentation.compose.message
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import com.nmichail.meridian.component.ui.emoji.emojiCluster
 import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -26,10 +28,18 @@ internal fun SpokenText(
 	MUiLinkedText(
 		text = text,
 		style = style,
+		modifier = Modifier,
+		linkText = null,
 		textColor = color,
 		linkColor = mark,
+		maxLines = Int.MAX_VALUE,
+		overflow = TextOverflow.Clip,
+		onTextLayout = null,
 		mentionColor = mark,
 		onLinkClick = onLink,
+		onLinkLongClick = {},
+		onMentionClick = {},
+		selfId = "",
 	)
 }
 
