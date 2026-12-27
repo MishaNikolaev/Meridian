@@ -1,8 +1,5 @@
 package com.nmichail.meridian.features.bots.presentation.compose
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -41,7 +39,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -56,8 +53,8 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
-import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
+import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
@@ -83,8 +80,8 @@ fun BotChatScreen(
 	onIntent: (BotChatIntent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
-	val context = LocalContext.current
 	val lifecycleOwner = LocalLifecycleOwner.current
+	val snackBarHostState = remember { SnackbarHostState() }
 
 	DisposableEffect(lifecycleOwner) {
 		val observer = LifecycleEventObserver { _, event ->
@@ -100,36 +97,38 @@ fun BotChatScreen(
 		}
 	}
 
-	LiveDataEffect(event) { value ->
-		when (value) {
-			is BotChatEvent.OpenUrl -> try {
-				context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value.url)))
-			} catch (_: ActivityNotFoundException) {
+	BotChatEvents(event = event, snackBarHostState = snackBarHostState)
+
+	Box(modifier = Modifier.fillMaxSize()) {
+		when (val current = uiState) {
+			BotChatState.Initial,
+			BotChatState.Loading,
+			-> Box(modifier = Modifier.fillMaxSize().background(palette.chatBackground))
+
+			is BotChatState.Error -> Box(
+				modifier = Modifier
+					.fillMaxSize()
+					.background(palette.page),
+			) {
+				MUiErrorInPlace(
+					message = stringResource(current.message),
+					retry = stringResource(UiR.string.error_retry),
+					back = stringResource(UiR.string.error_back),
+					onRetry = { onIntent(BotChatIntent.Load(botId = botId, messageId = messageId)) },
+					onBack = { onIntent(BotChatIntent.Back) },
+					modifier = Modifier.align(Alignment.Center),
+				)
 			}
+
+			is BotChatState.Content -> BotChatContent(chat = current, botId = botId, onIntent = onIntent)
 		}
-	}
 
-	when (val current = uiState) {
-		BotChatState.Initial,
-		BotChatState.Loading,
-		-> Box(modifier = Modifier.fillMaxSize().background(palette.chatBackground))
-
-		is BotChatState.Error -> Box(
+		MUiSnackbarHost(
+			snackBarHostState = snackBarHostState,
 			modifier = Modifier
-				.fillMaxSize()
-				.background(palette.page),
-		) {
-			MUiErrorInPlace(
-				message = stringResource(current.message),
-				retry = stringResource(UiR.string.error_retry),
-				back = stringResource(UiR.string.error_back),
-				onRetry = { onIntent(BotChatIntent.Load(botId = botId, messageId = messageId)) },
-				onBack = { onIntent(BotChatIntent.Back) },
-				modifier = Modifier.align(Alignment.Center),
-			)
-		}
-
-		is BotChatState.Content -> BotChatContent(chat = current, botId = botId, onIntent = onIntent)
+				.align(Alignment.BottomCenter)
+				.padding(horizontal = 16.dp, vertical = 24.dp),
+		)
 	}
 }
 

@@ -9,6 +9,7 @@ android {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.androidx.core.ktx)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
 	implementation(libs.androidx.lifecycle.runtime.compose)
@@ -22,6 +23,7 @@ dependencies {
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.shared.bots.botchat)
+	implementation(projects.shared.bots.recordings)
 	implementation(projects.shared.organization)
 	implementation(projects.shared.session)
 	implementation(projects.features.bots.github)
