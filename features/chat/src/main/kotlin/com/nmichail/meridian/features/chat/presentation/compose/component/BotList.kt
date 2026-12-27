@@ -31,6 +31,7 @@ import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
 import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.bots.presentation.compose.ConferenceAvatar
+import com.nmichail.meridian.features.bots.presentation.compose.RecordingsAvatar
 import com.nmichail.meridian.features.bots.presentation.compose.VacationAvatar
 import com.nmichail.meridian.features.chat.R
 
@@ -58,6 +59,9 @@ fun BotList(
 	conferencePreview: String,
 	conferenceSentAt: String,
 	conferenceUnread: Int,
+	recordingsPreview: String,
+	recordingsSentAt: String,
+	recordingsUnread: Int,
 ) {
 	LazyColumn(modifier = modifier.fillMaxSize()) {
 		items(
@@ -67,9 +71,9 @@ fun BotList(
 			BotRow(
 				bot = bot,
 				onOpen = onOpen,
-				preview = listedPreview(bot, reviewPreview, jiraPreview, vacationPreview, conferencePreview),
-				time = listedTime(bot, reviewSentAt, jiraSentAt, vacationSentAt, conferenceSentAt),
-				unread = listedUnread(bot, reviewUnread, jiraUnread, vacationUnread, conferenceUnread),
+				preview = listedPreview(bot, reviewPreview, jiraPreview, vacationPreview, conferencePreview, recordingsPreview),
+				time = listedTime(bot, reviewSentAt, jiraSentAt, vacationSentAt, conferenceSentAt, recordingsSentAt),
+				unread = listedUnread(bot, reviewUnread, jiraUnread, vacationUnread, conferenceUnread, recordingsUnread),
 			)
 		}
 	}
@@ -82,12 +86,14 @@ private fun listedPreview(
 	jiraPreview: String,
 	vacationPreview: String,
 	conferencePreview: String,
+	recordingsPreview: String,
 ): String {
 	val live = when (bot.id) {
 		"review" -> reviewPreview
 		"jira" -> jiraPreview
 		"vacation" -> vacationPreview
 		"conference" -> conferencePreview
+		"recordings" -> recordingsPreview
 		else -> ""
 	}
 	if (live.isNotBlank()) {
@@ -103,12 +109,14 @@ private fun listedTime(
 	jiraSentAt: String,
 	vacationSentAt: String,
 	conferenceSentAt: String,
+	recordingsSentAt: String,
 ): String? {
 	val live = when (bot.id) {
 		"review" -> reviewSentAt
 		"jira" -> jiraSentAt
 		"vacation" -> vacationSentAt
 		"conference" -> conferenceSentAt
+		"recordings" -> recordingsSentAt
 		else -> return bot.time?.let { stringResource(it) }
 	}
 	return formatChatTime(live).takeIf { it.isNotBlank() }
@@ -120,12 +128,14 @@ private fun listedUnread(
 	jiraUnread: Int,
 	vacationUnread: Int,
 	conferenceUnread: Int,
+	recordingsUnread: Int,
 ): Int =
 	when (bot.id) {
 		"review" -> reviewUnread
 		"jira" -> jiraUnread
 		"vacation" -> vacationUnread
 		"conference" -> conferenceUnread
+		"recordings" -> recordingsUnread
 		else -> bot.unread
 	}
 
@@ -206,15 +216,12 @@ private fun BotMark(bot: ListedBot) {
 		ConferenceAvatar(size = 48)
 		return
 	}
-
-	val color = when (bot.id) {
-		"recordings" -> palette.accentPrimary
-		"notifications", "poll" -> palette.accentExternal
-		"conference" -> palette.statusError
-		"vacation" -> palette.statusSuccess
-		"webhook" -> palette.statusWarning
-		else -> palette.accentButton
+	if (bot.id == "recordings") {
+		RecordingsAvatar(size = 48)
+		return
 	}
+
+	val color = palette.accentButton
 
 	Box(
 		modifier = Modifier
@@ -291,6 +298,9 @@ private fun PreviewBotList() {
 			conferencePreview = "",
 			conferenceSentAt = "",
 			conferenceUnread = 0,
+			recordingsPreview = "",
+			recordingsSentAt = "",
+			recordingsUnread = 0,
 		)
 	}
 }

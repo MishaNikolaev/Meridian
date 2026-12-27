@@ -166,21 +166,7 @@ private fun NotificationRow(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
-		if (event.chatId == BOT_CHAT || event.photoId == BOT_CHAT) {
-			BotNoticeAvatar()
-		} else if (event.chatId == JIRA_CHAT || event.photoId == JIRA_CHAT) {
-			AtlassianNoticeAvatar()
-		} else if (event.chatId == VACATION_CHAT || event.photoId == VACATION_CHAT) {
-			NoticePhotoAvatar(UiR.drawable.vacation_bot_avatar)
-		} else if (event.chatId == CONFERENCE_CHAT || event.photoId == CONFERENCE_CHAT) {
-			NoticePhotoAvatar(UiR.drawable.conference_bot_avatar)
-		} else {
-			PhotoFace(
-				name = event.chatTitle.ifBlank { event.title },
-				photoId = event.photoId,
-				size = 48.dp,
-			)
-		}
+		NoticeAvatar(event)
 
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
@@ -237,7 +223,28 @@ private fun notificationBody(event: NotificationEvent): String = when (event.kin
 }
 
 @Composable
-private fun BotNoticeAvatar(initials: String = "CR") {
+private fun NoticeAvatar(event: NotificationEvent) {
+	if (event.chatId == BOT_CHAT || event.photoId == BOT_CHAT) {
+		BotNoticeAvatar()
+	} else if (event.chatId == JIRA_CHAT || event.photoId == JIRA_CHAT) {
+		AtlassianNoticeAvatar()
+	} else if (event.chatId == VACATION_CHAT || event.photoId == VACATION_CHAT) {
+		NoticePhotoAvatar(UiR.drawable.vacation_bot_avatar)
+	} else if (event.chatId == CONFERENCE_CHAT || event.photoId == CONFERENCE_CHAT) {
+		NoticePhotoAvatar(UiR.drawable.conference_bot_avatar)
+	} else if (event.chatId == RECORDINGS_CHAT || event.photoId == RECORDINGS_CHAT) {
+		BotNoticeAvatar(initials = "RB", ink = palette.statusError)
+	} else {
+		PhotoFace(
+			name = event.chatTitle.ifBlank { event.title },
+			photoId = event.photoId,
+			size = 48.dp,
+		)
+	}
+}
+
+@Composable
+private fun BotNoticeAvatar(initials: String = "CR", ink: Color = Color.Black) {
 	Box(
 		modifier = Modifier
 			.size(48.dp)
@@ -249,7 +256,7 @@ private fun BotNoticeAvatar(initials: String = "CR") {
 		Text(
 			text = initials,
 			style = MeridianType.bodyName.copy(fontWeight = FontWeight.Bold),
-			color = Color.Black,
+			color = ink,
 		)
 	}
 }
@@ -288,3 +295,4 @@ private const val BOT_CHAT = "bot:review"
 private const val JIRA_CHAT = "bot:jira"
 private const val VACATION_CHAT = "bot:vacation"
 private const val CONFERENCE_CHAT = "bot:conference"
+private const val RECORDINGS_CHAT = "bot:recordings"

@@ -34,6 +34,17 @@ class ChatViewModel @Inject constructor(
 	private val botRepository: BotRepository,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
 
+	private companion object {
+		val LIVE_BOTS = setOf(
+			Bot(bot = "review").bot,
+			Bot(bot = "jira").bot,
+			Bot(bot = "vacation").bot,
+			Bot(bot = "conference").bot,
+			Bot(bot = "recordings").bot,
+		)
+		val MENTION = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
+	}
+
 	private var updatesJob: Job? = null
 	private var notificationsJob: Job? = null
 
@@ -203,16 +214,18 @@ class ChatViewModel @Inject constructor(
 		}
 
 		launchTry {
-			val cached = readChatsUseCase() ?: return@launchTry
+			val chats = readChatsUseCase() ?: return@launchTry
 
 			handlePublish(
-				chats = cached,
-				discussions = cached.discussions(),
+				chats = chats,
+				discussions = chats.discussions(),
 			)
+
 			handleLoadReview()
 			handleLoadJira()
 			handleLoadVacation()
 			handleLoadConference()
+			handleLoadRecordings()
 		} catch ::handleRefreshFailure
 	}
 
@@ -276,17 +289,17 @@ class ChatViewModel @Inject constructor(
 	}
 
 	private suspend fun openCachedOrLoading() {
-		val cached = readChatsUseCase()
+		val chats = readChatsUseCase()
 
-		if (cached == null) {
+		if (chats == null) {
 			setState(ChatState.Loading)
 
 			return
 		}
 
 		handlePublish(
-			chats = cached,
-			discussions = cached.discussions(),
+			chats = chats,
+			discussions = chats.discussions(),
 		)
 	}
 
@@ -311,6 +324,7 @@ class ChatViewModel @Inject constructor(
 		handleLoadJira()
 		handleLoadVacation()
 		handleLoadConference()
+		handleLoadRecordings()
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
@@ -360,6 +374,9 @@ class ChatViewModel @Inject constructor(
 					conferencePreview = "",
 					conferenceSentAt = "",
 					conferenceUnread = 0,
+					recordingsPreview = "",
+					recordingsSentAt = "",
+					recordingsUnread = 0,
 				),
 			)
 		}
@@ -484,6 +501,31 @@ class ChatViewModel @Inject constructor(
 		}
 	}
 
+	private fun handleLoadRecordings() {
+		launchTry {
+			val card = botRepository.getBotCard("recordings")
+			val current = state.value as? ChatState.Content ?: return@launchTry
+
+			if (
+				current.recordingsPreview == card.preview &&
+				current.recordingsSentAt == card.sentAt &&
+				current.recordingsUnread == card.unread
+			) {
+				return@launchTry
+			}
+
+			setState(
+				current.copy(
+					recordingsPreview = card.preview,
+					recordingsSentAt = card.sentAt,
+					recordingsUnread = card.unread,
+				),
+			)
+		} catch { _ ->
+			// ignored
+		}
+	}
+
 	private fun plainMention(value: String): String {
 		return MENTION.replace(value) { match ->
 			"@${match.groupValues[2]}"
@@ -499,14 +541,4 @@ class ChatViewModel @Inject constructor(
 			DefaultErrorEvent.NoConnection -> ChatEvent.NoConnection
 			DefaultErrorEvent.Default      -> ChatEvent.Error
 		}
-
-	private companion object {
-		val LIVE_BOTS = setOf(
-			Bot(bot = "review").bot,
-			Bot(bot = "jira").bot,
-			Bot(bot = "vacation").bot,
-			Bot(bot = "conference").bot,
-		)
-		val MENTION = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
-	}
 }

@@ -78,13 +78,19 @@ private fun Bitmap.softwareBitmap(): Bitmap {
 	return checkNotNull(copy(Bitmap.Config.ARGB_8888, false))
 }
 
-internal fun botAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
+internal fun botAvatar(
+	context: Context,
+	size: Int = AVATAR_SIZE,
+	initials: String = BOT_INITIALS,
+	fillColor: Int = BOT_FILL,
+	ink: Int = BOT_INK,
+): Bitmap {
 	val output = createBitmap(size, size)
 	val canvas = Canvas(output)
 	val radius = size / 2f
 	val strokeWidth = size * BOT_BORDER_RATIO
 	val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-		color = BOT_FILL
+		color = fillColor
 		style = Paint.Style.FILL
 	}
 	val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -95,19 +101,19 @@ internal fun botAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
 	canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, fill)
 	canvas.drawCircle(radius, radius, radius - strokeWidth / 2f, stroke)
 	val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-		color = BOT_INK
+		color = ink
 		textAlign = Paint.Align.CENTER
 		typeface = ResourcesCompat.getFont(context, UiR.font.inter_bold)
 			?: Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
 		textSize = size * BOT_TEXT_RATIO
 	}
 	val y = radius - (text.descent() + text.ascent()) / 2f
-	canvas.drawText(BOT_INITIALS, radius, y, text)
+	canvas.drawText(initials, radius, y, text)
 	return output
 }
 
-internal fun vacationAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
-	val photo = BitmapFactory.decodeResource(context.resources, UiR.drawable.vacation_bot_avatar)
+internal fun photoAvatar(context: Context, drawable: Int, size: Int = AVATAR_SIZE): Bitmap {
+	val photo = BitmapFactory.decodeResource(context.resources, drawable)
 	return Bitmap.createScaledBitmap(photo, size, size, true).asCircle()
 }
 
@@ -162,19 +168,24 @@ private fun avatarColor(name: String): Int {
 
 internal const val BOT_REVIEW_CHAT = "bot:review"
 internal const val BOT_JIRA_CHAT = "bot:jira"
-internal fun conferenceAvatar(context: Context, size: Int = AVATAR_SIZE): Bitmap {
-	val photo = BitmapFactory.decodeResource(context.resources, UiR.drawable.conference_bot_avatar)
-	return Bitmap.createScaledBitmap(photo, size, size, true).asCircle()
-}
 
 internal const val BOT_VACATION_CHAT = "bot:vacation"
 internal const val BOT_CONFERENCE_CHAT = "bot:conference"
+internal const val BOT_RECORDINGS_CHAT = "bot:recordings"
+internal val BOT_CHATS = setOf(
+	BOT_REVIEW_CHAT,
+	BOT_JIRA_CHAT,
+	BOT_VACATION_CHAT,
+	BOT_CONFERENCE_CHAT,
+	BOT_RECORDINGS_CHAT,
+)
 
 private const val AVATAR_SIZE = 256
 private const val TEXT_SIZE_RATIO = 0.38f
 private const val BOT_TEXT_RATIO = 0.42f
 private const val BOT_BORDER_RATIO = 0.02f
 private const val BOT_INITIALS = "CR"
-private const val BOT_FILL = 0xFFFFFFFF.toInt()
+internal const val BOT_FILL = 0xFFFFFFFF.toInt()
+internal const val RECORDINGS_INK = 0xFFE53935.toInt()
 private const val BOT_INK = 0xFF000000.toInt()
 private const val BOT_BORDER = 0xFFE7EAF0.toInt()

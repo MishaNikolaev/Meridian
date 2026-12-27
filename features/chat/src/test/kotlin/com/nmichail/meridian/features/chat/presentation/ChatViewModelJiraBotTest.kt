@@ -166,6 +166,29 @@ class ChatViewModelJiraBotTest {
 	}
 
 	@Test
+	fun `load chat list EXPECT recordings preview`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(botRepository.getBotCard("recordings")) doReturn card.copy(preview = "Запись конференции")
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+
+		assertEquals(
+			"Запись конференции",
+			(viewModel.state.value as ChatState.Content).recordingsPreview,
+		)
+	}
+
+	@Test
+	fun `open recordings bot from chat list EXPECT bot chat screen`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "recordings", title = "Recordings Bot"))
+
+		verify(router).navigateToBotChat("recordings")
+	}
+
+	@Test
 	fun `open conference bot from chat list EXPECT bot chat screen`() = runTest {
 		viewModel.applyIntent(ChatIntent.OpenBot(id = "conference", title = "Conference Notifier Bot"))
 
@@ -173,12 +196,66 @@ class ChatViewModelJiraBotTest {
 	}
 
 	@Test
+	fun `load chat list EXPECT code review bot last message`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+			preview = "Напоминание",
+			sentAt = "2026-12-20T08:00:00Z",
+			unread = 2,
+		)
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+		val content = viewModel.state.value as ChatState.Content
+
+		assertEquals("Напоминание", content.reviewPreview)
+	}
+
+	@Test
+	fun `load chat list EXPECT code review bot message time`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+			preview = "Напоминание",
+			sentAt = "2026-12-20T08:00:00Z",
+			unread = 2,
+		)
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+		val content = viewModel.state.value as ChatState.Content
+
+		assertEquals("2026-12-20T08:00:00Z", content.reviewSentAt)
+	}
+
+	@Test
+	fun `load chat list EXPECT code review bot unread count`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+			preview = "Напоминание",
+			sentAt = "2026-12-20T08:00:00Z",
+			unread = 2,
+		)
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+		val content = viewModel.state.value as ChatState.Content
+
+		assertEquals(2, content.reviewUnread)
+	}
+
+	@Test
 	fun `open other bot from chat list EXPECT bot conversation`() = runTest {
-		viewModel.applyIntent(ChatIntent.OpenBot(id = "standup", title = "Standup Bot"))
+		viewModel.applyIntent(ChatIntent.OpenBot(id = "other", title = "Other Bot"))
 
 		verify(router).navigateToConversation(
-			chatId = "bot:standup",
-			title = "Standup Bot",
+			chatId = "bot:other",
+			title = "Other Bot",
 			corporate = false,
 			personId = "",
 		)

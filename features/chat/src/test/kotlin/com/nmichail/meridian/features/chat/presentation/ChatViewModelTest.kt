@@ -11,7 +11,6 @@ import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorPro
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
-import com.nmichail.meridian.shared.bots.domain.entity.BotCard
 import com.nmichail.meridian.shared.bots.domain.repository.BotRepository
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
@@ -206,6 +205,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -243,6 +245,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -281,6 +286,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -375,6 +383,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -413,6 +424,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -471,6 +485,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -516,6 +533,9 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
@@ -590,81 +610,12 @@ class ChatViewModelTest {
 				conferencePreview = "",
 				conferenceSentAt = "",
 				conferenceUnread = 0,
+				recordingsPreview = "",
+				recordingsSentAt = "",
+				recordingsUnread = 0,
 			),
 			viewModel.state.value,
 		)
-	}
-
-	@Test
-	fun `load chat list EXPECT code review bot last message`() = runTest {
-		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
-			invocation.getArgument(0)
-		}
-		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
-			title = "Code Review Bot",
-			subtitle = "Бот",
-			description = "Описание",
-			started = true,
-			repository = "MishaNikolaev/Meridian",
-			commands = emptyList(),
-			preview = "Напоминание",
-			sentAt = "2026-12-20T08:00:00Z",
-			unread = 2,
-		)
-
-		viewModel.applyIntent(ChatIntent.LoadInitialData)
-		val content = viewModel.state.value as ChatState.Content
-
-		assertEquals("Напоминание", content.reviewPreview)
-	}
-
-	@Test
-	fun `load chat list EXPECT code review bot message time`() = runTest {
-		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
-			invocation.getArgument(0)
-		}
-		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
-			title = "Code Review Bot",
-			subtitle = "Бот",
-			description = "Описание",
-			started = true,
-			repository = "MishaNikolaev/Meridian",
-			commands = emptyList(),
-			preview = "Напоминание",
-			sentAt = "2026-12-20T08:00:00Z",
-			unread = 2,
-		)
-
-		viewModel.applyIntent(ChatIntent.LoadInitialData)
-		val content = viewModel.state.value as ChatState.Content
-
-		assertEquals("2026-12-20T08:00:00Z", content.reviewSentAt)
-	}
-
-	@Test
-	fun `load chat list EXPECT code review bot unread count`() = runTest {
-		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
-			invocation.getArgument(0)
-		}
-		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn BotCard(
-			title = "Code Review Bot",
-			subtitle = "Бот",
-			description = "Описание",
-			started = true,
-			repository = "MishaNikolaev/Meridian",
-			commands = emptyList(),
-			preview = "Напоминание",
-			sentAt = "2026-12-20T08:00:00Z",
-			unread = 2,
-		)
-
-		viewModel.applyIntent(ChatIntent.LoadInitialData)
-		val content = viewModel.state.value as ChatState.Content
-
-		assertEquals(2, content.reviewUnread)
 	}
 
 	@Test

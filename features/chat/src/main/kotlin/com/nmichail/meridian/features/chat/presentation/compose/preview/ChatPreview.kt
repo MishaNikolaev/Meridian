@@ -108,6 +108,9 @@ internal val previewContent = ChatState.Content(
 	conferencePreview = "",
 	conferenceSentAt = "",
 	conferenceUnread = 0,
+	recordingsPreview = "",
+	recordingsSentAt = "",
+	recordingsUnread = 0,
 )
 
 internal val previewEmptyContent = ChatState.Content(
@@ -132,6 +135,9 @@ internal val previewEmptyContent = ChatState.Content(
 	conferencePreview = "",
 	conferenceSentAt = "",
 	conferenceUnread = 0,
+	recordingsPreview = "",
+	recordingsSentAt = "",
+	recordingsUnread = 0,
 )
 
 internal val previewDiscussionsContent = ChatState.Content(
@@ -156,6 +162,9 @@ internal val previewDiscussionsContent = ChatState.Content(
 	conferencePreview = "",
 	conferenceSentAt = "",
 	conferenceUnread = 0,
+	recordingsPreview = "",
+	recordingsSentAt = "",
+	recordingsUnread = 0,
 )
 
 internal val previewExternalContent = ChatState.Content(
@@ -180,6 +189,9 @@ internal val previewExternalContent = ChatState.Content(
 	conferencePreview = "",
 	conferenceSentAt = "",
 	conferenceUnread = 0,
+	recordingsPreview = "",
+	recordingsSentAt = "",
+	recordingsUnread = 0,
 )
 
 internal val previewCreateContent = ChatState.Content(
@@ -204,4 +216,7 @@ internal val previewCreateContent = ChatState.Content(
 	conferencePreview = "",
 	conferenceSentAt = "",
 	conferenceUnread = 0,
+	recordingsPreview = "",
+	recordingsSentAt = "",
+	recordingsUnread = 0,
 )
