@@ -49,12 +49,12 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.conference.R
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceParticipant
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceVideo
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceEvent
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceMedia
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceParticipant
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceVideo
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.callTime
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.rememberLiveSeconds
 

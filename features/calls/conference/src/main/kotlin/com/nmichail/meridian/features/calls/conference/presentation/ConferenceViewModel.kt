@@ -6,7 +6,6 @@ import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.conference.R
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
 import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadConferenceRecordUseCase
 import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadPlannedRecordUseCase
 import com.nmichail.meridian.features.calls.conference.domain.usecase.StartConferenceRecordUseCase

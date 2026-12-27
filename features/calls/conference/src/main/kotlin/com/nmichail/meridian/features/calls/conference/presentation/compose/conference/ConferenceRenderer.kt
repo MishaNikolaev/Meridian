@@ -1,7 +1,7 @@
 package com.nmichail.meridian.features.calls.conference.presentation.compose.conference
 
 import android.content.Context
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceVideo
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceVideo
 import io.livekit.android.renderer.TextureViewRenderer
 import livekit.org.webrtc.RendererCommon
 

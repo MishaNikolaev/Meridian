@@ -4,7 +4,6 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCa
 import com.nmichail.meridian.core.network.error.ForbiddenException
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.features.calls.conference.R
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceRecording
 import com.nmichail.meridian.features.calls.conference.domain.repository.ConferenceRepository
 import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadConferenceRecordUseCase

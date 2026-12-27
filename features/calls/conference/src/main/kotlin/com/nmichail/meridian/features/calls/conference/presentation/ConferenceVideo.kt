@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.conference.domain.entity
+package com.nmichail.meridian.features.calls.conference.presentation
 
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.VideoTrack

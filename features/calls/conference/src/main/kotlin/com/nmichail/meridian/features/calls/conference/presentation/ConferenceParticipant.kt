@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.conference.domain.entity
+package com.nmichail.meridian.features.calls.conference.presentation
 
 data class ConferenceParticipant(
 	val userId: String,
