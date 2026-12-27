@@ -7,15 +7,6 @@ import javax.inject.Singleton
 
 @Singleton
 class NetworkConfig @Inject constructor() {
-
-	val host: String = if (isEmulator()) EMULATOR_HOST else BuildConfig.DEVICE_HOST
-
-	val port: Int = PORT
-
-	val baseUrl: String = "http://$host:$port/"
-
-	fun conferenceLink(code: String): String = "https://$PUBLIC_HOST/c/$code"
-
 	private companion object {
 
 		const val PORT = 8080
@@ -34,4 +25,12 @@ class NetworkConfig @Inject constructor() {
 				|| Build.HARDWARE.contains("ranchu")
 		}
 	}
+
+	val host: String = if (isEmulator()) EMULATOR_HOST else BuildConfig.DEVICE_HOST
+
+	val port: Int = PORT
+
+	val baseUrl: String = "http://$host:$port/"
+
+	fun conferenceLink(code: String): String = "https://$PUBLIC_HOST/c/$code"
 }

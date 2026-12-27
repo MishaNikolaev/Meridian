@@ -35,6 +35,15 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
+	private companion object {
+
+		val DEFERRED_ACTIONS = setOf(
+			PushExtras.ACTION_PUSH_CLICK,
+			RingIncomingService.ANSWER,
+			RingIncomingService.DECLINE,
+			RingIncomingService.OPEN,
+		)
+	}
 
 	@Inject
 	lateinit var router: MainRouter
@@ -234,16 +243,6 @@ class MainActivity : AppCompatActivity() {
 	private fun currentCallId(): String {
 		val fragment = supportFragmentManager.findFragmentById(R.id.container)
 		return fragment?.arguments?.getString("callId").orEmpty()
-	}
-
-	private companion object {
-
-		val DEFERRED_ACTIONS = setOf(
-			PushExtras.ACTION_PUSH_CLICK,
-			RingIncomingService.ANSWER,
-			RingIncomingService.DECLINE,
-			RingIncomingService.OPEN,
-		)
 	}
 }
 

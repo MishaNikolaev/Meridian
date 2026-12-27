@@ -88,6 +88,9 @@ class ConversationViewModel @Inject constructor(
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
 	private val loadStatusUseCase: LoadStatusUseCase,
 	) : BaseViewModel<ConversationState, ConversationIntent, ConversationEvent>() {
+	private companion object {
+		const val PREVIEW_LIMIT = 140
+	}
 
 	override fun initState(): ConversationState = ConversationState.Initial
 
@@ -1282,9 +1285,5 @@ class ConversationViewModel @Inject constructor(
 				mentionEveryone = query != null && everyoneMentionUseCase(query),
 			),
 		)
-	}
-
-	private companion object {
-		const val PREVIEW_LIMIT = 140
 	}
 }
