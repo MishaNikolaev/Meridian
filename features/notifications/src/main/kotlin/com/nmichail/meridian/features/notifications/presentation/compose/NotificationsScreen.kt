@@ -222,7 +222,16 @@ private fun NotificationRow(
 
 @Composable
 private fun notificationBody(event: NotificationEvent): String = when (event.kind) {
-	NotificationKind.MESSAGE -> event.body.withVoiceLabel(stringResource(R.string.notifications_voice))
+	NotificationKind.MESSAGE -> {
+		val label = stringResource(R.string.notifications_voice)
+		val preview = event.body.substringAfter(": ").takeIf { event.body != it } ?: event.body
+		if (!preview.startsWith("voice-") || !preview.endsWith(".m4a")) {
+			event.body
+		} else {
+			val author = event.body.substringBefore(": ").takeIf { value -> value != event.body && value.isNotBlank() }
+			if (author == null) label else "$author: $label"
+		}
+	}
 	NotificationKind.CALL -> stringResource(R.string.notifications_incoming_call)
 	NotificationKind.MISSED -> stringResource(R.string.notifications_missed_call)
 }
@@ -279,13 +288,3 @@ private const val BOT_CHAT = "bot:review"
 private const val JIRA_CHAT = "bot:jira"
 private const val VACATION_CHAT = "bot:vacation"
 private const val CONFERENCE_CHAT = "bot:conference"
-
-private fun String.withVoiceLabel(label: String): String {
-	val preview = substringAfter(": ").takeIf { this != it } ?: this
-	if (!preview.startsWith("voice-") || !preview.endsWith(".m4a")) {
-		return this
-	}
-
-	val author = substringBefore(": ").takeIf { value -> value != this && value.isNotBlank() }
-	return if (author == null) label else "$author: $label"
-}
