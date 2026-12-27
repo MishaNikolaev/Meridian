@@ -1,9 +1,9 @@
-package com.nmichail.meridian.shared.chat.data.dto
+package com.nmichail.meridian.shared.group.data.dto
 
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class PatchChatDto(
+data class GroupPatchDto(
 	val title: String,
 	val description: String,
 	val photoId: String?,

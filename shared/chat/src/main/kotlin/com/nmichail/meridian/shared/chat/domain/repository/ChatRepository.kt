@@ -2,6 +2,7 @@ package com.nmichail.meridian.shared.chat.domain.repository
 
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
+import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
@@ -23,6 +24,12 @@ interface ChatRepository {
 	suspend fun saveChats(chats: List<Chat>)
 
 	suspend fun readChat(chatId: String): Chat
+
+	suspend fun readProfile(chatId: String): ChatProfile
+
+	suspend fun searchPeople(query: String): List<ChatPerson>
+
+	suspend fun readPeerDeviceIds(chatId: String): List<String>
 
 	suspend fun createChat(type: ChatType, title: String, usernames: List<String>): CreatedChat
 

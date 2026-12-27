@@ -1,27 +1,24 @@
 package com.nmichail.meridian.shared.signal.data.repository
 
-import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
+import com.nmichail.meridian.shared.chat.domain.repository.ChatSecret
 import com.nmichail.meridian.shared.signal.data.api.SignalApi
 import com.nmichail.meridian.shared.signal.data.dto.RecipientDeviceDto
 import com.nmichail.meridian.shared.signal.data.dto.SignalRequestDto
 import com.nmichail.meridian.shared.signal.domain.entity.SignalCall
 import com.nmichail.meridian.shared.signal.domain.repository.SignalRepository
-import com.nmichail.meridian.shared.chat.data.api.ChatApi
-import com.nmichail.meridian.shared.chat.data.cipher.ChatCipher
-import com.nmichail.meridian.shared.chat.data.datasource.MemberDataSource
 import javax.inject.Inject
 
 class SignalRepositoryImpl @Inject constructor(
 	private val signalApi: SignalApi,
-	private val chatApi: ChatApi,
-	private val memberDataSource: MemberDataSource,
-	private val sessionRepository: SessionRepository,
+	private val chatRepository: ChatRepository,
+	private val chatSecret: ChatSecret,
 ) : SignalRepository {
 
 	private val devicesByChat = mutableMapOf<String, List<String>>()
 
 	override suspend fun sendSignal(call: SignalCall, body: String) {
-		val cipher = ChatCipher.encrypt(call.chatId, body)
+		val cipher = chatSecret.encrypt(call.chatId, body)
 		val devices = readDevices(call.chatId)
 		signalApi.sendSignal(
 			callId = call.callId,
@@ -35,7 +32,7 @@ class SignalRepositoryImpl @Inject constructor(
 
 	override suspend fun loadSignals(call: SignalCall): List<String> =
 		signalApi.loadSignals(call.callId).mapNotNull { message ->
-			ChatCipher.decrypt(call.chatId, message.body).takeIf { plain -> plain.isNotEmpty() }
+			chatSecret.decrypt(call.chatId, message.body).takeIf { plain -> plain.isNotEmpty() }
 		}
 
 	private suspend fun readDevices(chatId: String): List<String> {
@@ -44,17 +41,7 @@ class SignalRepositoryImpl @Inject constructor(
 	}
 
 	private suspend fun loadDevices(chatId: String): List<String> {
-		val user = sessionRepository.getUserId() ?: throw IllegalStateException("Session user is missing")
-		val next = mutableListOf<String>()
-		for (member in chatApi.getChat(chatId).members) {
-			if (member.userId == user) {
-				continue
-			}
-			for (device in memberDataSource.getKeys(member.userId).devices) {
-				next += device.deviceId
-			}
-		}
-		val distinct = next.distinct()
+		val distinct = chatRepository.readPeerDeviceIds(chatId)
 		if (distinct.isEmpty()) {
 			throw IllegalStateException("Chat devices are missing")
 		}

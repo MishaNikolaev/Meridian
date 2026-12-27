@@ -2,9 +2,8 @@ package com.nmichail.meridian.shared.chat.data.realtime
 
 import com.nmichail.meridian.core.network.session.SessionRefresher
 import com.nmichail.meridian.core.network.session.accessTokenExpired
-import com.nmichail.meridian.shared.calls.data.mapper.toCallMedia
-import com.nmichail.meridian.shared.calls.data.mapper.toCallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
+import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.chat.domain.entity.RingNotice
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatSocket
@@ -175,3 +174,18 @@ private const val RECONNECT_MS = 2_000L
 
 private fun JsonObject.text(key: String): String? =
 	(this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { value -> value.isNotBlank() }
+
+private fun String.toCallPhase(): CallPhase? = when (this) {
+	"RINGING" -> CallPhase.RINGING
+	"ACCEPTED" -> CallPhase.ACCEPTED
+	"DECLINED" -> CallPhase.DECLINED
+	"ENDED" -> CallPhase.ENDED
+	"MISSED" -> CallPhase.MISSED
+	else -> null
+}
+
+private fun String.toCallMedia(): CallMedia? = when (this) {
+	"AUDIO" -> CallMedia.AUDIO
+	"VIDEO" -> CallMedia.VIDEO
+	else -> null
+}
