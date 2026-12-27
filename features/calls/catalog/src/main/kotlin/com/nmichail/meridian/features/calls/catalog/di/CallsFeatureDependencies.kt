@@ -7,7 +7,6 @@ import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
 import com.nmichail.meridian.shared.calls.di.PhoneSessionApi
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
-import com.nmichail.meridian.features.calls.signal.di.SignalSessionApi
 
 interface CallsFeatureDependencies : FeatureDependencies {
 
@@ -17,8 +16,6 @@ interface CallsFeatureDependencies : FeatureDependencies {
 
 	fun phone(): PhoneSessionApi
 
-	fun signal(): SignalSessionApi
-
 	fun router(): CallsRouter
 }
 
@@ -26,7 +23,6 @@ fun callsFeatureDependencies(
 	core: CoreApi,
 	session: ChatSessionApi,
 	phone: PhoneSessionApi,
-	signal: SignalSessionApi,
 	router: CallsRouter,
 ): CallsFeatureDependencies =
 	object : DependencyHolder0<CallsFeatureDependencies>() {
@@ -37,8 +33,6 @@ fun callsFeatureDependencies(
 				override fun session(): ChatSessionApi = session
 
 				override fun phone(): PhoneSessionApi = phone
-
-				override fun signal(): SignalSessionApi = signal
 
 				override fun router(): CallsRouter = router
 

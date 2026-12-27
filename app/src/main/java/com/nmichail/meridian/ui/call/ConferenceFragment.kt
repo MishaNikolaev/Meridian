@@ -1,6 +1,7 @@
 package com.nmichail.meridian.ui.call
 
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -22,6 +23,7 @@ import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIn
 import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import com.nmichail.meridian.features.calls.conference.presentation.compose.conference.ConferencePreview
 import com.nmichail.meridian.features.calls.conference.presentation.compose.conference.ConferenceScreen
+import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
 
 private const val CODE = "code"
 private const val TITLE = "title"
@@ -71,7 +73,27 @@ class ConferenceFragment : FullScreenFragment() {
 					event = viewModel.event,
 					onIntent = viewModel::applyIntent,
 					onFinished = {
-						CallsComponentHolder.callsViewModel().applyIntent(CallsIntent.AddFinished)
+						val conference = viewModel.state.value as? ConferenceState.Content
+						if (conference != null) {
+							val endedAt = System.currentTimeMillis()
+							val duration = (SystemClock.elapsedRealtime() - conference.media.connectedAt).coerceAtLeast(0)
+							CallsComponentHolder.callsViewModel().applyIntent(
+								CallsIntent.AddFinished(
+									FinishedConference(
+										code = conference.code,
+										title = conference.title,
+										participants = conference.media.participants.size + 1,
+										startedAt = endedAt - duration,
+										endedAt = endedAt,
+										photoId = conference.photoId,
+										faces = listOfNotNull(conference.profile?.photoId?.ifBlank { null }) +
+											conference.media.participants.mapNotNull { participant ->
+												conference.participantProfiles[participant.userId]?.photoId?.ifBlank { null }
+											},
+									),
+								),
+							)
+						}
 					},
 				)
 			}

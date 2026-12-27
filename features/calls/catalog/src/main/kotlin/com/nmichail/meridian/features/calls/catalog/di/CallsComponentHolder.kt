@@ -17,7 +17,6 @@ object CallsComponentHolder : ComponentHolder<CallsFeatureApi, CallsFeatureDepen
 			dependencies.core(),
 			dependencies.session(),
 			dependencies.phone(),
-			dependencies.signal(),
 			dependencies.router(),
 		)
 	}

@@ -170,6 +170,27 @@ class CallsViewModelTest {
 	}
 
 	@Test
+	fun `add finished EXPECT conference saved`() = runTest {
+		val finished = FinishedConference(
+			code = "code-1",
+			title = "Планёрка",
+			participants = 2,
+			startedAt = 1,
+			endedAt = 2,
+			photoId = "",
+			faces = emptyList(),
+		)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(readFinishedConferencesUseCase("self")).doReturn(emptyList())
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(CallsIntent.AddFinished(finished))
+
+		assertEquals(listOf(finished), (viewModel.state.value as CallsState.Content).finished)
+	}
+
+	@Test
 	fun `start EXPECT conference form`() = runTest {
 		whenever(getUserIdUseCase()).doReturn("self")
 		whenever(loadCallsUseCase()).doReturn(records)

@@ -31,11 +31,9 @@ dependencies {
 	implementation(projects.shared.chat)
 	implementation(projects.shared.calls)
 	implementation(projects.shared.session)
-	implementation(projects.features.calls.signal)
 	implementation(projects.shared.busy)
 	implementation(projects.shared.organization)
 	implementation(projects.shared.contacts)
-	implementation(projects.features.calls.conference)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

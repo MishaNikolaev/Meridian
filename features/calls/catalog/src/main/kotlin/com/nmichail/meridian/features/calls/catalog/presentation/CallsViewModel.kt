@@ -1,6 +1,5 @@
 package com.nmichail.meridian.features.calls.catalog.presentation
 
-import android.os.SystemClock
 import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.shared.contacts.domain.usecase.FilterContactsUseCase
 import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
@@ -23,9 +22,6 @@ import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadPlannedCo
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.SaveFinishedConferencesUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.SavePlannedConferencesUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
-import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
-import com.nmichail.meridian.features.calls.conference.presentation.ConferenceIntent
-import com.nmichail.meridian.features.calls.conference.presentation.ConferenceState
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 import com.nmichail.meridian.shared.busy.domain.usecase.LoadBusyPeopleUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
@@ -85,7 +81,7 @@ class CallsViewModel @Inject constructor(
 			is CallsIntent.PickDay          -> handleLoad(intent.index)
 			is CallsIntent.PickSlot         -> handlePickSlot(intent.index)
 			is CallsIntent.Back             -> handleBack()
-			is CallsIntent.AddFinished      -> handleFinished()
+			is CallsIntent.AddFinished      -> handleFinished(intent.item)
 			is CallsIntent.OpenCall         -> handleOpenCall(intent.call)
 		}
 	}
@@ -334,9 +330,6 @@ class CallsViewModel @Inject constructor(
 	}
 
 	private fun openMeeting(code: String, title: String, photoId: String) {
-		ConferenceComponentHolder.conferenceViewModel().applyIntent(
-			ConferenceIntent.OpenMeeting(title = title, code = code, photoId = photoId),
-		)
 		router.openConference(code, title, photoId)
 	}
 
@@ -702,26 +695,11 @@ class CallsViewModel @Inject constructor(
 		}
 	}
 
-	private fun handleFinished() {
-		val conference = ConferenceComponentHolder.conferenceViewModel().state.value as? ConferenceState.Content
-			?: return
+	private fun handleFinished(item: FinishedConference) {
 		val content = state.value as? CallsState.Content
-		val endedAt = System.currentTimeMillis()
-		val duration = (SystemClock.elapsedRealtime() - conference.media.connectedAt).coerceAtLeast(0)
 		val userId = getUserIdUseCase().orEmpty()
 		val next = listOf(
-			FinishedConference(
-				code = conference.code,
-				title = conference.title.ifBlank { content?.openedTitle.orEmpty() },
-				participants = conference.media.participants.size + 1,
-				startedAt = endedAt - duration,
-				endedAt = endedAt,
-				photoId = conference.photoId,
-				faces = listOfNotNull(conference.profile?.photoId?.ifBlank { null }) +
-					conference.media.participants.mapNotNull { participant ->
-						conference.participantProfiles[participant.userId]?.photoId?.ifBlank { null }
-					},
-			),
+			item.copy(title = item.title.ifBlank { content?.openedTitle.orEmpty() }),
 		) + (content?.finished ?: readFinishedConferencesUseCase(userId))
 		saveFinishedConferencesUseCase(userId, next)
 		if (content != null) {

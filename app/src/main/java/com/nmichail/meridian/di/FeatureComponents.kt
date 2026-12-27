@@ -119,7 +119,7 @@ class FeatureComponents @Inject constructor(
 	fun openSession() {
 		CallsComponentHolder.dependencyProvider = {
 			val session = checkNotNull(ChatSessionHolder.current())
-			callsFeatureDependencies(core, session, session, session, callsRouter)
+			callsFeatureDependencies(core, session, session, callsRouter)
 		}
 		PersonalComponentHolder.dependencyProvider = {
 			val session = checkNotNull(ChatSessionHolder.current())
