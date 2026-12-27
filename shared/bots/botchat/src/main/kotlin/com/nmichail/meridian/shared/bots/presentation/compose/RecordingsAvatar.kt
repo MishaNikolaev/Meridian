@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation.compose
+package com.nmichail.meridian.shared.bots.presentation.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

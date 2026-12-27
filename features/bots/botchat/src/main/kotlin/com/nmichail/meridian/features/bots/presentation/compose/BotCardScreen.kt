@@ -36,8 +36,11 @@ import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
-import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
-import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.ConferenceAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.GithubBotAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.RecordingsAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.VacationAvatar
 import com.nmichail.meridian.features.bots.presentation.BotCardIntent
 import com.nmichail.meridian.features.bots.presentation.BotCardState
 import com.nmichail.meridian.shared.bots.domain.entity.Bot

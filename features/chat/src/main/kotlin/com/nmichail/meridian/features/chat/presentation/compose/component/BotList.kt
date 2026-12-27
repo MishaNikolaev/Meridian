@@ -28,11 +28,11 @@ import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
-import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
-import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
-import com.nmichail.meridian.features.bots.presentation.compose.ConferenceAvatar
-import com.nmichail.meridian.features.bots.presentation.compose.RecordingsAvatar
-import com.nmichail.meridian.features.bots.presentation.compose.VacationAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.ConferenceAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.GithubBotAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.RecordingsAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.VacationAvatar
 import com.nmichail.meridian.features.chat.R
 
 internal val BOTS = listOf(

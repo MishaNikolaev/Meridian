@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation.compose
+package com.nmichail.meridian.shared.bots.presentation.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -12,9 +12,9 @@ import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
-fun ConferenceAvatar(size: Int) {
+fun VacationAvatar(size: Int) {
 	Image(
-		painter = painterResource(UiR.drawable.conference_bot_avatar),
+		painter = painterResource(UiR.drawable.vacation_bot_avatar),
 		contentDescription = null,
 		modifier = Modifier.size(size.dp).clip(CircleShape),
 		contentScale = ContentScale.Crop,
