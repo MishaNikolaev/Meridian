@@ -8,11 +8,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -31,10 +27,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.core.text.getSpans
 import com.nmichail.meridian.component.ui.emoji.withSystemEmoji
-import com.nmichail.meridian.component.ui.theme.SelectedTheme
-import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.validation.link.findWebLinks
 import com.nmichail.meridian.core.validation.link.webLinkLabel
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val conferenceLink = Regex("""(?i)(?:https?://)?meridian\.mtc\.ru/c/[A-Za-z0-9_-]+(?:\?[^\s)]*)?""")
 private val mentionPattern = Regex("@[\\p{L}\\p{N}_]+")
@@ -44,39 +39,35 @@ private val markedMention = Regex("@\\{([0-9a-fA-F-]{36})\\|([^}]+)\\}")
 fun MUiLinkedText(
 	text: String,
 	style: TextStyle,
-	modifier: Modifier = Modifier,
-	linkText: String? = null,
-	textColor: Color = Color.Unspecified,
-	linkColor: Color = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,
-	maxLines: Int = Int.MAX_VALUE,
-	overflow: TextOverflow = TextOverflow.Clip,
-	onTextLayout: ((TextLayoutResult) -> Unit)? = null,
-	mentionColor: Color? = null,
-	onLinkClick: (String) -> Unit = {},
-	onLinkLongClick: (String) -> Unit = {},
-	onMentionClick: (String) -> Unit = {},
-	selfId: String = "",
+	modifier: Modifier,
+	linkText: String?,
+	textColor: Color,
+	linkColor: Color,
+	maxLines: Int,
+	overflow: TextOverflow,
+	onTextLayout: ((TextLayoutResult) -> Unit)?,
+	mentionColor: Color?,
+	onLinkClick: (String) -> Unit,
+	onLinkLongClick: (String) -> Unit,
+	onMentionClick: (String) -> Unit,
+	selfId: String,
 ) {
-	var textLayoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
-
+	val layout = remember { LinkedLayout() }
 	val clipboard = LocalClipboardManager.current
-	val currentOnLinkClick = rememberUpdatedState(onLinkClick)
-	val currentOnLinkLongClick by rememberUpdatedState(onLinkLongClick)
-
-	val linkStyles = TextLinkStyles(
-		style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
-	)
-
-	val currentOnMentionClick = rememberUpdatedState(onMentionClick)
-	val annotatedString = rememberLinkedString(
+	val annotatedString = linkedMessage(
 		text = text,
 		linkText = linkText,
-		linkStyles = linkStyles,
+		linkColor = linkColor,
 		mentionColor = mentionColor,
 		selfId = selfId,
-		onLinkClick = { address -> currentOnLinkClick.value(address) },
-		onMentionClick = { mention -> currentOnMentionClick.value(mention) },
+		onLinkClick = onLinkClick,
+		onMentionClick = onMentionClick,
 	)
+	layout.annotated = annotatedString
+	layout.onLongPress = { address ->
+		clipboard.setText(AnnotatedString(address))
+		onLinkLongClick(address)
+	}
 
 	Text(
 		text = annotatedString,
@@ -84,38 +75,41 @@ fun MUiLinkedText(
 		color = textColor,
 		maxLines = maxLines,
 		overflow = overflow,
-		modifier = modifier.copyLinkOnLongPress(
-			text = annotatedString,
-			layout = { textLayoutResult },
-			onLongPress = { address ->
-				clipboard.setText(AnnotatedString(address))
-
-				currentOnLinkLongClick(address)
-			},
-		),
-		onTextLayout = { layout ->
-			textLayoutResult = layout
-
-			onTextLayout?.invoke(layout)
+		modifier = modifier.copyLinkOnLongPress(source = text, layout = layout),
+		onTextLayout = { result ->
+			layout.result = result
+			onTextLayout?.invoke(result)
 		},
 	)
 }
 
-@Composable
-private fun rememberLinkedString(
+private fun linkedMessage(
 	text: String,
 	linkText: String?,
-	linkStyles: TextLinkStyles,
+	linkColor: Color,
 	mentionColor: Color?,
 	selfId: String,
 	onLinkClick: (String) -> Unit,
 	onMentionClick: (String) -> Unit,
-): AnnotatedString = remember(text, linkText, linkStyles, mentionColor, selfId) {
+): AnnotatedString {
+	val linkStyles = TextLinkStyles(
+		style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline),
+	)
 	if (linkText != null) {
-		linkedPhrase(text, linkText, linkStyles, onLinkClick)
-	} else {
-		linkedText(text, linkStyles, mentionColor, selfId, onLinkClick, onMentionClick)
+		return linkedPhrase(text, linkText, linkStyles, onLinkClick)
 	}
+
+	val linked = linkedText(text, linkStyles, mentionColor, selfId, onLinkClick, onMentionClick)
+	val prefix = "Срок хранения до:"
+	val builder = AnnotatedString.Builder(linked)
+	var start = 0
+	linked.text.split('\n').forEach { line ->
+		if (line.startsWith(prefix)) {
+			builder.addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + line.length)
+		}
+		start += line.length + 1
+	}
+	return builder.toAnnotatedString()
 }
 
 private data class TextLink(
@@ -148,7 +142,22 @@ private fun linkedText(
 }.toAnnotatedString()
 
 private fun textLinks(text: String): List<TextLink> {
-	val web = findWebLinks(text).map { link -> TextLink(link.url, link.range, webLinkLabel(link.url)) }
+	val web = findWebLinks(text).map { link ->
+		val path = link.url.substringAfter("://").substringAfter('/')
+		val label = when {
+			!path.contains("api/gateway/recordings/")  -> null
+			path.trimEnd('/').endsWith("/audio")       -> "аудио"
+			path.trimEnd('/').endsWith("/video")       -> "видео"
+			else                                       -> null
+		}
+		val prefix = label?.let { "$it: " }.orEmpty()
+		val start = if (prefix.isNotEmpty() && text.substring(0, link.range.first).endsWith(prefix)) {
+			link.range.first - prefix.length
+		} else {
+			link.range.first
+		}
+		TextLink(link.url, start..link.range.last, label ?: webLinkLabel(link.url))
+	}
 	val conferences = conferenceLink.findAll(text).map { match ->
 		TextLink(match.value, match.range, webLinkLabel(match.value))
 	}
@@ -243,6 +252,12 @@ private fun linkedPhrase(
 	)
 }.toAnnotatedString()
 
+private class LinkedLayout {
+	var result: TextLayoutResult? = null
+	var annotated = AnnotatedString("")
+	var onLongPress: (String) -> Unit = {}
+}
+
 private fun AnnotatedString.linkAt(layout: TextLayoutResult?, offset: Offset): String? {
 	val position = layout?.getOffsetForPosition(offset) ?: return null
 
@@ -250,10 +265,9 @@ private fun AnnotatedString.linkAt(layout: TextLayoutResult?, offset: Offset): S
 }
 
 private fun Modifier.copyLinkOnLongPress(
-	text: AnnotatedString,
-	layout: () -> TextLayoutResult?,
-	onLongPress: (String) -> Unit,
-): Modifier = pointerInput(text) {
+	source: String,
+	layout: LinkedLayout,
+): Modifier = pointerInput(source) {
 	awaitEachGesture {
 		val down = awaitFirstDown(pass = PointerEventPass.Initial)
 
@@ -265,9 +279,9 @@ private fun Modifier.copyLinkOnLongPress(
 			return@awaitEachGesture
 		}
 
-		val address = text.linkAt(layout(), down.position) ?: return@awaitEachGesture
+		val address = layout.annotated.linkAt(layout.result, down.position) ?: return@awaitEachGesture
 
-		onLongPress(address)
+		layout.onLongPress(address)
 	}
 }
 

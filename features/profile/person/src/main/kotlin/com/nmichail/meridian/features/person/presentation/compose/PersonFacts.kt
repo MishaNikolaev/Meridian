@@ -16,14 +16,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.person.R
@@ -216,12 +219,22 @@ private fun PersonValue(
 			MUiLinkedText(
 				text = value,
 				style = MeridianType.bodyDefault,
+				modifier = Modifier,
+				linkText = null,
 				textColor = palette.accentPrimary,
+				linkColor = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,
+				maxLines = Int.MAX_VALUE,
+				overflow = TextOverflow.Clip,
+				onTextLayout = null,
+				mentionColor = null,
+				onLinkClick = {},
 				onLinkLongClick = {
 					clipboard.nativeClipboard.setPrimaryClip(
 						ClipData.newPlainText("text", it),
 					)
 				},
+				onMentionClick = {},
+				selfId = "",
 			)
 		} else {
 			Text(

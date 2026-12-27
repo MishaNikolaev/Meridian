@@ -47,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -59,6 +60,7 @@ import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.text.MUiLinkedText
 import com.nmichail.meridian.component.ui.theme.MeridianType
+import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
 import com.nmichail.meridian.shared.bots.domain.entity.BotAction
@@ -322,11 +324,18 @@ private fun BotMessageText(
 		MUiLinkedText(
 			text = messageText,
 			style = MeridianType.bodyRegular,
+			modifier = Modifier,
+			linkText = null,
 			textColor = color,
+			linkColor = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,
+			maxLines = Int.MAX_VALUE,
+			overflow = TextOverflow.Clip,
+			onTextLayout = null,
 			mentionColor = palette.accentPrimary,
-			selfId = selfId,
 			onLinkClick = { url -> onIntent(BotChatIntent.OpenLink(url)) },
+			onLinkLongClick = {},
 			onMentionClick = { username -> onIntent(BotChatIntent.OpenPerson(username)) },
+			selfId = selfId,
 		)
 		return
 	}
