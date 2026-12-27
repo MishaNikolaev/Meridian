@@ -1,11 +1,11 @@
-package com.nmichail.meridian.features.contacts.data.datasource
+package com.nmichail.meridian.shared.contacts.data.datasource
 
 import android.annotation.SuppressLint
 import android.content.Context
 import android.database.Cursor
 import android.provider.ContactsContract
 import com.nmichail.meridian.core.di.ApplicationContext
-import com.nmichail.meridian.features.contacts.data.dto.ContactDto
+import com.nmichail.meridian.shared.contacts.data.dto.ContactDto
 import javax.inject.Inject
 
 interface ContactLocalDataSource {

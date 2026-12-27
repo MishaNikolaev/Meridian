@@ -1,9 +1,9 @@
-package com.nmichail.meridian.features.contacts.domain.usecase
+package com.nmichail.meridian.shared.contacts.domain.usecase
 
 import com.nmichail.meridian.core.validation.search.MatchSearchNameValidator
 import com.nmichail.meridian.core.validation.search.SearchKeyValidator
 import com.nmichail.meridian.core.validation.subtitle.SubtitleValidator
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
 import javax.inject.Inject
 

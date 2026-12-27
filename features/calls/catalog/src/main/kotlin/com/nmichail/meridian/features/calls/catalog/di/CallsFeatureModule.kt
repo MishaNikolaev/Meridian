@@ -11,7 +11,7 @@ import com.nmichail.meridian.shared.calls.data.api.createPlannedApi
 import com.nmichail.meridian.shared.calls.data.repository.ConferencesRepositoryImpl
 import com.nmichail.meridian.shared.calls.domain.repository.ConferencesRepository
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
-import com.nmichail.meridian.features.contacts.di.ContactsDataModule
+import com.nmichail.meridian.shared.contacts.di.ContactsDataModule
 import com.nmichail.meridian.shared.organization.di.OrganizationModule
 import dagger.Binds
 import dagger.Module

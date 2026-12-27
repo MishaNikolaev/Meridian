@@ -1,7 +1,7 @@
-package com.nmichail.meridian.features.contacts.data.mapper
+package com.nmichail.meridian.shared.contacts.data.mapper
 
-import com.nmichail.meridian.features.contacts.data.dto.ContactDto
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.data.dto.ContactDto
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 
 internal fun List<ContactDto>.toContacts(): List<Contact> = filter { row -> row.id.isNotEmpty() }
 	.groupBy { row -> row.id }

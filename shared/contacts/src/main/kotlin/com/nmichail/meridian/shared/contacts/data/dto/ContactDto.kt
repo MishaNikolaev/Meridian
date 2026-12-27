@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.contacts.data.dto
+package com.nmichail.meridian.shared.contacts.data.dto
 
 data class ContactDto(
 	val id: String,

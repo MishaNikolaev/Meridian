@@ -5,8 +5,8 @@ import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.features.search.domain.entity.SearchChat
 import com.nmichail.meridian.features.search.domain.entity.SearchPerson
 import com.nmichail.meridian.features.search.domain.usecase.FilterSearchChatsUseCase

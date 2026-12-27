@@ -39,6 +39,7 @@ include(
 	":features:authorization:splash",
 
 	":shared:session",
+	":shared:contacts",
 	":shared:chat",
 	":shared:bots:botchat",
 	":shared:bots:recordings",

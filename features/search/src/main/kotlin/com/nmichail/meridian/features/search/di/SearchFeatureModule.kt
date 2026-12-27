@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.presentation.di.ViewModelKey
-import com.nmichail.meridian.features.contacts.di.ContactsDataModule
+import com.nmichail.meridian.shared.contacts.di.ContactsDataModule
 import com.nmichail.meridian.features.search.data.datasource.SearchDataSource
 import com.nmichail.meridian.features.search.data.datasource.SearchDataSourceImpl
 import com.nmichail.meridian.features.search.data.repository.SearchRepositoryImpl

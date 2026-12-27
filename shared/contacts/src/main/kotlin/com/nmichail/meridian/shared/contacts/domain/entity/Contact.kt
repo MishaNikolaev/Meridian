@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.contacts.domain.entity
+package com.nmichail.meridian.shared.contacts.domain.entity
 
 data class Contact(
 	val id: String,

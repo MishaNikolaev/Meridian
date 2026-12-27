@@ -1,6 +1,6 @@
-package com.nmichail.meridian.features.contacts.domain.usecase
+package com.nmichail.meridian.shared.contacts.domain.usecase
 
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

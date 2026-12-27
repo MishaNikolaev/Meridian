@@ -9,10 +9,10 @@ import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
-import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.usecase.FilterContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase

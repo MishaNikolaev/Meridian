@@ -22,7 +22,7 @@ dependencies {
 	implementation(projects.core.navigation)
 	implementation(projects.core.network)
 	implementation(projects.core.validation)
-	implementation(projects.features.contacts.list)
+	implementation(projects.shared.contacts)
 	implementation(projects.shared.organization)
 	implementation(projects.shared.chat)
 	implementation(projects.shared.dateconverter)

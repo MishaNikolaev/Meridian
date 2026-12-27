@@ -6,8 +6,8 @@ import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.features.search.domain.entity.SearchChat
 import com.nmichail.meridian.features.search.domain.entity.SearchPerson
 import com.nmichail.meridian.features.search.domain.entity.SearchResult

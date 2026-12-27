@@ -45,7 +45,7 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.contacts.R
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.features.contacts.presentation.ContactsIntent
 import com.nmichail.meridian.features.contacts.presentation.ContactsState
 

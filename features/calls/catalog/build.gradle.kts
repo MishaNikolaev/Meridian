@@ -34,7 +34,7 @@ dependencies {
 	implementation(projects.features.calls.signal)
 	implementation(projects.shared.busy)
 	implementation(projects.shared.organization)
-	implementation(projects.features.contacts.list)
+	implementation(projects.shared.contacts)
 	implementation(projects.features.calls.conference)
 
 	testImplementation(projects.testutils)

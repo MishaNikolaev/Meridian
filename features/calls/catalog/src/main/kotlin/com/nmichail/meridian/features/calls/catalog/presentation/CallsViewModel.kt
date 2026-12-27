@@ -2,9 +2,9 @@ package com.nmichail.meridian.features.calls.catalog.presentation
 
 import android.os.SystemClock
 import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
-import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.FilterContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
