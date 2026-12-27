@@ -274,6 +274,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 
@@ -292,6 +293,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 
@@ -310,6 +312,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 
@@ -328,6 +331,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 
@@ -348,6 +352,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 		val code = (viewModel.state.value as CallsState.Content).planned.single().code
@@ -368,6 +373,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 		val code = (viewModel.state.value as CallsState.Content).planned.single().code
@@ -388,6 +394,7 @@ class CallsViewModelTest {
 				details = "Среда, 8 октября, 16:00",
 				startsAt = 0,
 				endsAt = Long.MAX_VALUE,
+				record = false,
 			),
 		)
 		val code = (viewModel.state.value as CallsState.Content).planned.single().code
@@ -533,7 +540,7 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.PickGuest(userId = "user"))
 		viewModel.applyIntent(CallsIntent.Back)
 
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE, record = false))
 
 		assertEquals(
 			listOf(PlannedGuest(userId = "user", name = "user")),
@@ -609,7 +616,7 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.OpenPlan)
 		val code = (viewModel.state.value as CallsState.Content).conferenceCode
 
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE, record = false))
 
 		assertEquals(code, (viewModel.state.value as CallsState.Content).planned.single().code)
 	}
@@ -624,7 +631,7 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)
 		val link = requireNotNull((viewModel.state.value as CallsState.Content).conferenceLink)
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE, record = false))
 		val code = (viewModel.state.value as CallsState.Content).planned.single().code
 
 		viewModel.applyIntent(CallsIntent.OpenLobby(code))
@@ -641,7 +648,7 @@ class CallsViewModelTest {
 		}
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 		viewModel.applyIntent(CallsIntent.OpenPlan)
-		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE))
+		viewModel.applyIntent(CallsIntent.SavePlan(title = "Демо спринта", details = "16:00", startsAt = 0, endsAt = Long.MAX_VALUE, record = false))
 		val code = (viewModel.state.value as CallsState.Content).planned.single().code
 		viewModel.applyIntent(CallsIntent.OpenLobby(code))
 

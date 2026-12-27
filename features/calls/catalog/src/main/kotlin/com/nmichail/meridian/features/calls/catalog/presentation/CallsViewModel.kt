@@ -73,7 +73,7 @@ class CallsViewModel @Inject constructor(
 			is CallsIntent.ChangeGuestQuery -> handleGuestQuery(intent.query)
 			is CallsIntent.PickGuest        -> handlePickGuest(intent.userId)
 			is CallsIntent.OpenMeeting      -> handleStartMeeting(intent.title)
-			is CallsIntent.SavePlan         -> handlePlan(intent.title, intent.details, intent.startsAt, intent.endsAt)
+			is CallsIntent.SavePlan         -> handlePlan(intent.title, intent.details, intent.startsAt, intent.endsAt, intent.record)
 			is CallsIntent.ArchivePassed    -> handleArchive()
 			is CallsIntent.OpenLobby        -> handleLobby(intent.code)
 			is CallsIntent.InstallPhoto     -> handleInstall(intent.bytes, intent.type)
@@ -300,7 +300,7 @@ class CallsViewModel @Inject constructor(
 		router.openConference(code, openedTitle, photo)
 	}
 
-	private fun handlePlan(title: String, details: String, startsAt: Long, endsAt: Long) {
+	private fun handlePlan(title: String, details: String, startsAt: Long, endsAt: Long, record: Boolean) {
 		val current = state.value as? CallsState.Content ?: return
 		val slot = current.slot
 		if (slot != null && slot in handlePassedSlots(current.day)) {
@@ -316,7 +316,7 @@ class CallsViewModel @Inject constructor(
 			guests = current.guests,
 			startsAt = startsAt,
 			endsAt = endsAt,
-			record = false,
+			record = record,
 			opened = false,
 		)
 
