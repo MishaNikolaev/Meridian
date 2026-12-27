@@ -26,6 +26,7 @@ import com.nmichail.meridian.features.calls.catalog.presentation.CallPage
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsIntent
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsState
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
 @Composable
@@ -35,6 +36,10 @@ fun CallsScreen(
 ) {
 	LaunchedEffect(Unit) {
 		onIntent(CallsIntent.LoadInitialData)
+		while (true) {
+			delay(LIST_REFRESH)
+			onIntent(CallsIntent.LoadInitialData)
+		}
 	}
 
 	when (state) {
@@ -117,6 +122,7 @@ private fun CallSheet(page: CallPage, state: CallsState.Content, onIntent: (Call
 			CallPage.Conferences -> ConferencePage(
 				finished = state.finished,
 				planned = state.planned,
+				userId = state.selfId,
 				onStart = { onIntent(CallsIntent.OpenStart) },
 				onPlan = { onIntent(CallsIntent.OpenPlan) },
 				onJoin = { onIntent(CallsIntent.OpenLobby(it)) },
@@ -142,3 +148,5 @@ private fun CallPage.label(): Int = when (this) {
 	CallPage.History     -> R.string.calls_tab_calls
 	CallPage.Missed      -> R.string.calls_tab_missed
 }
+
+private const val LIST_REFRESH = 5_000L

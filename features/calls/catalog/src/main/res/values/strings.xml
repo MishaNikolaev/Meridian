@@ -35,8 +35,9 @@
 	<string name="calls_planned_when">%1$s, %2$s</string>
 	<string name="calls_lobby_wait">Вы организатор</string>
 	<string name="calls_lobby_invited">Вас пригласили</string>
-	<string name="calls_lobby_body">Начните конференцию «%1$s». Участники войдут по ссылке</string>
+	<string name="calls_lobby_body">Начните конференцию «%1$s». Участники увидят её в списке и смогут войти</string>
 	<string name="calls_lobby_guest">Войдите в конференцию «%1$s»</string>
+	<string name="calls_lobby_wait_guest">Организатор ещё не начал конференцию «%1$s»</string>
 	<string name="calls_enter">Войти</string>
 	<string name="calls_lobby_mic">Микрофон</string>
 	<string name="calls_lobby_mic_off">Микрофон выкл</string>
@@ -88,8 +89,6 @@
 	<string name="calls_failed">Не удалось загрузить</string>
 	<string name="calls_live_title">Конференция</string>
 	<string name="calls_live_meta">%1$s  %2$s</string>
-	<string name="calls_conference_connecting">Подключение…</string>
-	<string name="calls_conference_failed">Не получилось созвониться</string>
 	<plurals name="calls_conference_participants">
 		<item quantity="one">%d участник</item>
 		<item quantity="few">%d участника</item>

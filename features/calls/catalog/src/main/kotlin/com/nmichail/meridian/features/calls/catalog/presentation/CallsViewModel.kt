@@ -57,8 +57,12 @@ class CallsViewModel @Inject constructor(
 	private val matchContactsUseCase: MatchContactsUseCase,
 	private val filterContactsUseCase: FilterContactsUseCase,
 ) : BaseViewModel<CallsState, CallsIntent, Nothing>() {
+	private companion object {
+		const val LIVE_SPAN = 6 * 60 * 60 * 1000L
+	}
 
 	private var historyJob: Job? = null
+	private var listedCodes = emptySet<String>()
 
 	override fun initState(): CallsState = CallsState.Initial
 
@@ -100,17 +104,30 @@ class CallsViewModel @Inject constructor(
 			val calls = loadCallsUseCase()
 			val finished = readFinishedConferencesUseCase(userId)
 			val planned = readPlannedConferencesUseCase(userId)
+			val codes = planned.map { conference -> conference.code }.toSet()
 			when (val current = state.value) {
 				is CallsState.Content -> {
-					val codes = planned.map { conference -> conference.code }.toSet()
-					val merged = planned + current.planned.filter { conference -> conference.code !in codes }
+					val pending = current.planned.filter { conference ->
+						conference.code !in codes && conference.code !in listedCodes
+					}
+					listedCodes = codes
+					val merged = planned + pending
 					val (finished, planned) = handleHistory(userId, current.finished.ifEmpty { finished }, merged)
-					setState(current.copy(calls = calls, finished = finished, planned = planned))
+					val live = planned.find { conference -> conference.code == current.conferenceCode }
+					setState(
+						current.copy(
+							calls = calls,
+							finished = finished,
+							planned = planned,
+							lobbyOpened = live?.opened ?: current.lobbyOpened,
+						),
+					)
 				}
 
 				else -> {
+					listedCodes = codes
 					val (finished, planned) = handleHistory(userId, finished, planned)
-					handleOpened(calls = calls, finished = finished, planned = planned)
+					handleOpened(userId = userId, calls = calls, finished = finished, planned = planned)
 				}
 			}
 			loadCallPhotos(calls)
@@ -160,6 +177,7 @@ class CallsViewModel @Inject constructor(
 	}
 
 	private fun handleOpened(
+		userId: String,
 		calls: List<CallRecord>,
 		finished: List<FinishedConference>,
 		planned: List<PlannedConference>,
@@ -177,9 +195,9 @@ class CallsViewModel @Inject constructor(
 				finished = finished,
 				planned = planned,
 				conferenceLink = null, conferencePhoto = "", draftTitle = "",
-				lobbyTitle = "", lobbyOrganizer = "", lobbyHost = true,
+				lobbyTitle = "", lobbyOrganizer = "", lobbyHost = true, lobbyOpened = false,
 				guests = emptyList(), candidates = emptyList(), guestQuery = "",
-				openedTitle = "", destination = CallsDestination.Start, contactList = emptyList(),
+				openedTitle = "", selfId = userId, destination = CallsDestination.Start, contactList = emptyList(),
 			),
 		)
 	}
@@ -280,9 +298,24 @@ class CallsViewModel @Inject constructor(
 		val planned = current?.planned?.find { conference -> conference.code == current.conferenceCode }
 		val openedTitle = title.trim().ifBlank { planned?.title.orEmpty() }
 		val photo = current?.conferencePhoto?.ifBlank { null } ?: planned?.photoId.orEmpty()
-		ConferenceComponentHolder.conferenceViewModel().applyIntent(
-			ConferenceIntent.OpenMeeting(title = openedTitle, code = code, photoId = photo),
-		)
+		val guests = current?.guests.orEmpty()
+		val record = planned?.record ?: false
+		if (planned == null && current != null) {
+			handleLiveConference(
+				code = code,
+				title = openedTitle,
+				photoId = photo,
+				guests = guests,
+				record = record,
+				onSaved = { enterMeeting(code, openedTitle, photo) },
+			)
+			return
+		}
+		enterMeeting(code, openedTitle, photo)
+	}
+
+	private fun enterMeeting(code: String, title: String, photoId: String) {
+		val current = state.value as? CallsState.Content
 		if (current != null) {
 			setState(
 				current.copy(
@@ -293,11 +326,51 @@ class CallsViewModel @Inject constructor(
 					guests = emptyList(),
 					candidates = emptyList(),
 					guestQuery = "",
-					openedTitle = openedTitle,
+					openedTitle = title,
 				),
 			)
 		}
-		router.openConference(code, openedTitle, photo)
+		openMeeting(code, title, photoId)
+	}
+
+	private fun openMeeting(code: String, title: String, photoId: String) {
+		ConferenceComponentHolder.conferenceViewModel().applyIntent(
+			ConferenceIntent.OpenMeeting(title = title, code = code, photoId = photoId),
+		)
+		router.openConference(code, title, photoId)
+	}
+
+	private fun handleLiveConference(
+		code: String,
+		title: String,
+		photoId: String,
+		guests: List<PlannedGuest>,
+		record: Boolean,
+		onSaved: () -> Unit,
+	) {
+		val userId = getUserIdUseCase().orEmpty()
+		val now = System.currentTimeMillis()
+		val item = PlannedConference(
+			code = code,
+			title = title,
+			details = "",
+			photoId = photoId,
+			organizerId = userId,
+			guests = guests,
+			startsAt = now,
+			endsAt = now + LIVE_SPAN,
+			record = record,
+			opened = false,
+		)
+		val content = state.value as? CallsState.Content ?: return
+		val next = listOf(item) + content.planned.filter { conference -> conference.code != code }
+		setState(content.copy(planned = next))
+		launchTry {
+			savePlannedConferencesUseCase(userId, next)
+			onSaved()
+		} catch { error ->
+			errorDelegate.processNonBlockingError(error)
+		}
 	}
 
 	private fun handlePlan(title: String, details: String, startsAt: Long, endsAt: Long, record: Boolean) {
@@ -356,6 +429,7 @@ class CallsViewModel @Inject constructor(
 				lobbyTitle = item.title,
 				lobbyOrganizer = "",
 				lobbyHost = item.organizerId.isBlank() || item.organizerId == getUserIdUseCase().orEmpty(),
+				lobbyOpened = item.opened,
 			),
 		)
 		router.openForm()

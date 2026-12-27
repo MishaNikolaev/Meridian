@@ -13,6 +13,7 @@ import com.nmichail.meridian.features.contacts.domain.entity.Contact
 import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
 import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
 import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.ReadFinishedConferencesUseCase
@@ -251,10 +252,12 @@ class CallsViewModelTest {
 				lobbyTitle = "",
 				lobbyOrganizer = "",
 				lobbyHost = true,
+				lobbyOpened = false,
 				guests = emptyList(),
 				candidates = emptyList(),
 				guestQuery = "",
 				openedTitle = "",
+				selfId = "self",
 				destination = CallsDestination.Start,
 				contactList = emptyList(),
 			),
@@ -298,6 +301,25 @@ class CallsViewModelTest {
 		)
 
 		assertEquals("Демо спринта", (viewModel.state.value as CallsState.Content).planned.single().title)
+	}
+
+	@Test
+	fun `plan record EXPECT saved flag`() = runTest {
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(
+			CallsIntent.SavePlan(
+				title = "Демо спринта",
+				details = "Среда, 8 октября, 16:00",
+				startsAt = 0,
+				endsAt = Long.MAX_VALUE,
+				record = true,
+			),
+		)
+
+		assertEquals(true, (viewModel.state.value as CallsState.Content).planned.single().record)
 	}
 
 	@Test
@@ -446,10 +468,12 @@ class CallsViewModelTest {
 				lobbyTitle = "",
 				lobbyOrganizer = "",
 				lobbyHost = true,
+				lobbyOpened = false,
 				guests = emptyList(),
 				candidates = emptyList(),
 				guestQuery = "",
 				openedTitle = "",
+				selfId = "self",
 				destination = CallsDestination.Start,
 				contactList = emptyList(),
 			),
@@ -655,5 +679,29 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.Back)
 
 		assertEquals(null, (viewModel.state.value as CallsState.Content).conferenceLink)
+	}
+
+	@Test
+	fun `closed conference EXPECT gone from planned`() = runTest {
+		val conference = PlannedConference(
+			code = "room",
+			title = "Демо",
+			details = "",
+			photoId = "",
+			organizerId = "self",
+			guests = emptyList(),
+			startsAt = 1,
+			endsAt = Long.MAX_VALUE,
+			record = false,
+			opened = false,
+		)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(readPlannedConferencesUseCase("self")).doReturn(listOf(conference), emptyList())
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		assertEquals(emptyList<PlannedConference>(), (viewModel.state.value as CallsState.Content).planned)
 	}
 }
