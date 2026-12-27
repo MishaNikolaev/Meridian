@@ -17,6 +17,7 @@ include(
 	":features:mainhost",
 	":features:chat",
 	":features:bots:botchat",
+	":features:bots:botcard",
 	":features:groups",
 	":features:groups:info",
 	":features:search",

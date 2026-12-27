@@ -91,6 +91,7 @@ dependencies {
 	implementation(projects.features.mainhost)
 	implementation(projects.features.chat)
 	implementation(projects.features.bots.botchat)
+	implementation(projects.features.bots.botcard)
 	implementation(projects.features.groups)
 	implementation(projects.features.groups.info)
 	implementation(projects.features.search)

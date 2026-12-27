@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation
+package com.nmichail.meridian.features.bots.botcard.presentation
 
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
@@ -14,7 +14,7 @@ class BotCardViewModel @Inject constructor(
 	private val startBotUseCase: StartBotUseCase,
 	private val sendBotMessageUseCase: SendBotMessageUseCase,
 	private val errorDelegate: ErrorDelegate,
-	private val router: BotsRouter,
+	private val router: BotCardRouter,
 ) : BaseViewModel<BotCardState, BotCardIntent, Nothing>() {
 
 	override fun initState(): BotCardState = BotCardState.Initial

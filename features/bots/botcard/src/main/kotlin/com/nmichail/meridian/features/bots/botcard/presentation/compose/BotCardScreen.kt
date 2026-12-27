@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation.compose
+package com.nmichail.meridian.features.bots.botcard.presentation.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,15 +35,15 @@ import com.nmichail.meridian.component.ui.button.model.MUiButtonStyle
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.bots.R
+import com.nmichail.meridian.features.bots.botcard.R
+import com.nmichail.meridian.features.bots.botcard.presentation.BotCardIntent
+import com.nmichail.meridian.features.bots.botcard.presentation.BotCardState
+import com.nmichail.meridian.shared.bots.domain.entity.Bot
 import com.nmichail.meridian.shared.bots.presentation.compose.AtlassianAvatar
 import com.nmichail.meridian.shared.bots.presentation.compose.ConferenceAvatar
 import com.nmichail.meridian.shared.bots.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.shared.bots.presentation.compose.RecordingsAvatar
 import com.nmichail.meridian.shared.bots.presentation.compose.VacationAvatar
-import com.nmichail.meridian.features.bots.presentation.BotCardIntent
-import com.nmichail.meridian.features.bots.presentation.BotCardState
-import com.nmichail.meridian.shared.bots.domain.entity.Bot
 import com.nmichail.meridian.shared.bots.domain.entity.BotCommand
 import kotlinx.coroutines.flow.StateFlow
 

@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation
+package com.nmichail.meridian.features.bots.botcard.presentation
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -11,8 +11,8 @@ import androidx.fragment.app.viewModels
 import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
-import com.nmichail.meridian.features.bots.di.BotsComponentHolder
-import com.nmichail.meridian.features.bots.presentation.compose.BotCardScreen
+import com.nmichail.meridian.features.bots.botcard.di.BotCardComponentHolder
+import com.nmichail.meridian.features.bots.botcard.presentation.compose.BotCardScreen
 
 fun getBotCardScreen(botId: String): FullScreen = object : FullScreen(
 	key = "bot-$botId-card",
@@ -28,7 +28,7 @@ fun getBotCardScreen(botId: String): FullScreen = object : FullScreen(
 class BotCardFragment : FullScreenFragment() {
 
 	private val viewModel: BotCardViewModel by viewModels {
-		BotsComponentHolder.get().viewModelFactory()
+		BotCardComponentHolder.get().viewModelFactory()
 	}
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {

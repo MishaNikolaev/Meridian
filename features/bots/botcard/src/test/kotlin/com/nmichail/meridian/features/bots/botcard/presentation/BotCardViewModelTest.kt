@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation
+package com.nmichail.meridian.features.bots.botcard.presentation
 
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.shared.bots.domain.entity.BotCard
@@ -22,7 +22,7 @@ class BotCardViewModelTest {
 	private val loadBotCardUseCase: LoadBotCardUseCase = mock()
 	private val startBotUseCase: StartBotUseCase = mock()
 	private val sendBotMessageUseCase: SendBotMessageUseCase = mock()
-	private val router: BotsRouter = mock()
+	private val router: BotCardRouter = mock()
 	private val viewModel = BotCardViewModel(
 		loadBotCardUseCase,
 		startBotUseCase,

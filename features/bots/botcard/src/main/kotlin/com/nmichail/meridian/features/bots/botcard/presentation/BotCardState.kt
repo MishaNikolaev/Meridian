@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.bots.presentation
+package com.nmichail.meridian.features.bots.botcard.presentation
 
 import com.nmichail.meridian.shared.bots.domain.entity.BotCommand
 
