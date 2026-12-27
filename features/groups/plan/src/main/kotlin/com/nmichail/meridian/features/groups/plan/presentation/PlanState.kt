@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.plan.presentation
 
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 

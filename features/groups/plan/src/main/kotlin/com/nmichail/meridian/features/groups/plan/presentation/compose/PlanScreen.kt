@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation.compose
+package com.nmichail.meridian.features.groups.plan.presentation.compose
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -46,11 +46,11 @@ import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.PlanEvent
-import com.nmichail.meridian.features.groups.info.presentation.PlanIntent
-import com.nmichail.meridian.features.groups.info.presentation.PlanScale
-import com.nmichail.meridian.features.groups.info.presentation.PlanState
+import com.nmichail.meridian.features.groups.plan.R
+import com.nmichail.meridian.features.groups.plan.presentation.PlanEvent
+import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
+import com.nmichail.meridian.features.groups.plan.presentation.PlanScale
+import com.nmichail.meridian.features.groups.plan.presentation.PlanState
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 import kotlinx.coroutines.flow.StateFlow
 

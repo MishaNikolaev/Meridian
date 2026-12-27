@@ -1,10 +1,10 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.plan.presentation
 
 import androidx.lifecycle.Observer
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
-import com.nmichail.meridian.features.groups.info.R
+import com.nmichail.meridian.features.groups.plan.R
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.LoadEpicPlanUseCase
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
@@ -31,7 +31,7 @@ class PlanViewModelTest {
 	private val loadEpicPlanUseCase: LoadEpicPlanUseCase = mock()
 	private val readChatProfileUseCase: ReadChatProfileUseCase = mock()
 	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
-	private val router: GroupInfoRouter = mock()
+	private val router: PlanRouter = mock()
 	private val eventObserver: Observer<PlanEvent> = mock()
 	private val viewModel = PlanViewModel(
 		matchGroupEpicUseCase,

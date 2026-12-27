@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.plan.presentation
 
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -11,8 +11,8 @@ import androidx.fragment.app.viewModels
 import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
-import com.nmichail.meridian.features.groups.info.di.GroupInfoComponentHolder
-import com.nmichail.meridian.features.groups.info.presentation.compose.PlanScreen
+import com.nmichail.meridian.features.groups.plan.di.PlanComponentHolder
+import com.nmichail.meridian.features.groups.plan.presentation.compose.PlanScreen
 
 fun getPlanScreen(
 	chatId: String,
@@ -34,7 +34,7 @@ fun getPlanScreen(
 class PlanFragment : FullScreenFragment() {
 
 	private val viewModel: PlanViewModel by viewModels {
-		GroupInfoComponentHolder.get().viewModelFactory()
+		PlanComponentHolder.get().viewModelFactory()
 	}
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =

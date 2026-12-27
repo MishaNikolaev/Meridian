@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation.compose
+package com.nmichail.meridian.features.groups.plan.presentation.compose
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,15 +32,15 @@ import java.time.format.TextStyle
 import java.util.Locale
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.groups.info.R
+import com.nmichail.meridian.features.groups.plan.R
 import com.nmichail.meridian.component.photo.PhotoFace
-import com.nmichail.meridian.features.groups.info.presentation.PlanIntent
-import com.nmichail.meridian.features.groups.info.presentation.PlanOwner
-import com.nmichail.meridian.features.groups.info.presentation.PlanScale
-import com.nmichail.meridian.features.groups.info.presentation.PlanState
-import com.nmichail.meridian.features.groups.info.presentation.planDays
-import com.nmichail.meridian.features.groups.info.presentation.taskEnd
-import com.nmichail.meridian.features.groups.info.presentation.taskStart
+import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
+import com.nmichail.meridian.features.groups.plan.presentation.PlanOwner
+import com.nmichail.meridian.features.groups.plan.presentation.PlanScale
+import com.nmichail.meridian.features.groups.plan.presentation.PlanState
+import com.nmichail.meridian.features.groups.plan.presentation.planDays
+import com.nmichail.meridian.features.groups.plan.presentation.taskEnd
+import com.nmichail.meridian.features.groups.plan.presentation.taskStart
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

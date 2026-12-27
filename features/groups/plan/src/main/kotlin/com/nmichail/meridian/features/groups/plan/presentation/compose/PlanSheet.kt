@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation.compose
+package com.nmichail.meridian.features.groups.plan.presentation.compose
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,12 +27,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.PlanIntent
-import com.nmichail.meridian.features.groups.info.presentation.PlanOwner
-import com.nmichail.meridian.features.groups.info.presentation.dayCount
-import com.nmichail.meridian.features.groups.info.presentation.formatRange
-import com.nmichail.meridian.features.groups.info.presentation.parseDay
+import com.nmichail.meridian.features.groups.plan.R
+import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
+import com.nmichail.meridian.features.groups.plan.presentation.PlanOwner
+import com.nmichail.meridian.features.groups.plan.presentation.dayCount
+import com.nmichail.meridian.features.groups.plan.presentation.formatRange
+import com.nmichail.meridian.features.groups.plan.presentation.parseDay
 import java.time.format.DateTimeFormatter
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 

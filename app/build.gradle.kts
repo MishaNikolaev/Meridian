@@ -94,6 +94,7 @@ dependencies {
 	implementation(projects.features.bots.botcard)
 	implementation(projects.features.groups)
 	implementation(projects.features.groups.info)
+	implementation(projects.features.groups.plan)
 	implementation(projects.features.search)
 	implementation(projects.features.notifications)
 	implementation(projects.features.conversation)

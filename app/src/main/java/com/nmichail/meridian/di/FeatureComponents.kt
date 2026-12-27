@@ -31,6 +31,9 @@ import com.nmichail.meridian.features.groups.di.GroupComponentHolder
 import com.nmichail.meridian.features.groups.info.di.GroupInfoComponentHolder
 import com.nmichail.meridian.features.groups.info.di.groupInfoFeatureDependencies
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoRouter
+import com.nmichail.meridian.features.groups.plan.di.PlanComponentHolder
+import com.nmichail.meridian.features.groups.plan.di.planFeatureDependencies
+import com.nmichail.meridian.features.groups.plan.presentation.PlanRouter
 import com.nmichail.meridian.features.groups.di.groupFeatureDependencies
 import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.search.di.SearchComponentHolder
@@ -77,6 +80,7 @@ class FeatureComponents @Inject constructor(
 	private val unregisteredAccountRouter: UnregisteredAccountRouter,
 	private val groupRouter: GroupRouter,
 	private val groupInfoRouter: GroupInfoRouter,
+	private val planRouter: PlanRouter,
 	private val searchRouter: SearchRouter,
 	private val notificationsRouter: NotificationsRouter,
 	private val conversationRouter: ConversationRouter,
@@ -155,6 +159,9 @@ class FeatureComponents @Inject constructor(
 		GroupInfoComponentHolder.dependencyProvider = {
 			groupInfoFeatureDependencies(core, session, session, push, groupInfoRouter)
 		}
+		PlanComponentHolder.dependencyProvider = {
+			planFeatureDependencies(core, session, planRouter)
+		}
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(core, session, personRouter)
 		}
@@ -179,6 +186,7 @@ class FeatureComponents @Inject constructor(
 		ConversationComponentHolder.clear()
 		GroupComponentHolder.clear()
 		GroupInfoComponentHolder.clear()
+		PlanComponentHolder.clear()
 		PersonComponentHolder.clear()
 		BotsComponentHolder.clear()
 		BotCardComponentHolder.clear()

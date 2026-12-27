@@ -20,6 +20,7 @@ include(
 	":features:bots:botcard",
 	":features:groups",
 	":features:groups:info",
+	":features:groups:plan",
 	":features:search",
 	":features:notifications",
 	":features:conversation",

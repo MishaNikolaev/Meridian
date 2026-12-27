@@ -1,9 +1,9 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.plan.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.groups.info.R
+import com.nmichail.meridian.features.groups.plan.R
 import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.LoadEpicPlanUseCase
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
@@ -16,7 +16,7 @@ class PlanViewModel @Inject constructor(
 	private val loadEpicPlanUseCase: LoadEpicPlanUseCase,
 	private val readChatProfileUseCase: ReadChatProfileUseCase,
 	private val loadPhotoUseCase: LoadPhotoUseCase,
-	private val router: GroupInfoRouter,
+	private val router: PlanRouter,
 ) : BaseViewModel<PlanState, PlanIntent, PlanEvent>() {
 
 	override fun initState(): PlanState = PlanState.Initial
