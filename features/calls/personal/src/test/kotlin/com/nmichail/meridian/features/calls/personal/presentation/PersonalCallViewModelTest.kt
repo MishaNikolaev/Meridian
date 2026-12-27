@@ -9,9 +9,8 @@ import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCa
 import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatUseCase
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
-import com.nmichail.meridian.features.calls.ring.OutgoingRing
+import com.nmichail.meridian.features.calls.personal.OutgoingRing
 import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallIceUseCase
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
 import com.nmichail.meridian.shared.signal.domain.usecase.LoadSignalsUseCase
 import com.nmichail.meridian.shared.signal.domain.usecase.SendSignalUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
@@ -61,7 +60,7 @@ class PersonalCallViewModelTest {
 	private val loadCallUseCase: LoadCallUseCase = mock()
 	private val updateCallUseCase: UpdateCallUseCase = mock()
 
-	private val router: CallsRouter = mock()
+	private val router: PersonalCallRouter = mock()
 	private val readChatPhotoUseCase: ReadChatPhotoUseCase = mock()
 	private val noteFacesUseCase: NoteFacesUseCase = mock()
 

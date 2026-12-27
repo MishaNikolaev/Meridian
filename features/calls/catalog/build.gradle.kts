@@ -9,9 +9,6 @@ plugins {
 dependencies {
 	implementation(platform(libs.androidx.compose.bom))
 	implementation(libs.bundles.compose)
-	implementation(libs.androidx.activity.compose)
-	implementation(libs.stream.webrtc)
-	implementation(libs.livekit)
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)

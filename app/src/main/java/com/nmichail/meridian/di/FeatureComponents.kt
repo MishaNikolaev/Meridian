@@ -4,6 +4,7 @@ import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.di.callsFeatureDependencies
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
+import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallRouter
 import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
 import com.nmichail.meridian.features.calls.personal.di.PersonalComponentHolder
 import com.nmichail.meridian.features.calls.personal.di.personalFeatureDependencies
@@ -96,6 +97,7 @@ class FeatureComponents @Inject constructor(
 	private val botCardRouter: BotCardRouter,
 	private val mainHostRouter: MainHostRouter,
 	private val callsRouter: CallsRouter,
+	private val personalCallRouter: PersonalCallRouter,
 	private val conferenceRouter: ConferenceRouter,
 ) {
 
@@ -129,7 +131,7 @@ class FeatureComponents @Inject constructor(
 				session,
 				session,
 				session,
-				callsRouter,
+				personalCallRouter,
 			)
 		}
 		ConferenceComponentHolder.dependencyProvider = {

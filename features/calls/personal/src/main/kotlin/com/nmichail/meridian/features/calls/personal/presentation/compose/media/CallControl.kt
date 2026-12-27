@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.catalog.presentation.compose.media
+package com.nmichail.meridian.features.calls.personal.presentation.compose.media
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background

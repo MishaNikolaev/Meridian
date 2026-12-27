@@ -1,6 +1,7 @@
-package com.nmichail.meridian.features.calls.ring
+package com.nmichail.meridian.features.calls.personal
 
 import android.content.Context
+import com.nmichail.meridian.component.playback.RingPlayer
 import com.nmichail.meridian.core.di.ApplicationContext
 import javax.inject.Inject
 

@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.ring
+package com.nmichail.meridian.component.playback
 
 import android.content.Context
 import android.media.AudioAttributes

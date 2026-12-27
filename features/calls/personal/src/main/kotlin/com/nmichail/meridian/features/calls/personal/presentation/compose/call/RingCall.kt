@@ -21,11 +21,11 @@ import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.CallControl
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.CallPicture
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.callTime
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.rememberLiveSeconds
+import com.nmichail.meridian.features.calls.personal.R
+import com.nmichail.meridian.features.calls.personal.presentation.compose.media.CallControl
+import com.nmichail.meridian.features.calls.personal.presentation.compose.media.CallPicture
+import com.nmichail.meridian.features.calls.personal.presentation.compose.media.callTime
+import com.nmichail.meridian.features.calls.personal.presentation.compose.media.rememberLiveSeconds
 import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallIntent
 import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallState
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase

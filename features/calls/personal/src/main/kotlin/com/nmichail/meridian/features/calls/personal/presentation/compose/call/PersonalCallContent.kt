@@ -12,11 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.calls.catalog.presentation.compose.media.RequestCallPermissions
+import com.nmichail.meridian.features.calls.personal.R
+import com.nmichail.meridian.features.calls.personal.presentation.compose.media.RequestCallPermissions
 import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallIntent
 import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallState
-import com.nmichail.meridian.features.calls.ring.playCallEnd
+import com.nmichail.meridian.component.playback.playCallEnd
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
 import kotlinx.coroutines.flow.StateFlow

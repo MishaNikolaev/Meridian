@@ -10,6 +10,7 @@ dependencies {
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
 	implementation(libs.androidx.lifecycle.runtime.compose)
+	implementation(libs.androidx.activity.compose)
 	implementation(libs.androidx.core.ktx)
 	implementation(libs.stream.webrtc)
 
@@ -23,9 +24,6 @@ dependencies {
 	implementation(projects.core.network)
 	implementation(projects.shared.chat)
 	implementation(projects.shared.calls)
-	implementation(projects.features.calls.catalog)
-	implementation(projects.features.calls.conference)
-	implementation(projects.features.calls.ring)
 	implementation(projects.shared.signal)
 
 	testImplementation(projects.testutils)

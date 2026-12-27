@@ -4,11 +4,11 @@ import com.nmichail.meridian.core.di.BaseDependencyHolder
 import com.nmichail.meridian.core.di.DependencyHolder0
 import com.nmichail.meridian.core.di.FeatureDependencies
 import com.nmichail.meridian.core.network.di.CoreApi
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
-import com.nmichail.meridian.shared.signal.di.SignalSessionApi
+import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallRouter
 import com.nmichail.meridian.shared.calls.di.PhoneSessionApi
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeComponent
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
+import com.nmichail.meridian.shared.signal.di.SignalSessionApi
 
 interface PersonalFeatureDependencies : FeatureDependencies {
 
@@ -22,7 +22,7 @@ interface PersonalFeatureDependencies : FeatureDependencies {
 
 	fun signal(): SignalSessionApi
 
-	fun router(): CallsRouter
+	fun router(): PersonalCallRouter
 }
 
 fun personalFeatureDependencies(
@@ -31,7 +31,7 @@ fun personalFeatureDependencies(
 	session: ChatSessionApi,
 	phone: PhoneSessionApi,
 	signal: SignalSessionApi,
-	router: CallsRouter,
+	router: PersonalCallRouter,
 ): PersonalFeatureDependencies = object : DependencyHolder0<PersonalFeatureDependencies>() {
 	override val block: (BaseDependencyHolder<PersonalFeatureDependencies>) -> PersonalFeatureDependencies =
 		{ holder ->
@@ -46,7 +46,7 @@ fun personalFeatureDependencies(
 
 				override fun signal(): SignalSessionApi = signal
 
-				override fun router(): CallsRouter = router
+				override fun router(): PersonalCallRouter = router
 
 				override val dependencyHolder: BaseDependencyHolder<out FeatureDependencies> = holder
 			}
