@@ -316,6 +316,8 @@ class CallsViewModel @Inject constructor(
 			guests = current.guests,
 			startsAt = startsAt,
 			endsAt = endsAt,
+			record = false,
+			opened = false,
 		)
 
 		val now = System.currentTimeMillis()

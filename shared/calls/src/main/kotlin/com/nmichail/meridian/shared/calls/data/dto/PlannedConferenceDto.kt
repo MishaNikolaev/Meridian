@@ -12,4 +12,6 @@ data class PlannedConferenceDto(
 	val guests: List<PlannedGuestDto>,
 	val startsAt: Long,
 	val endsAt: Long,
+	val record: Boolean,
+	val opened: Boolean,
 )
