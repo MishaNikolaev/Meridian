@@ -3,7 +3,7 @@ package com.nmichail.meridian.features.calls.conference.presentation.compose.med
 import android.content.Context
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.features.calls.conference.domain.usecase.JoinConferenceUseCase
-import com.nmichail.meridian.features.calls.ring.CallService
+import com.nmichail.meridian.component.playback.CallService
 import javax.inject.Inject
 
 class ConferenceBinding @Inject constructor(

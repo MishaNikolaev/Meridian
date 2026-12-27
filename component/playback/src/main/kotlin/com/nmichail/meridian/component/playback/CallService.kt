@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.calls.ring
+package com.nmichail.meridian.component.playback
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -15,7 +15,6 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import com.nmichail.meridian.component.playback.MediaPlayback
 
 private const val NOTE = 72
 

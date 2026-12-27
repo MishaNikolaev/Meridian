@@ -15,6 +15,7 @@ dependencies {
 
 	implementation(projects.component.ui)
 	implementation(projects.component.photo)
+	implementation(projects.component.playback)
 	implementation(projects.component.photopicker)
 	implementation(projects.core.di)
 	implementation(projects.core.presentation)

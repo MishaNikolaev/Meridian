@@ -4,4 +4,5 @@ plugins {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.androidx.core.ktx)
 }

@@ -30,7 +30,6 @@ dependencies {
 	implementation(projects.shared.calls)
 	implementation(projects.shared.session)
 	implementation(projects.shared.busy)
-	implementation(projects.features.calls.ring)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)
