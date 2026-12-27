@@ -81,6 +81,10 @@ class ChatRepositoryImpl @Inject constructor(
 		chatDataSource.saveChats(chats)
 	}
 
+	override suspend fun readChats(): List<Chat>? = chatDataSource.loadChats()
+
+	override fun readCachedMessages(chatId: String): ChatThread? = messageDataSource.loadThread(chatId)
+
 	override suspend fun readSelfUsername(chatId: String): String {
 		val self = sessionRepository.getUserId() ?: return ""
 
@@ -144,7 +148,11 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 	}
 
-	override suspend fun loadMessages(chatId: String): ChatThread = loadThread(chatId)
+	override suspend fun loadMessages(chatId: String): ChatThread {
+		val thread = loadThread(chatId)
+		messageDataSource.saveThread(chatId = chatId, thread = thread)
+		return thread
+	}
 
 	override suspend fun deleteMessage(messageId: String) {
 		api.deleteMessages(messageId).execute()

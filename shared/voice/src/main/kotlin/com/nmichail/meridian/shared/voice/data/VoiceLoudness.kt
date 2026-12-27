@@ -1,4 +1,4 @@
-package com.nmichail.meridian.shared.voice.presentation
+package com.nmichail.meridian.shared.voice.data
 
 import android.media.AudioFormat
 import android.media.MediaCodec

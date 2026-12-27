@@ -14,6 +14,7 @@ import com.nmichail.meridian.core.validation.username.UsernameValidationItem
 import com.nmichail.meridian.core.validation.username.ValidateUsernameUseCase
 import com.nmichail.meridian.core.validation.username.isValid
 import com.nmichail.meridian.features.groups.info.domain.MatchGroupMembersUseCase
+import com.nmichail.meridian.features.groups.info.domain.usecase.LoadGroupLinkPreviewUseCase
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
@@ -59,6 +60,7 @@ class GroupInfoViewModel @Inject constructor(
 	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase,
 	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase,
 	private val matchGroupEpicUseCase: MatchGroupEpicUseCase,
+	private val loadGroupLinkPreviewUseCase: LoadGroupLinkPreviewUseCase,
 	private val router: GroupInfoRouter,
 ) : BaseViewModel<GroupInfoState, GroupInfoIntent, GroupInfoEvent>() {
 
@@ -134,6 +136,7 @@ class GroupInfoViewModel @Inject constructor(
 			media = false,
 			files = emptyList(),
 			links = emptyList(),
+			previews = emptyMap(),
 			voices = emptyList(),
 			tab = GroupTab.Media,
 			searchQuery = null,
@@ -772,7 +775,19 @@ class GroupInfoViewModel @Inject constructor(
 					},
 				),
 			)
+			handleLoadLinkPreviews()
 		} catch ::handleFailure
+	}
+
+	private fun handleLoadLinkPreviews() {
+		val links = (state.value as? GroupInfoState.Content)?.links.orEmpty()
+		links.forEach { link ->
+			launchTry {
+				val preview = loadGroupLinkPreviewUseCase(link.url) ?: return@launchTry
+				val current = state.value as? GroupInfoState.Content ?: return@launchTry
+				setState(current.copy(previews = current.previews + (link.url to preview)))
+			}
+		}
 	}
 
 	private fun handleStartCall() {

@@ -3,6 +3,7 @@ package com.nmichail.meridian.features.push.presentation.ui
 import android.content.Context
 import com.nmichail.meridian.core.di.ApplicationContext
 import com.nmichail.meridian.core.network.session.SessionRepository
+import com.nmichail.meridian.features.push.domain.PushMessageSink
 import com.nmichail.meridian.features.push.domain.entity.PushDataEntity
 import com.nmichail.meridian.features.push.domain.entity.PushType
 import com.nmichail.meridian.features.push.domain.scenario.RecordPushNotificationScenario
@@ -25,7 +26,7 @@ class PushController @Inject constructor(
 	private val isChatNotificationsEnabledUseCase: IsChatNotificationsEnabledUseCase,
 	private val pushView: PushView,
 	private val sessionRepository: SessionRepository,
-) {
+) : PushMessageSink {
 
 	private companion object {
 		const val RINGING = "RINGING"
@@ -37,20 +38,20 @@ class PushController @Inject constructor(
 	private val dispatcher: CoroutineDispatcher = Dispatchers.Main
 	private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + dispatcher)
 
-	fun handleNewToken() {
+	override fun handleNewToken() {
 		if (sessionRepository.getAccessToken().isNullOrBlank()) {
 			return
 		}
 		scope.launch { registerPushTokenScenario() }
 	}
 
-	fun handleMessageReceived(push: PushDataEntity) {
-		when (push.pushType) {
+	override fun handleMessageReceived(data: PushDataEntity) {
+		when (data.pushType) {
 			PushType.CHAT, PushType.GROUP -> {
-				if (!isChatNotificationsEnabledUseCase(push.chatId)) {
+				if (!isChatNotificationsEnabledUseCase(data.chatId)) {
 					return
 				}
-				val normalized = push.copy(body = withVoiceLabel(push.body))
+				val normalized = data.copy(body = withVoiceLabel(data.body))
 				scope.launch { recordPushNotificationScenario(normalized.toMessageEvent()) }
 				if (normalized.pushType == PushType.CHAT) {
 					pushView.showChatPush(normalized)
@@ -60,20 +61,20 @@ class PushController @Inject constructor(
 			}
 
 			PushType.CALL -> {
-				val ringing = push.state.isBlank() || push.state == RINGING
-				val missed = push.state == MISSED
+				val ringing = data.state.isBlank() || data.state == RINGING
+				val missed = data.state == MISSED
 				when {
 					ringing -> {
-						scope.launch { recordPushNotificationScenario(push.toCallEvent(NotificationKind.CALL)) }
-						pushView.showCallPush(push)
+						scope.launch { recordPushNotificationScenario(data.toCallEvent(NotificationKind.CALL)) }
+						pushView.showCallPush(data)
 					}
 
 					missed -> {
-						scope.launch { recordPushNotificationScenario(push.toCallEvent(NotificationKind.MISSED)) }
-						pushView.showCallPush(push)
+						scope.launch { recordPushNotificationScenario(data.toCallEvent(NotificationKind.MISSED)) }
+						pushView.showCallPush(data)
 					}
 
-					else -> pushView.showCallPush(push)
+					else -> pushView.showCallPush(data)
 				}
 			}
 		}

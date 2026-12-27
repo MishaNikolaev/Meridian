@@ -1,12 +1,12 @@
 package com.nmichail.meridian.shared.chat.domain.usecase
 
-import com.nmichail.meridian.shared.chat.data.datasource.MessageDataSource
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
+import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
 import javax.inject.Inject
 
 class ReadCachedMessagesUseCase @Inject constructor(
-	private val messageDataSource: MessageDataSource,
+	private val repository: ChatRepository,
 ) {
 
-	operator fun invoke(chatId: String): ChatThread? = messageDataSource.loadThread(chatId)
+	operator fun invoke(chatId: String): ChatThread? = repository.readCachedMessages(chatId)
 }

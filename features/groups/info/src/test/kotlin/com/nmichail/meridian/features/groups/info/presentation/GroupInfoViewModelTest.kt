@@ -25,6 +25,7 @@ import com.nmichail.meridian.shared.group.domain.usecase.RemoveChatMemberUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.SearchPeopleUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.TransferChatUseCase
 import com.nmichail.meridian.features.groups.info.domain.MatchGroupMembersUseCase
+import com.nmichail.meridian.features.groups.info.domain.usecase.LoadGroupLinkPreviewUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.IsChatNotificationsEnabledUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.ObserveChatNotificationsEnabledUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.SetChatNotificationsEnabledUseCase
@@ -65,6 +66,7 @@ class GroupInfoViewModelTest {
 	private val observeChatNotificationsEnabledUseCase: ObserveChatNotificationsEnabledUseCase = mock()
 	private val setChatNotificationsEnabledUseCase: SetChatNotificationsEnabledUseCase = mock()
 	private val matchGroupEpicUseCase: MatchGroupEpicUseCase = mock()
+	private val loadGroupLinkPreviewUseCase: LoadGroupLinkPreviewUseCase = mock()
 	private val router: GroupInfoRouter = mock()
 	private val viewModel = GroupInfoViewModel(
 		readChatProfileUseCase,
@@ -89,6 +91,7 @@ class GroupInfoViewModelTest {
 		observeChatNotificationsEnabledUseCase,
 		setChatNotificationsEnabledUseCase,
 		matchGroupEpicUseCase,
+		loadGroupLinkPreviewUseCase,
 		router,
 	)
 

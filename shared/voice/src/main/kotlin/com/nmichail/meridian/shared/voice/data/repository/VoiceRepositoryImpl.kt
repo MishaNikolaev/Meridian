@@ -3,7 +3,7 @@ package com.nmichail.meridian.shared.voice.data.repository
 import com.nmichail.meridian.shared.voice.data.api.VoiceApi
 import com.nmichail.meridian.shared.voice.data.datasource.VoiceLoudnessDataSource
 import com.nmichail.meridian.shared.voice.domain.repository.VoiceRepository
-import com.nmichail.meridian.shared.voice.presentation.loudness
+import com.nmichail.meridian.shared.voice.data.loudness
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 

@@ -7,6 +7,10 @@ import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceRecording
 import com.nmichail.meridian.features.calls.conference.domain.repository.ConferenceRepository
+import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadConferenceRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadPlannedRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.StartConferenceRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.StopConferenceRecordUseCase
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceBinding
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceSession
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
@@ -47,7 +51,10 @@ class ConferenceViewModelTest {
 
 	private val viewModel = ConferenceViewModel(
 		conferenceBinding = conferenceBinding,
-		conferenceRepository = conferenceRepository,
+		readConferenceRecordUseCase = ReadConferenceRecordUseCase(conferenceRepository),
+		startConferenceRecordUseCase = StartConferenceRecordUseCase(conferenceRepository),
+		stopConferenceRecordUseCase = StopConferenceRecordUseCase(conferenceRepository),
+		readPlannedRecordUseCase = ReadPlannedRecordUseCase(conferenceRepository),
 		getUserIdUseCase = getUserIdUseCase,
 		loadPhotoUseCase = loadPhotoUseCase,
 		errorDelegate = errorDelegate,

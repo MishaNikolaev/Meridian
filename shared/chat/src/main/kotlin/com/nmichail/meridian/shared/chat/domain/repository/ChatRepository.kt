@@ -14,6 +14,10 @@ import com.nmichail.meridian.shared.chat.domain.entity.Vote
 interface ChatRepository {
 	suspend fun loadChats(): List<Chat>
 
+	suspend fun readChats(): List<Chat>?
+
+	fun readCachedMessages(chatId: String): ChatThread?
+
 	suspend fun readSelfUsername(chatId: String): String
 
 	suspend fun saveChats(chats: List<Chat>)

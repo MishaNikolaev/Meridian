@@ -7,7 +7,10 @@ import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.features.calls.conference.R
 import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
-import com.nmichail.meridian.features.calls.conference.domain.repository.ConferenceRepository
+import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadConferenceRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.ReadPlannedRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.StartConferenceRecordUseCase
+import com.nmichail.meridian.features.calls.conference.domain.usecase.StopConferenceRecordUseCase
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceBinding
 import com.nmichail.meridian.features.calls.conference.presentation.compose.media.ConferenceSession
 import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
@@ -19,7 +22,10 @@ import kotlinx.coroutines.sync.withLock
 
 class ConferenceViewModel @Inject constructor(
 	private val conferenceBinding: ConferenceBinding,
-	private val conferenceRepository: ConferenceRepository,
+	private val readConferenceRecordUseCase: ReadConferenceRecordUseCase,
+	private val startConferenceRecordUseCase: StartConferenceRecordUseCase,
+	private val stopConferenceRecordUseCase: StopConferenceRecordUseCase,
+	private val readPlannedRecordUseCase: ReadPlannedRecordUseCase,
 	private val getUserIdUseCase: GetUserIdUseCase,
 	private val loadPhotoUseCase: LoadPhotoUseCase,
 	private val errorDelegate: ErrorDelegate,
@@ -208,9 +214,9 @@ class ConferenceViewModel @Inject constructor(
 		val current = state.value as? ConferenceState.Content ?: return
 		launchTry {
 			val status = if (current.recording) {
-				conferenceRepository.stopRecord(current.code)
+				stopConferenceRecordUseCase(current.code)
 			} else {
-				conferenceRepository.startRecord(current.code, current.title)
+				startConferenceRecordUseCase(current.code, current.title)
 			}
 			val content = state.value as? ConferenceState.Content ?: return@launchTry
 			if (content.code == current.code) {
@@ -326,7 +332,7 @@ class ConferenceViewModel @Inject constructor(
 		}
 		recordCheckedAt = now
 		val status = try {
-			conferenceRepository.recordStatus(code)
+			readConferenceRecordUseCase(code)
 		} catch (error: CancellationException) {
 			throw error
 		} catch (_: Exception) {
@@ -347,7 +353,7 @@ class ConferenceViewModel @Inject constructor(
 			return false
 		}
 		val wanted = try {
-			conferenceRepository.plannedRecord(code)
+			readPlannedRecordUseCase(code)
 		} catch (error: CancellationException) {
 			throw error
 		} catch (_: Exception) {
@@ -358,7 +364,7 @@ class ConferenceViewModel @Inject constructor(
 			return false
 		}
 		val status = try {
-			conferenceRepository.startRecord(code, content.title)
+			startConferenceRecordUseCase(code, content.title)
 		} catch (error: CancellationException) {
 			throw error
 		} catch (error: Exception) {

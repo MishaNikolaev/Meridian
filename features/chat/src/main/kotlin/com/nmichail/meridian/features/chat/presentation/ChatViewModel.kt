@@ -6,7 +6,7 @@ import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorProcessResult
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.shared.bots.domain.entity.Bot
-import com.nmichail.meridian.shared.bots.domain.repository.BotRepository
+import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotCardUseCase
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
@@ -31,7 +31,7 @@ class ChatViewModel @Inject constructor(
 	private val router: ChatRouter,
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
-	private val botRepository: BotRepository,
+	private val loadBotCardUseCase: LoadBotCardUseCase,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
 
 	private companion object {
@@ -404,7 +404,7 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleLoadReview() {
 		launchTry {
-			val card = botRepository.getReviewBotCard()
+			val card = loadBotCardUseCase("review")
 			val current = state.value as? ChatState.Content ?: return@launchTry
 			if (
 				current.reviewPreview == card.preview &&
@@ -428,7 +428,7 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleLoadJira() {
 		launchTry {
-			val card = botRepository.getJiraBotCard()
+			val card = loadBotCardUseCase("jira")
 			val current = state.value as? ChatState.Content ?: return@launchTry
 			if (
 				current.jiraPreview == card.preview &&
@@ -452,7 +452,7 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleLoadVacation() {
 		launchTry {
-			val card = botRepository.getVacationBotCard()
+			val card = loadBotCardUseCase("vacation")
 			val current = state.value as? ChatState.Content ?: return@launchTry
 
 			if (
@@ -477,7 +477,7 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleLoadConference() {
 		launchTry {
-			val card = botRepository.getConferenceBotCard()
+			val card = loadBotCardUseCase("conference")
 			val current = state.value as? ChatState.Content ?: return@launchTry
 			val preview = plainMention(card.preview)
 
@@ -503,7 +503,7 @@ class ChatViewModel @Inject constructor(
 
 	private fun handleLoadRecordings() {
 		launchTry {
-			val card = botRepository.getBotCard("recordings")
+			val card = loadBotCardUseCase("recordings")
 			val current = state.value as? ChatState.Content ?: return@launchTry
 
 			if (

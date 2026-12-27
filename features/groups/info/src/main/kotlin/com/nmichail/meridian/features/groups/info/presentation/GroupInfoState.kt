@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
+import com.nmichail.meridian.features.groups.info.domain.entity.GroupLinkPreview
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
 
@@ -30,6 +31,7 @@ sealed interface GroupInfoState {
 		val media: Boolean,
 		val files: List<GroupFile>,
 		val links: List<GroupLink>,
+		val previews: Map<String, GroupLinkPreview>,
 		val voices: List<ChatLine>,
 		val tab: GroupTab,
 		val searchQuery: String?,

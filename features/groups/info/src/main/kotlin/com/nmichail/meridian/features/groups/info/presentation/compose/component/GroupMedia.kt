@@ -103,7 +103,7 @@ private fun MediaPage(state: GroupInfoState.Content, tab: GroupTab, onIntent: (G
 	val tabFiles = state.files.filter { file -> groupTabForFile(file.type) == tab }
 	val modifier = Modifier.fillMaxSize()
 	when {
-		tab == GroupTab.Links && state.links.isNotEmpty() -> GroupLinkList(state.links, modifier)
+		tab == GroupTab.Links && state.links.isNotEmpty() -> GroupLinkList(state.links, state.previews, modifier)
 		tab == GroupTab.Voice && state.voices.isNotEmpty() -> GroupVoiceList(state.voices, onIntent, modifier)
 		tabFiles.isEmpty() || tab == GroupTab.Voice -> Text(
 			text = stringResource(R.string.group_media_empty),
