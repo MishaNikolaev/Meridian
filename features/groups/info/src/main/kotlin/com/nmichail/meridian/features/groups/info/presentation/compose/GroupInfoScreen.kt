@@ -169,37 +169,11 @@ private fun GroupInfoLoaded(
 	onIntent: (GroupInfoIntent) -> Unit,
 ) {
 	Box(modifier = Modifier.fillMaxSize()) {
-		val searchQuery = current.searchQuery
-		if (searchQuery != null) {
-			GroupSearch(
-				state = current,
-				query = searchQuery,
-				corporate = corporate,
-				onIntent = onIntent,
-			)
-		} else if (current.adding) {
-			AddMembers(
-				candidates = current.candidates,
-				query = current.query,
-				onIntent = onIntent,
-			)
-		} else if (current.media) {
-			GroupMedia(state = current, onIntent = onIntent)
-		} else {
-			GroupInfoBody(
-				photo = current.photo,
-				title = current.title,
-				description = current.description,
-				mates = current.mates,
-				menu = current.menu,
-				more = current.more,
-				canEdit = current.canEdit,
-				corporate = corporate,
-				notificationsEnabled = current.notificationsEnabled,
-				sprint = current.sprint,
-				onIntent = onIntent,
-			)
-		}
+		GroupInfoPage(
+			current = current,
+			corporate = corporate,
+			onIntent = onIntent,
+		)
 
 		GroupAlerts(
 			refused = current.refused,
@@ -224,6 +198,50 @@ private fun GroupInfoLoaded(
 				},
 			)
 		}
+	}
+}
+
+@Composable
+private fun GroupInfoPage(
+	current: GroupInfoState.Content,
+	corporate: Boolean,
+	onIntent: (GroupInfoIntent) -> Unit,
+) {
+	val searchQuery = current.searchQuery
+	if (searchQuery != null) {
+		GroupSearch(
+			state = current,
+			query = searchQuery,
+			corporate = corporate,
+			onIntent = onIntent,
+		)
+	} else if (current.adding) {
+		AddMembers(
+			candidates = current.candidates,
+			query = current.query,
+			onIntent = onIntent,
+		)
+	} else if (current.media) {
+		GroupMedia(state = current, onIntent = onIntent)
+	} else if (current.channel) {
+		ChannelCard(
+			card = current,
+			onIntent = onIntent,
+		)
+	} else {
+		GroupInfoBody(
+			photo = current.photo,
+			title = current.title,
+			description = current.description,
+			mates = current.mates,
+			menu = current.menu,
+			more = current.more,
+			canEdit = current.canEdit,
+			corporate = corporate,
+			notificationsEnabled = current.notificationsEnabled,
+			sprint = current.sprint,
+			onIntent = onIntent,
+		)
 	}
 }
 

@@ -7,6 +7,8 @@ import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.JoinCatalogUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.LoadCatalogUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -39,6 +41,8 @@ class ChatViewModelJiraBotTest {
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val loadBotCardUseCase: LoadBotCardUseCase = mock()
+	private val loadCatalogUseCase: LoadCatalogUseCase = mock()
+	private val joinCatalogUseCase: JoinCatalogUseCase = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
 		markChatMentionsUseCase,
@@ -50,6 +54,8 @@ class ChatViewModelJiraBotTest {
 		readForwardDraftUseCase,
 		clearForwardDraftUseCase,
 		loadBotCardUseCase,
+		loadCatalogUseCase,
+		joinCatalogUseCase,
 	)
 	private val chats = listOf(
 		Chat(

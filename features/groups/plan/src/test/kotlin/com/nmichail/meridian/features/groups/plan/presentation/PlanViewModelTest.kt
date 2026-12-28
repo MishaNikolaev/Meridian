@@ -10,6 +10,7 @@ import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.LoadEpicPlanUs
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.group.domain.usecase.ReadChatProfileUseCase
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
@@ -93,6 +94,7 @@ class PlanViewModelTest {
 		members = emptyList(),
 		selfId = "self",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 	private val memberProfile = emptyProfile.copy(members = listOf(member))
 

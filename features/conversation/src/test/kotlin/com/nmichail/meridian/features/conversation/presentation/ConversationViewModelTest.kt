@@ -138,6 +138,8 @@ class ConversationViewModelTest {
 		selfName = "",
 		description = "",
 		photoId = "",
+		writable = true,
+		type = ChatType.GROUP,
 	)
 	private val chief = ChatPerson(
 		userId = "chief-id",
@@ -167,6 +169,29 @@ class ConversationViewModelTest {
 		rootId = null,
 		personId = "",
 	)
+
+	private val openChannel = ConversationIntent.LoadInitialData(
+		chatId = "channel",
+		title = "Новости компании",
+		corporate = true,
+		rootId = null,
+		personId = "",
+	)
+
+	@Test
+	fun `start call in channel EXPECT no call navigation`() = runTest {
+		whenever(readReactionsUseCase.invoke()) doReturn ReactionMemory(
+			chosen = emptyMap(),
+			used = emptyList(),
+		)
+		whenever(loadMessagesUseCase.invoke(openChannel.chatId)) doReturn emptyThread.copy(writable = false, type = ChatType.CHANNEL)
+		whenever(readChatPhotoUseCase.invoke(openChannel.chatId)) doReturn ""
+		viewModel.applyIntent(openChannel)
+
+		viewModel.applyIntent(ConversationIntent.StartCall)
+
+		verify(router, never()).navigateToCall(any(), any(), any(), any())
+	}
 
 	@Test
 	fun `open web link EXPECT full address passed to router`() {

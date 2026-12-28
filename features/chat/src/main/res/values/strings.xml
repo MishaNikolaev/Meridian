@@ -43,6 +43,7 @@
 	<string name="catalog_hr_initials">HR</string>
 	<string name="catalog_hr_title">HR-новости</string>
 	<string name="catalog_hr_preview">Отпуска, обучение и корпоративные события</string>
+	<string name="catalog_join">Подписаться</string>
 	<string name="chat_title_empty">Укажите название</string>
 	<string name="chat_title_too_long">Название: не больше 128 символов</string>
 	<string name="chat_yesterday">Вчера</string>

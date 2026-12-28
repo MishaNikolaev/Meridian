@@ -14,6 +14,8 @@ import com.nmichail.meridian.shared.chat.data.datasource.MemberDataSource
 import com.nmichail.meridian.shared.chat.data.datasource.MessageDataSource
 import com.nmichail.meridian.shared.chat.data.datasource.ReactionDataSource
 import com.nmichail.meridian.shared.chat.data.dto.ChatDetailsDto
+import com.nmichail.meridian.shared.chat.data.dto.ChatDto
+import com.nmichail.meridian.shared.chat.data.dto.ChatTypeDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatMemberDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatPageDto
 import com.nmichail.meridian.shared.chat.data.dto.CreateChatDto
@@ -32,6 +34,7 @@ import com.nmichail.meridian.shared.chat.data.mapper.toEntity
 import com.nmichail.meridian.shared.chat.data.mapper.toProfile
 import com.nmichail.meridian.shared.chat.data.mapper.voteText
 import com.nmichail.meridian.shared.chat.data.mapper.withPhoto
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
@@ -87,7 +90,9 @@ class ChatRepositoryImpl @Inject constructor(
 					photoLocalDataSource.savePersonPhoto(member.userId, photoId)
 				}
 
-				member.toEntity(photoId = photoId)
+				member.toEntity(photoId = photoId).copy(
+					displayName = channelMemberName(details.chat, member),
+				)
 			},
 			selfId = selfId.orEmpty(),
 		)
@@ -118,15 +123,26 @@ class ChatRepositoryImpl @Inject constructor(
 		return next.distinct()
 	}
 
-	override suspend fun loadChats(): List<Chat> = mapChats(api.getChats()).map { chat ->
-		chat.withPhoto(photoLocalDataSource)
+	override suspend fun loadChats(): List<Chat> = mapChats(api.getChats())
+		.map { chat ->
+			chat.withPhoto(photoLocalDataSource)
+		}
+
+	override suspend fun loadCatalog(): List<CatalogChannel> = api.getCatalog().map { channel -> channel.toEntity() }
+
+	override suspend fun joinCatalog(chatId: String): Chat {
+		val dto = api.joinCatalog(chatId).chat
+		val title = dto.title?.takeIf { value -> value.isNotBlank() } ?: dto.personName.orEmpty()
+
+		return dto.toEntity(mentioned = false).copy(title = title)
 	}
 
 	override suspend fun saveChats(chats: List<Chat>) {
-		chatDataSource.saveChats(chats)
+		chatDataSource.saveChats(chats.filter { chat -> chat.type != ChatType.CHANNEL })
 	}
 
 	override suspend fun readChats(): List<Chat>? = chatDataSource.loadChats()
+		?.filter { chat -> chat.type != ChatType.CHANNEL }
 
 	override fun readCachedMessages(chatId: String): ChatThread? = messageDataSource.loadThread(chatId)
 
@@ -275,7 +291,7 @@ class ChatRepositoryImpl @Inject constructor(
 	}
 
 	private fun mapChats(page: ChatPageDto): List<Chat> =
-		page.items.map { item ->
+		page.items.filter { item -> item.type != ChatTypeDto.CHANNEL }.map { item ->
 			val photo = item.photoId.orEmpty()
 
 			if (photo.isNotEmpty()) {
@@ -349,7 +365,9 @@ class ChatRepositoryImpl @Inject constructor(
 		dropped: Set<String>,
 		saved: Map<String, Set<String>>,
 	): ChatThread {
-		val names = details.members.associate { member -> member.userId to member.displayName }
+		val names = details.members.associate { member ->
+			member.userId to channelMemberName(details.chat, member)
+		}
 		val chatPhoto = details.chat.photoId.orEmpty()
 		if (chatPhoto.isNotEmpty()) {
 			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = chatPhoto)
@@ -373,6 +391,10 @@ class ChatRepositoryImpl @Inject constructor(
 			}
 		}
 
+		val selfRole = details.members.firstOrNull { member -> member.userId == self }?.role.orEmpty()
+		val channel = details.chat.type == ChatTypeDto.CHANNEL
+		val writable = !channel || selfRole == "OWNER" || selfRole == "ADMIN"
+
 		return ChatThread(
 			lines = lines,
 			members = details.members.size,
@@ -383,11 +405,15 @@ class ChatRepositoryImpl @Inject constructor(
 				.filter { member -> member.userId != self }
 				.map { member ->
 					val photoId = member.photoId.orEmpty().ifEmpty { photoLocalDataSource.readPersonPhoto(member.userId) }
-					member.toEntity(photoId = photoId)
+					member.toEntity(photoId = photoId).copy(
+						displayName = names[member.userId] ?: member.displayName,
+					)
 				},
 			selfName = names[self].orEmpty(),
 			description = details.chat.description.orEmpty(),
 			photoId = chatPhoto,
+			type = details.chat.type.toEntity(),
+			writable = writable,
 		)
 	}
 
@@ -467,3 +493,10 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 	}
 }
+
+private fun channelMemberName(chat: ChatDto, member: ChatMemberDto): String =
+	if (chat.type == ChatTypeDto.CHANNEL && member.role == "OWNER") {
+		chat.title.orEmpty().ifBlank { member.displayName }
+	} else {
+		member.displayName
+	}

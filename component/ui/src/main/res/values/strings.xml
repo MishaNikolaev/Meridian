@@ -34,4 +34,10 @@
 	<string name="status_seen_yesterday">был в сети вчера в %1$s</string>
 	<string name="status_seen_date">был в сети %1$s</string>
 	<string name="status_seen_long">был в сети давно</string>
+	<string name="catalog_info_initials">ИК</string>
+	<string name="catalog_news_initials">НК</string>
+	<string name="catalog_release_initials">РО</string>
+	<string name="catalog_support_initials">IT</string>
+	<string name="catalog_knowledge_initials">БЗ</string>
+	<string name="catalog_hr_initials">HR</string>
 </resources>

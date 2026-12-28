@@ -17,6 +17,7 @@ import com.nmichail.meridian.features.groups.info.domain.MatchGroupMembersUseCas
 import com.nmichail.meridian.features.groups.info.domain.usecase.LoadGroupLinkPreviewUseCase
 import com.nmichail.meridian.shared.bots.atlassian.domain.usecase.MatchGroupEpicUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.FindPersonUseCase
@@ -122,7 +123,7 @@ class GroupInfoViewModel @Inject constructor(
 			title = load.title,
 			description = "",
 			mates = mates,
-			canEdit = true,
+			canEdit = load.chatId.isEmpty(),
 			photo = "",
 			menu = null,
 			more = false,
@@ -147,6 +148,7 @@ class GroupInfoViewModel @Inject constructor(
 			notificationsEnabled = isChatNotificationsEnabledUseCase(load.chatId),
 			notificationsDialog = false,
 			sprint = "",
+			channel = false,
 		)
 	}
 
@@ -171,6 +173,7 @@ class GroupInfoViewModel @Inject constructor(
 		loadProfileJob?.cancel()
 		loadProfileJob = launchTry {
 			val profile = readChatProfileUseCase(content.chatId)
+			val channel = profile.type == ChatType.CHANNEL
 
 			if (state.value !is GroupInfoState.Loading) {
 				return@launchTry
@@ -205,13 +208,16 @@ class GroupInfoViewModel @Inject constructor(
 					title = profile.title.ifBlank { content.title },
 					description = profile.description,
 					mates = members,
-					canEdit = members.any { member -> member.self },
+					canEdit = !channel && members.any { member -> member.self },
+					channel = channel,
 					photo = profile.photoId.ifEmpty { readChatPhotoUseCase(content.chatId) },
 				),
 			)
 
 			handleSaveMemberPhotos(members.map(GroupMate::userId))
-			handleLoadSprint(profile.title.ifBlank { content.title })
+			if (!channel) {
+				handleLoadSprint(profile.title.ifBlank { content.title })
+			}
 		} catch { error ->
 			setState(GroupInfoState.Error(content = content, message = error.userMessage()))
 		}
@@ -792,7 +798,7 @@ class GroupInfoViewModel @Inject constructor(
 
 	private fun handleStartCall() {
 		val current = state.value as? GroupInfoState.Content ?: return
-		if (current.chatId.isEmpty()) {
+		if (current.chatId.isEmpty() || current.channel) {
 			return
 		}
 		router.navigateToCall(chatId = current.chatId, title = current.title, video = false)
@@ -848,7 +854,7 @@ class GroupInfoViewModel @Inject constructor(
 	private fun handleEdit() {
 		val current = state.value as? GroupInfoState.Content ?: return
 
-		if (!current.canEdit) {
+		if (!current.canEdit || current.channel) {
 			return
 		}
 
@@ -879,6 +885,9 @@ class GroupInfoViewModel @Inject constructor(
 
 	private fun handleOpenPlan(corporate: Boolean) {
 		val current = state.value as? GroupInfoState.Content ?: return
+		if (current.channel) {
+			return
+		}
 		router.navigateToPlan(current.chatId, current.title, corporate)
 	}
 

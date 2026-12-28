@@ -51,4 +51,6 @@
 	<string name="group_add_empty">В организации пока никого нет</string>
 	<string name="group_submit">Создать группу</string>
 	<string name="group_member_login">Логин участника</string>
+	<string name="group_channel">канал</string>
+	<string name="group_channel_description">Описание</string>
 </resources>

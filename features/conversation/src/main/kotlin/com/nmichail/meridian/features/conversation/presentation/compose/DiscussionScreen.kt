@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.catalog.CatalogAvatar
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
@@ -67,6 +68,7 @@ import com.nmichail.meridian.features.conversation.presentation.file.photoOnly
 import com.nmichail.meridian.features.conversation.presentation.file.photoWithText
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -109,6 +111,8 @@ internal fun ColumnScope.DiscussionColumn(
 	)
 
 	CommentList(
+		chatId = state.chatId,
+		channel = state.type == ChatType.CHANNEL,
 		voiceText = state.voiceText,
 		voiceReading = state.voiceReading,
 		root = root,
@@ -150,6 +154,8 @@ private fun DiscussionTop(
 
 		DiscussionBar(
 			title = state.title,
+			chatId = state.chatId,
+			channel = state.type == ChatType.CHANNEL,
 			pinned = pinnedText(pinned),
 			pinnedIndex = pinnedIds.pinIndex(activePin),
 			pinnedCount = pinnedIds.size.coerceAtLeast(1),
@@ -173,6 +179,8 @@ private fun DiscussionTop(
 @Composable
 private fun DiscussionBar(
 	title: String,
+	chatId: String,
+	channel: Boolean,
 	pinned: String?,
 	pinnedIndex: Int = 1,
 	pinnedCount: Int = 1,
@@ -216,13 +224,21 @@ private fun DiscussionBar(
 				)
 			}
 
-			PhotoFace(
-				name = title,
-				photoId = photoId,
-				size = 40.dp,
-				corner = 14.dp,
-				style = MeridianType.captionDefault,
-			)
+			if (channel) {
+				CatalogAvatar(
+					chatId = chatId,
+					size = 40.dp,
+					style = MeridianType.captionDefault,
+				)
+			} else {
+				PhotoFace(
+					name = title,
+					photoId = photoId,
+					size = 40.dp,
+					corner = 14.dp,
+					style = MeridianType.captionDefault,
+				)
+			}
 
 			Column(
 				modifier = Modifier
@@ -253,6 +269,8 @@ private fun DiscussionBar(
 
 @Composable
 private fun CommentList(
+	chatId: String,
+	channel: Boolean,
 	voiceText: Map<String, String>,
 	voiceReading: Set<String>,
 	root: ChatLine?,
@@ -288,6 +306,8 @@ private fun CommentList(
 		) {
 			if (root != null) {
 				discussionHeader(
+					chatId = chatId,
+					channel = channel,
 					root = root,
 					title = title,
 					count = comments.size,
@@ -299,6 +319,8 @@ private fun CommentList(
 
 			items(messages, key = { line -> line.id }) { line ->
 				MessageRow(
+					chatId = chatId,
+					channel = channel,
 					line = line,
 					continued = false,
 					selected = line.id in selectedId,
@@ -329,6 +351,8 @@ private fun CommentList(
 }
 
 private fun LazyListScope.discussionHeader(
+	chatId: String,
+	channel: Boolean,
 	root: ChatLine,
 	title: String,
 	count: Int,
@@ -338,6 +362,8 @@ private fun LazyListScope.discussionHeader(
 ) {
 	item(key = "post") {
 		DiscussionPost(
+			chatId = chatId,
+			channel = channel,
 			line = root,
 			title = title,
 			count = count,
@@ -353,6 +379,8 @@ private fun LazyListScope.discussionHeader(
 
 @Composable
 private fun DiscussionPost(
+	chatId: String,
+	channel: Boolean,
 	line: ChatLine,
 	title: String,
 	count: Int,
@@ -383,6 +411,8 @@ private fun DiscussionPost(
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		PostAuthor(
+			chatId = chatId,
+			channel = channel,
 			name = name,
 			photoId = line.authorPhoto,
 			sentAt = line.sentAt,
@@ -460,6 +490,8 @@ private fun PostBody(line: ChatLine, onIntent: (ConversationIntent) -> Unit) {
 
 @Composable
 private fun PostAuthor(
+	chatId: String,
+	channel: Boolean,
 	name: String,
 	photoId: String,
 	sentAt: String?,
@@ -485,6 +517,12 @@ private fun PostAuthor(
 					modifier = Modifier.size(20.dp),
 				)
 			}
+		} else if (channel) {
+			CatalogAvatar(
+				chatId = chatId,
+				size = 36.dp,
+				style = MeridianType.captionDefault.copy(fontWeight = FontWeight.SemiBold),
+			)
 		} else {
 			PhotoFace(
 				name = name,

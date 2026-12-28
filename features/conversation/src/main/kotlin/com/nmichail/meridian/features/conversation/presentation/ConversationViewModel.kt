@@ -43,6 +43,7 @@ import com.nmichail.meridian.shared.chat.domain.usecase.ReadReactionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SaveReactionUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ForwardDraft
 import com.nmichail.meridian.shared.chat.domain.entity.ForwardItem
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.SendMessageUseCase
@@ -209,6 +210,8 @@ class ConversationViewModel @Inject constructor(
 		voiceText = emptyMap(),
 		voiceReading = emptySet(),
 		markedReadId = null,
+		writable = true,
+		type = null,
 	)
 
 	private fun handleOpenBot() {
@@ -233,6 +236,8 @@ class ConversationViewModel @Inject constructor(
 				selfName = "",
 				description = "",
 				photoId = "",
+				writable = true,
+				type = null,
 			)
 
 		launchTry {
@@ -412,7 +417,7 @@ class ConversationViewModel @Inject constructor(
 
 	private fun handleStartCall() {
 		val current = state.value as? ConversationState.Content ?: return
-		if (current.bot) {
+		if (current.bot || current.type == null || current.type == ChatType.CHANNEL) {
 			return
 		}
 		val currentUserId = getUserIdUseCase().orEmpty()
@@ -1146,6 +1151,8 @@ class ConversationViewModel @Inject constructor(
 				members = thread.members,
 				people = thread.people,
 				selfName = selfName,
+				writable = thread.writable,
+				type = thread.type,
 				reactions = reactions,
 				reactionViewers = thread.reactionViewers.mergeViewers(current.reactionViewers, selfName),
 				usedReactions = current.usedReactions.ifEmpty { memory.used },

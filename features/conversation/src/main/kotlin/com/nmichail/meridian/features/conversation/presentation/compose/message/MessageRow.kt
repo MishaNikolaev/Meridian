@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.nmichail.meridian.component.ui.swipe.MUiSwipeReply
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.catalog.CatalogAvatar
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
@@ -62,6 +63,8 @@ internal fun DayPill(label: String) {
 
 @Composable
 internal fun MessageRow(
+	chatId: String,
+	channel: Boolean,
 	line: ChatLine,
 	continued: Boolean,
 	selected: Boolean,
@@ -118,6 +121,8 @@ internal fun MessageRow(
 			)
 		} else {
 			Incoming(
+				chatId = chatId,
+				channel = channel,
 				line = deletion.line,
 				deletion = deletion,
 				continued = continued,
@@ -159,6 +164,8 @@ private fun ServiceNote(text: String) {
 @Suppress("LongMethod")
 @Composable
 private fun Incoming(
+	chatId: String,
+	channel: Boolean,
 	line: ChatLine,
 	deletion: PixelDeletion,
 	continued: Boolean,
@@ -189,7 +196,7 @@ private fun Incoming(
 		if (selected) {
 			SelectionCheck()
 		} else {
-			AuthorMark(line)
+			AuthorMark(chatId = chatId, channel = channel, line = line)
 		}
 
 		val photoOnly = line.photoOnly()
@@ -566,8 +573,18 @@ internal fun Meta(
 }
 
 @Composable
-private fun AuthorMark(line: ChatLine) {
-		PhotoFace(
+private fun AuthorMark(chatId: String, channel: Boolean, line: ChatLine) {
+	if (channel) {
+		CatalogAvatar(
+			chatId = chatId,
+			size = 32.dp,
+			style = MeridianType.captionSmall,
+		)
+
+		return
+	}
+
+	PhotoFace(
 		name = line.author.orEmpty(),
 		photoId = line.authorPhoto,
 		size = 32.dp,

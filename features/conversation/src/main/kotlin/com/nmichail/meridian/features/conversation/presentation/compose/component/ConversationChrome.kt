@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.photo.PhotoFace
+import com.nmichail.meridian.component.ui.catalog.CatalogAvatar
 import com.nmichail.meridian.component.ui.initials.initials
 import com.nmichail.meridian.component.ui.initials.markColor
 import com.nmichail.meridian.component.ui.theme.MeridianType
@@ -46,6 +47,8 @@ internal fun ConversationBar(
 	title: String,
 	note: String,
 	bot: Boolean,
+	call: Boolean,
+	channelId: String?,
 	pinned: String?,
 	pinnedIndex: Int = 1,
 	pinnedCount: Int = 1,
@@ -91,17 +94,20 @@ internal fun ConversationBar(
 				title = title,
 				note = note,
 				bot = bot,
+				channelId = channelId,
 				personId = personId,
 				photoId = photoId,
 				onIntent = onIntent,
 				modifier = Modifier.weight(1f),
 			)
 
-			BarIcon(
-				R.drawable.ic_phone,
-				size = 22,
-				onClick = if (bot) null else ({ onIntent(ConversationIntent.StartCall) }),
-			)
+			if (call) {
+				BarIcon(
+					R.drawable.ic_phone,
+					size = 22,
+					onClick = { onIntent(ConversationIntent.StartCall) },
+				)
+			}
 		}
 
 		if (!pinned.isNullOrBlank()) {
@@ -120,6 +126,7 @@ private fun PeerHeading(
 	title: String,
 	note: String,
 	bot: Boolean,
+	channelId: String?,
 	personId: String,
 	photoId: String,
 	onIntent: (ConversationIntent) -> Unit,
@@ -131,7 +138,7 @@ private fun PeerHeading(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
-		PeerMark(title = title, bot = bot, photoId = photoId)
+		PeerMark(title = title, bot = bot, channelId = channelId, photoId = photoId)
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
 				text = title,
@@ -445,7 +452,17 @@ private fun shortName(author: String): String {
 }
 
 @Composable
-private fun PeerMark(title: String, bot: Boolean, photoId: String) {
+private fun PeerMark(title: String, bot: Boolean, channelId: String?, photoId: String) {
+	if (channelId != null) {
+		CatalogAvatar(
+			chatId = channelId,
+			size = 40.dp,
+			style = MeridianType.captionDefault,
+		)
+
+		return
+	}
+
 	if (!bot) {
 		PhotoFace(
 			name = title,

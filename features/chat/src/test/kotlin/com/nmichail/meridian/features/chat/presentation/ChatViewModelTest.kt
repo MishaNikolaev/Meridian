@@ -13,10 +13,13 @@ import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotCardUseCase
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.JoinCatalogUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.LoadCatalogUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -37,6 +40,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@Suppress("LargeClass")
 class ChatViewModelTest {
 
 	private val loadChatsUseCase: LoadChatsUseCase = mock()
@@ -49,6 +53,8 @@ class ChatViewModelTest {
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
 	private val loadBotCardUseCase: LoadBotCardUseCase = mock()
+	private val loadCatalogUseCase: LoadCatalogUseCase = mock()
+	private val joinCatalogUseCase: JoinCatalogUseCase = mock()
 	private val eventObserver: Observer<ChatEvent> = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
@@ -61,6 +67,8 @@ class ChatViewModelTest {
 		readForwardDraftUseCase,
 		clearForwardDraftUseCase,
 		loadBotCardUseCase,
+		loadCatalogUseCase,
+		joinCatalogUseCase,
 	)
 	private val chats = listOf(
 		Chat(
@@ -140,6 +148,21 @@ class ChatViewModelTest {
 		discussionSentAt = null,
 		photoId = "",
 	)
+	private val catalog = listOf(
+		CatalogChannel(
+			id = "catalog-channel",
+			title = "Информационный канал",
+			preview = "Объявления про мессенджер и новые функции",
+			sentAt = "2026-12-21T08:15:00Z",
+			unread = 0,
+			joined = false,
+		),
+	)
+	private val catalogChat = groupChat.copy(
+		id = catalog.single().id,
+		type = ChatType.CHANNEL,
+		title = catalog.single().title,
+	)
 	private val ioException = IOException()
 	private val illegalStateException = IllegalStateException()
 
@@ -208,6 +231,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -248,6 +272,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -289,6 +314,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -386,6 +412,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -427,6 +454,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -488,6 +516,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -536,6 +565,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -613,6 +643,7 @@ class ChatViewModelTest {
 				recordingsPreview = "",
 				recordingsSentAt = "",
 				recordingsUnread = 0,
+				catalog = emptyList(),
 			),
 			viewModel.state.value,
 		)
@@ -636,6 +667,64 @@ class ChatViewModelTest {
 			corporate = true,
 			messageId = "root",
 			personId = "member",
+		)
+	}
+
+	@Test
+	fun `load catalog EXPECT channels`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(loadCatalogUseCase.invoke()) doReturn catalog
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+		val content = viewModel.state.value as ChatState.Content
+
+		assertEquals(catalog, content.catalog)
+	}
+
+	@Test
+	fun `load chats EXPECT catalog omitted`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats + catalogChat
+
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+		val content = viewModel.state.value as ChatState.Content
+
+		assertEquals(chats, content.corporateChats)
+	}
+
+	@Test
+	fun `open joined catalog EXPECT conversation`() = runTest {
+		viewModel.applyIntent(ChatIntent.OpenCatalog(channel = catalog.single().copy(joined = true)))
+
+		verify(router).navigateToConversation(
+			chatId = catalogChat.id,
+			title = catalogChat.title,
+			corporate = true,
+			personId = "",
+		)
+	}
+
+	@Test
+	fun `open catalog EXPECT conversation after join`() = runTest {
+		whenever(markChatMentionsUseCase.invoke(any())) doAnswer { invocation ->
+			invocation.getArgument(0)
+		}
+		whenever(loadChatsUseCase.invoke()) doReturn chats
+		whenever(joinCatalogUseCase.invoke(catalog.single().id)) doReturn catalogChat
+		viewModel.applyIntent(ChatIntent.LoadInitialData)
+
+		viewModel.applyIntent(ChatIntent.OpenCatalog(channel = catalog.single()))
+
+		verify(router).navigateToConversation(
+			chatId = catalogChat.id,
+			title = catalogChat.title,
+			corporate = true,
+			personId = "",
 		)
 	}
 }

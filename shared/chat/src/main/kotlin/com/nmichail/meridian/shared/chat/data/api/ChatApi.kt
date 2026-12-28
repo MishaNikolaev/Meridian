@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.data.api
 
+import com.nmichail.meridian.shared.chat.data.dto.CatalogChannelDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatDetailsDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatPageDto
 import com.nmichail.meridian.shared.chat.data.dto.CreateChatDto
@@ -22,6 +23,12 @@ import io.ktor.client.statement.HttpStatement
 
 @Suppress("TooManyFunctions")
 interface ChatApi {
+
+	@GET("api/gateway/catalog")
+	suspend fun getCatalog(): List<CatalogChannelDto>
+
+	@POST("api/gateway/catalog/{chatId}/join")
+	suspend fun joinCatalog(@Path("chatId") chatId: String): ChatDetailsDto
 
 	@GET("api/gateway/chats")
 	suspend fun getChats(): ChatPageDto

@@ -10,4 +10,6 @@ data class ChatThread(
 	val selfName: String,
 	val description: String,
 	val photoId: String,
+	val type: ChatType?,
+	val writable: Boolean,
 )

@@ -1,6 +1,7 @@
 package com.nmichail.meridian.shared.chat.domain.usecase
 
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -21,6 +22,8 @@ class ReadCachedMessagesUseCaseTest {
 		selfName = "",
 		description = "",
 		photoId = "",
+		writable = true,
+		type = ChatType.GROUP,
 	)
 
 	@Test
