@@ -2,9 +2,9 @@ package com.nmichail.meridian.features.calls.conference.presentation.compose.med
 
 import android.content.Context
 import android.os.SystemClock
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceParticipant
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceVideo
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceMedia
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceParticipant
+import com.nmichail.meridian.features.calls.conference.presentation.ConferenceVideo
 import com.nmichail.meridian.features.calls.conference.domain.usecase.JoinConferenceUseCase
 import com.twilio.audioswitch.AudioDevice
 import io.livekit.android.ConnectOptions

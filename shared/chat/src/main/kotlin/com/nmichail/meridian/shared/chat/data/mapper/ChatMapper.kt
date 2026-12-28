@@ -12,7 +12,8 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
-import com.nmichail.meridian.shared.chat.domain.entity.noticeText
+
+private const val FIELD = "\u001f"
 
 internal fun ChatDto.toEntity(mentioned: Boolean): Chat {
 	val latest = lastMessage?.toEntity(
@@ -184,3 +185,17 @@ internal fun ReactionDto.toEntity(name: String, mine: Boolean, photoId: String):
 		mine = mine,
 		photoId = photoId,
 	)
+
+private fun noticeText(notice: String): String? {
+	val parts = notice.split(FIELD)
+	val actor = parts.getOrNull(1)?.takeIf { name -> name.isNotEmpty() } ?: return null
+	val target = parts.getOrNull(2).orEmpty()
+
+	return when (parts.firstOrNull()) {
+		"added" -> "$actor добавил $target"
+		"removed" -> "$actor удалил $target"
+		"left" -> "$actor покинул чат"
+		"admin" -> "$actor сделал админом $target"
+		else -> null
+	}
+}

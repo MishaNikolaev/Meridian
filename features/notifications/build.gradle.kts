@@ -27,7 +27,6 @@ dependencies {
 	implementation(projects.core.network)
 	implementation(projects.shared.push)
 	implementation(projects.shared.calls)
-	implementation(projects.features.calls.ring)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

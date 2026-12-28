@@ -9,14 +9,13 @@ import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.component.photopicker.domain.usecase.NoteFacesUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallIceUseCase
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
+import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallIceUseCase
+import com.nmichail.meridian.features.calls.personal.OutgoingRing
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallConnection
 import com.nmichail.meridian.features.calls.personal.presentation.compose.call.media.CallBinding
-import com.nmichail.meridian.features.calls.ring.OutgoingRing
-import com.nmichail.meridian.features.calls.signal.domain.entity.SignalCall
-import com.nmichail.meridian.features.calls.signal.domain.usecase.LoadSignalsUseCase
-import com.nmichail.meridian.features.calls.signal.domain.usecase.SendSignalUseCase
+import com.nmichail.meridian.shared.signal.domain.entity.SignalCall
+import com.nmichail.meridian.shared.signal.domain.usecase.LoadSignalsUseCase
+import com.nmichail.meridian.shared.signal.domain.usecase.SendSignalUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.RingStage
@@ -44,7 +43,7 @@ class PersonalCallViewModel @Inject constructor(
 	private val readChatUseCase: ReadChatUseCase,
 	private val outgoingRing: OutgoingRing,
 	private val callBinding: CallBinding,
-	private val router: CallsRouter,
+	private val router: PersonalCallRouter,
 	private val errorDelegate: ErrorDelegate,
 ) : BaseViewModel<PersonalCallState, PersonalCallIntent, Nothing>() {
 

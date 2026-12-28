@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.groups.info.data
 
 import android.util.LruCache
+import com.nmichail.meridian.features.groups.info.domain.entity.GroupLinkPreview
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Dns
@@ -16,12 +17,6 @@ import java.net.InetAddress
 import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
-
-internal class GroupLinkPreview(
-	val title: String,
-	val description: String,
-	val image: ByteArray?,
-)
 
 @Suppress("MagicNumber")
 internal object GroupLinkPreviewLoader {

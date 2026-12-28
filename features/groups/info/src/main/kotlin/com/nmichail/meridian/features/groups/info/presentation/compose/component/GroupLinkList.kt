@@ -16,8 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,25 +29,25 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.validation.link.webLinkLabel
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.data.GroupLinkPreview
-import com.nmichail.meridian.features.groups.info.data.GroupLinkPreviewLoader
+import com.nmichail.meridian.features.groups.info.domain.entity.GroupLinkPreview
 import com.nmichail.meridian.features.groups.info.presentation.GroupLink
 
 @Composable
-internal fun GroupLinkList(links: List<GroupLink>, modifier: Modifier = Modifier) {
+internal fun GroupLinkList(
+	links: List<GroupLink>,
+	previews: Map<String, GroupLinkPreview>,
+	modifier: Modifier = Modifier,
+) {
 	LazyColumn(modifier = modifier) {
 		items(items = links, key = GroupLink::url) { link ->
-			GroupLinkRow(link)
+			GroupLinkRow(link, previews[link.url])
 		}
 	}
 }
 
 @Composable
-private fun GroupLinkRow(link: GroupLink) {
+private fun GroupLinkRow(link: GroupLink, preview: GroupLinkPreview?) {
 	val uriHandler = LocalUriHandler.current
-	val preview by produceState<GroupLinkPreview?>(initialValue = null, link.url) {
-		value = GroupLinkPreviewLoader.load(link.url)
-	}
 	val label = webLinkLabel(link.url)
 	val title = preview?.title.orEmpty().ifBlank { Uri.parse(link.url).host.orEmpty().ifBlank { label } }
 	val description = preview?.description.orEmpty().ifBlank { link.description }

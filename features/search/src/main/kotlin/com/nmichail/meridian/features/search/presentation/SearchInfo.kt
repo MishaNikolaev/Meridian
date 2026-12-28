@@ -1,7 +1,7 @@
 package com.nmichail.meridian.features.search.presentation
 
 import android.content.Context
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.features.search.R
 import com.nmichail.meridian.features.search.domain.entity.SearchChat
 import com.nmichail.meridian.features.search.domain.entity.SearchPerson

@@ -33,7 +33,7 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.calls.catalog.R
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.busy.domain.entity.BusyPerson
 
 @Composable

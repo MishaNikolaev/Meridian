@@ -11,7 +11,7 @@ import com.nmichail.meridian.core.network.error.presentation.NonBlockingErrorPro
 import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
-import com.nmichail.meridian.shared.bots.domain.repository.BotRepository
+import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotCardUseCase
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
@@ -48,7 +48,7 @@ class ChatViewModelTest {
 	private val router: ChatRouter = mock()
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
-	private val botRepository: BotRepository = mock()
+	private val loadBotCardUseCase: LoadBotCardUseCase = mock()
 	private val eventObserver: Observer<ChatEvent> = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
@@ -60,7 +60,7 @@ class ChatViewModelTest {
 		router,
 		readForwardDraftUseCase,
 		clearForwardDraftUseCase,
-		botRepository,
+		loadBotCardUseCase,
 	)
 	private val chats = listOf(
 		Chat(

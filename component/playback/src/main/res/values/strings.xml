@@ -3,4 +3,5 @@
 	<string name="playback_title">Воспроизведение</string>
 	<string name="playback_pause">Пауза</string>
 	<string name="playback_play">Слушать</string>
+	<string name="calls_active">Идёт звонок</string>
 </resources>

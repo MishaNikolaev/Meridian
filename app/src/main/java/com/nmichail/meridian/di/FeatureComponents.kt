@@ -4,6 +4,7 @@ import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.di.callsFeatureDependencies
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
+import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallRouter
 import com.nmichail.meridian.features.calls.conference.di.ConferenceComponentHolder
 import com.nmichail.meridian.features.calls.personal.di.PersonalComponentHolder
 import com.nmichail.meridian.features.calls.personal.di.personalFeatureDependencies
@@ -17,6 +18,9 @@ import com.nmichail.meridian.features.chat.di.chatFeatureDependencies
 import com.nmichail.meridian.features.bots.di.BotsComponentHolder
 import com.nmichail.meridian.features.bots.di.botsFeatureDependencies
 import com.nmichail.meridian.features.bots.presentation.BotsRouter
+import com.nmichail.meridian.features.bots.botcard.di.BotCardComponentHolder
+import com.nmichail.meridian.features.bots.botcard.di.botCardFeatureDependencies
+import com.nmichail.meridian.features.bots.botcard.presentation.BotCardRouter
 import com.nmichail.meridian.features.chat.presentation.ChatRouter
 import com.nmichail.meridian.features.contacts.di.ContactsComponentHolder
 import com.nmichail.meridian.features.contacts.di.contactsFeatureDependencies
@@ -28,6 +32,9 @@ import com.nmichail.meridian.features.groups.di.GroupComponentHolder
 import com.nmichail.meridian.features.groups.info.di.GroupInfoComponentHolder
 import com.nmichail.meridian.features.groups.info.di.groupInfoFeatureDependencies
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoRouter
+import com.nmichail.meridian.features.groups.plan.di.PlanComponentHolder
+import com.nmichail.meridian.features.groups.plan.di.planFeatureDependencies
+import com.nmichail.meridian.features.groups.plan.presentation.PlanRouter
 import com.nmichail.meridian.features.groups.di.groupFeatureDependencies
 import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.search.di.SearchComponentHolder
@@ -74,6 +81,7 @@ class FeatureComponents @Inject constructor(
 	private val unregisteredAccountRouter: UnregisteredAccountRouter,
 	private val groupRouter: GroupRouter,
 	private val groupInfoRouter: GroupInfoRouter,
+	private val planRouter: PlanRouter,
 	private val searchRouter: SearchRouter,
 	private val notificationsRouter: NotificationsRouter,
 	private val conversationRouter: ConversationRouter,
@@ -86,8 +94,10 @@ class FeatureComponents @Inject constructor(
 	private val busyRouter: BusyRouter,
 	private val personRouter: PersonRouter,
 	private val botsRouter: BotsRouter,
+	private val botCardRouter: BotCardRouter,
 	private val mainHostRouter: MainHostRouter,
 	private val callsRouter: CallsRouter,
+	private val personalCallRouter: PersonalCallRouter,
 	private val conferenceRouter: ConferenceRouter,
 ) {
 
@@ -111,7 +121,7 @@ class FeatureComponents @Inject constructor(
 	fun openSession() {
 		CallsComponentHolder.dependencyProvider = {
 			val session = checkNotNull(ChatSessionHolder.current())
-			callsFeatureDependencies(core, session, session, session, callsRouter)
+			callsFeatureDependencies(core, session, session, callsRouter)
 		}
 		PersonalComponentHolder.dependencyProvider = {
 			val session = checkNotNull(ChatSessionHolder.current())
@@ -121,7 +131,7 @@ class FeatureComponents @Inject constructor(
 				session,
 				session,
 				session,
-				callsRouter,
+				personalCallRouter,
 			)
 		}
 		ConferenceComponentHolder.dependencyProvider = {
@@ -151,11 +161,17 @@ class FeatureComponents @Inject constructor(
 		GroupInfoComponentHolder.dependencyProvider = {
 			groupInfoFeatureDependencies(core, session, session, push, groupInfoRouter)
 		}
+		PlanComponentHolder.dependencyProvider = {
+			planFeatureDependencies(core, session, planRouter)
+		}
 		PersonComponentHolder.dependencyProvider = {
 			personFeatureDependencies(core, session, personRouter)
 		}
 		BotsComponentHolder.dependencyProvider = {
 			botsFeatureDependencies(core, botsRouter)
+		}
+		BotCardComponentHolder.dependencyProvider = {
+			botCardFeatureDependencies(core, botCardRouter)
 		}
 		ContactsComponentHolder.dependencyProvider = {
 			contactsFeatureDependencies(core, session, contactsRouter)
@@ -172,8 +188,10 @@ class FeatureComponents @Inject constructor(
 		ConversationComponentHolder.clear()
 		GroupComponentHolder.clear()
 		GroupInfoComponentHolder.clear()
+		PlanComponentHolder.clear()
 		PersonComponentHolder.clear()
 		BotsComponentHolder.clear()
+		BotCardComponentHolder.clear()
 		ContactsComponentHolder.clear()
 		SearchComponentHolder.clear()
 		NotificationsComponentHolder.clear()

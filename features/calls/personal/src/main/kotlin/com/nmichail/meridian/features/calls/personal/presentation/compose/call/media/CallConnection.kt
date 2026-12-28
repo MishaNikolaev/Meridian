@@ -8,7 +8,7 @@ import android.media.AudioManager
 import android.media.MediaRecorder
 import android.os.Build
 import androidx.core.content.ContextCompat
-import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRelay
+import com.nmichail.meridian.shared.calls.domain.entity.CallRelay
 import kotlin.jvm.JvmName
 import org.webrtc.AudioTrack
 import org.webrtc.Camera2Enumerator

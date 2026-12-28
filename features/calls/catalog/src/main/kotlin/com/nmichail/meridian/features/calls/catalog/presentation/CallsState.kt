@@ -2,7 +2,7 @@ package com.nmichail.meridian.features.calls.catalog.presentation
 
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.calls.domain.entity.FinishedConference
 import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference

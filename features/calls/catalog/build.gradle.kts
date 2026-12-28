@@ -9,9 +9,6 @@ plugins {
 dependencies {
 	implementation(platform(libs.androidx.compose.bom))
 	implementation(libs.bundles.compose)
-	implementation(libs.androidx.activity.compose)
-	implementation(libs.stream.webrtc)
-	implementation(libs.livekit)
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
@@ -31,11 +28,9 @@ dependencies {
 	implementation(projects.shared.chat)
 	implementation(projects.shared.calls)
 	implementation(projects.shared.session)
-	implementation(projects.features.calls.signal)
 	implementation(projects.shared.busy)
 	implementation(projects.shared.organization)
-	implementation(projects.features.contacts.list)
-	implementation(projects.features.calls.conference)
+	implementation(projects.shared.contacts)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)

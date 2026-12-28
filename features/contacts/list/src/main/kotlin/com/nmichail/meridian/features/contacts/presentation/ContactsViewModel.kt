@@ -3,10 +3,10 @@ package com.nmichail.meridian.features.contacts.presentation
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.error.userMessage
 import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
-import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.usecase.FilterContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.CreateChatUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase

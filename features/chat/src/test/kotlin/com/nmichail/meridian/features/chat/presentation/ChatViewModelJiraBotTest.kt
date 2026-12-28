@@ -2,7 +2,7 @@ package com.nmichail.meridian.features.chat.presentation
 
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.shared.bots.domain.entity.BotCard
-import com.nmichail.meridian.shared.bots.domain.repository.BotRepository
+import com.nmichail.meridian.shared.bots.domain.usecase.LoadBotCardUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.realtime.ChatRealtime
@@ -38,7 +38,7 @@ class ChatViewModelJiraBotTest {
 	private val router: ChatRouter = mock()
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase = mock()
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase = mock()
-	private val botRepository: BotRepository = mock()
+	private val loadBotCardUseCase: LoadBotCardUseCase = mock()
 	private val viewModel = ChatViewModel(
 		loadChatsUseCase,
 		markChatMentionsUseCase,
@@ -49,7 +49,7 @@ class ChatViewModelJiraBotTest {
 		router,
 		readForwardDraftUseCase,
 		clearForwardDraftUseCase,
-		botRepository,
+		loadBotCardUseCase,
 	)
 	private val chats = listOf(
 		Chat(
@@ -90,7 +90,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getJiraBotCard()) doReturn card
+		whenever(loadBotCardUseCase("jira")) doReturn card
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 		val content = viewModel.state.value as ChatState.Content
@@ -104,7 +104,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getJiraBotCard()) doReturn card
+		whenever(loadBotCardUseCase("jira")) doReturn card
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 		val content = viewModel.state.value as ChatState.Content
@@ -118,7 +118,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getJiraBotCard()) doReturn card
+		whenever(loadBotCardUseCase("jira")) doReturn card
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 		val content = viewModel.state.value as ChatState.Content
@@ -132,7 +132,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getConferenceBotCard()) doReturn card.copy(
+		whenever(loadBotCardUseCase("conference")) doReturn card.copy(
 			preview = "Удалён участник @{12c606f4-198d-46ec-8670-4d551e1a53fe|Соколова Ольга Александровна} из конференции DemoTFI",
 		)
 
@@ -171,7 +171,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getBotCard("recordings")) doReturn card.copy(preview = "Запись конференции")
+		whenever(loadBotCardUseCase("recordings")) doReturn card.copy(preview = "Запись конференции")
 
 		viewModel.applyIntent(ChatIntent.LoadInitialData)
 
@@ -201,7 +201,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+		whenever(loadBotCardUseCase("review")) doReturn card.copy(
 			preview = "Напоминание",
 			sentAt = "2026-12-20T08:00:00Z",
 			unread = 2,
@@ -219,7 +219,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+		whenever(loadBotCardUseCase("review")) doReturn card.copy(
 			preview = "Напоминание",
 			sentAt = "2026-12-20T08:00:00Z",
 			unread = 2,
@@ -237,7 +237,7 @@ class ChatViewModelJiraBotTest {
 			invocation.getArgument(0)
 		}
 		whenever(loadChatsUseCase.invoke()) doReturn chats
-		whenever(botRepository.getReviewBotCard()) doReturn card.copy(
+		whenever(loadBotCardUseCase("review")) doReturn card.copy(
 			preview = "Напоминание",
 			sentAt = "2026-12-20T08:00:00Z",
 			unread = 2,

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="plan_title">План %1$s</string>
+	<string name="plan_week">Неделя</string>
+	<string name="plan_sprint">Спринт</string>
+	<string name="plan_month">Месяц</string>
+	<string name="plan_today">Сегодня</string>
+	<string name="plan_todo">TODO</string>
+	<string name="plan_progress">В работе</string>
+	<string name="plan_review">Code review</string>
+	<string name="plan_done">Готово</string>
+	<string name="plan_open_jira">Открыть в Jira</string>
+	<string name="plan_open_task">Открыть задачу</string>
+	<string name="plan_discuss">Обсудить в чате</string>
+	<string name="plan_assignee">Исполнитель</string>
+	<string name="plan_dates">Сроки</string>
+	<string name="plan_sprint_label">Спринт</string>
+	<string name="plan_blocks">Блокирует</string>
+	<string name="plan_blocked_by">Блокируется</string>
+	<string name="plan_no_epic">Для этой группы эпик в Jira не найден</string>
+	<string name="plan_release">Релиз %1$s</string>
+	<string name="plan_days">%1$s, %2$d дн.</string>
+	<string name="plan_unassigned">Не назначен</string>
+	<string name="plan_no_dates">Срок не указан</string>
+</resources>

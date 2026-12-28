@@ -23,12 +23,13 @@ import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.bots.R
-import com.nmichail.meridian.features.bots.atlassian.R as AtlassianR
-import com.nmichail.meridian.features.bots.atlassian.presentation.compose.AtlassianAvatar
-import com.nmichail.meridian.features.bots.github.R as GithubR
-import com.nmichail.meridian.features.bots.github.presentation.compose.GithubBotAvatar
 import com.nmichail.meridian.features.bots.presentation.BotChatIntent
 import com.nmichail.meridian.shared.bots.domain.entity.Bot
+import com.nmichail.meridian.shared.bots.presentation.compose.AtlassianAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.ConferenceAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.GithubBotAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.RecordingsAvatar
+import com.nmichail.meridian.shared.bots.presentation.compose.VacationAvatar
 
 @Composable
 internal fun BotChatHeader(
@@ -101,11 +102,11 @@ private fun BotChatTitle(
 
 				Text(
 					text = when (botId) {
-						Bot(bot = "jira").bot -> stringResource(AtlassianR.string.atlassian_bot_title)
+						Bot(bot = "jira").bot -> stringResource(R.string.bot_jira_title)
 						Bot(bot = "vacation").bot -> stringResource(R.string.bot_vacation_title)
 						Bot(bot = "conference").bot -> stringResource(R.string.bot_conference_title)
 						Bot(bot = "recordings").bot -> stringResource(R.string.bot_recordings_title)
-						else -> stringResource(GithubR.string.github_bot_title)
+						else -> stringResource(R.string.bot_title)
 					},
 					style = MeridianType.bodyDefault,
 					color = palette.textPrimary,

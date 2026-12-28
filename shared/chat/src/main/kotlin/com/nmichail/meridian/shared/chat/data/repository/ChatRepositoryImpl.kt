@@ -23,16 +23,19 @@ import com.nmichail.meridian.shared.chat.data.dto.PostMessageDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadKindDto
 import com.nmichail.meridian.shared.chat.data.dto.ReadRequestDto
 import com.nmichail.meridian.shared.chat.data.dto.UserCardDto
+import com.nmichail.meridian.shared.chat.data.mapper.displayName
 import com.nmichail.meridian.shared.chat.data.mapper.markDeleted
 import com.nmichail.meridian.shared.chat.data.mapper.pollEndText
 import com.nmichail.meridian.shared.chat.data.mapper.pollText
 import com.nmichail.meridian.shared.chat.data.mapper.toDto
 import com.nmichail.meridian.shared.chat.data.mapper.toEntity
+import com.nmichail.meridian.shared.chat.data.mapper.toProfile
 import com.nmichail.meridian.shared.chat.data.mapper.voteText
 import com.nmichail.meridian.shared.chat.data.mapper.withPhoto
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
+import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
@@ -73,6 +76,48 @@ class ChatRepositoryImpl @Inject constructor(
 		return dto.toEntity(mentioned = false).copy(title = title).withPhoto(photoLocalDataSource)
 	}
 
+	override suspend fun readProfile(chatId: String): ChatProfile {
+		val details = api.getChat(chatId)
+		val selfId = sessionRepository.getUserId()
+		val profile = details.chat.toProfile(
+			owner = details.members.displayName(selfId),
+			members = details.members.map { member ->
+				val photoId = member.photoId.orEmpty().ifEmpty { photoLocalDataSource.readPersonPhoto(member.userId) }
+				if (photoId.isNotEmpty()) {
+					photoLocalDataSource.savePersonPhoto(member.userId, photoId)
+				}
+
+				member.toEntity(photoId = photoId)
+			},
+			selfId = selfId.orEmpty(),
+		)
+
+		if (profile.photoId.isNotEmpty()) {
+			photoLocalDataSource.saveChatPhoto(chatId = chatId, photoId = profile.photoId)
+		}
+
+		return profile
+	}
+
+	override suspend fun searchPeople(query: String): List<ChatPerson> =
+		api.getUsers(query).map { person ->
+			person.toEntity(photoId = photoLocalDataSource.readPersonPhoto(person.userId))
+		}
+
+	override suspend fun readPeerDeviceIds(chatId: String): List<String> {
+		val user = sessionRepository.getUserId() ?: throw IllegalStateException("Session user is missing")
+		val next = mutableListOf<String>()
+		for (member in api.getChat(chatId).members) {
+			if (member.userId == user) {
+				continue
+			}
+			for (device in memberDataSource.getKeys(member.userId).devices) {
+				next += device.deviceId
+			}
+		}
+		return next.distinct()
+	}
+
 	override suspend fun loadChats(): List<Chat> = mapChats(api.getChats()).map { chat ->
 		chat.withPhoto(photoLocalDataSource)
 	}
@@ -80,6 +125,10 @@ class ChatRepositoryImpl @Inject constructor(
 	override suspend fun saveChats(chats: List<Chat>) {
 		chatDataSource.saveChats(chats)
 	}
+
+	override suspend fun readChats(): List<Chat>? = chatDataSource.loadChats()
+
+	override fun readCachedMessages(chatId: String): ChatThread? = messageDataSource.loadThread(chatId)
 
 	override suspend fun readSelfUsername(chatId: String): String {
 		val self = sessionRepository.getUserId() ?: return ""
@@ -144,7 +193,11 @@ class ChatRepositoryImpl @Inject constructor(
 		)
 	}
 
-	override suspend fun loadMessages(chatId: String): ChatThread = loadThread(chatId)
+	override suspend fun loadMessages(chatId: String): ChatThread {
+		val thread = loadThread(chatId)
+		messageDataSource.saveThread(chatId = chatId, thread = thread)
+		return thread
+	}
 
 	override suspend fun deleteMessage(messageId: String) {
 		api.deleteMessages(messageId).execute()

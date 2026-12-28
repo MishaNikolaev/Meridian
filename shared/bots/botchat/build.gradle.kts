@@ -17,7 +17,12 @@ dependencies {
 	kapt(libs.dagger.compiler)
 	implementation(libs.ktorfit)
 	implementation(libs.kotlinx.serialization.json)
+	implementation(libs.androidx.lifecycle.runtime.compose)
 
+	implementation(platform(libs.androidx.compose.bom))
+	implementation(libs.bundles.compose)
+
+	implementation(projects.component.ui)
 	implementation(projects.core.di)
 	implementation(projects.core.network)
 

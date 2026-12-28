@@ -4,11 +4,11 @@ import com.nmichail.meridian.component.photopicker.di.PhotoModule
 import com.nmichail.meridian.core.di.PerFeature
 import com.nmichail.meridian.core.network.di.CoreApi
 import com.nmichail.meridian.core.presentation.di.ViewModelModule
-import com.nmichail.meridian.features.calls.catalog.presentation.CallsRouter
-import com.nmichail.meridian.features.calls.signal.di.SignalSessionApi
+import com.nmichail.meridian.features.calls.personal.presentation.PersonalCallRouter
 import com.nmichail.meridian.shared.calls.di.PhoneSessionApi
 import com.nmichail.meridian.shared.chat.di.ChatRealtimeComponent
 import com.nmichail.meridian.shared.chat.di.ChatSessionApi
+import com.nmichail.meridian.shared.signal.di.SignalSessionApi
 import dagger.BindsInstance
 import dagger.Component
 
@@ -34,7 +34,7 @@ internal interface PersonalComponent : PersonalFeatureApi {
 			session: ChatSessionApi,
 			phone: PhoneSessionApi,
 			signal: SignalSessionApi,
-			@BindsInstance router: CallsRouter,
+			@BindsInstance router: PersonalCallRouter,
 		): PersonalComponent
 	}
 }

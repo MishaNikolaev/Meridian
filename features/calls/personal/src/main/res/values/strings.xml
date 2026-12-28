@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="calls_outgoing">Вызываем…</string>
+	<string name="calls_incoming">Входящий звонок</string>
+	<string name="calls_talking">Разговор</string>
+</resources>

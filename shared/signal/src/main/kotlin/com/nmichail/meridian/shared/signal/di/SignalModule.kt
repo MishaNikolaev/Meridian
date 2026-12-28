@@ -1,0 +1,25 @@
+package com.nmichail.meridian.shared.signal.di
+
+import com.nmichail.meridian.core.di.ChatSessionScope
+import com.nmichail.meridian.shared.signal.data.api.SignalApi
+import com.nmichail.meridian.shared.signal.data.api.createSignalApi
+import com.nmichail.meridian.shared.signal.data.repository.SignalRepositoryImpl
+import com.nmichail.meridian.shared.signal.domain.repository.SignalRepository
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import de.jensklingenberg.ktorfit.Ktorfit
+
+@Module
+abstract class SignalModule {
+	companion object {
+		@Provides
+		@ChatSessionScope
+		@JvmStatic
+		fun provideSignalApi(ktorfit: Ktorfit): SignalApi = ktorfit.createSignalApi()
+	}
+
+	@Binds
+	@ChatSessionScope
+	abstract fun bindSignalRepository(impl: SignalRepositoryImpl): SignalRepository
+}

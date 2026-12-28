@@ -1,7 +1,6 @@
 package com.nmichail.meridian.features.calls.conference.presentation
 
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
-import com.nmichail.meridian.features.calls.conference.domain.entity.ConferenceMedia
 
 sealed interface ConferenceState {
 

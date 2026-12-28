@@ -9,10 +9,10 @@ import com.nmichail.meridian.features.calls.catalog.domain.entity.CallRecord
 import com.nmichail.meridian.features.calls.catalog.domain.entity.CallsDestination
 import com.nmichail.meridian.features.calls.catalog.domain.entity.ConferencePerson
 import com.nmichail.meridian.features.calls.catalog.domain.usecase.LoadCallsUseCase
-import com.nmichail.meridian.features.contacts.domain.entity.Contact
-import com.nmichail.meridian.features.contacts.domain.usecase.FilterContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.LoadContactsUseCase
-import com.nmichail.meridian.features.contacts.domain.usecase.MatchContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
+import com.nmichail.meridian.shared.contacts.domain.usecase.FilterContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
+import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedConference
 import com.nmichail.meridian.shared.calls.domain.entity.PlannedGuest
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
@@ -167,6 +167,27 @@ class CallsViewModelTest {
 		viewModel.applyIntent(CallsIntent.LoadInitialData)
 
 		assertEquals(finished, (viewModel.state.value as CallsState.Content).finished)
+	}
+
+	@Test
+	fun `add finished EXPECT conference saved`() = runTest {
+		val finished = FinishedConference(
+			code = "code-1",
+			title = "Планёрка",
+			participants = 2,
+			startedAt = 1,
+			endedAt = 2,
+			photoId = "",
+			faces = emptyList(),
+		)
+		whenever(getUserIdUseCase()).doReturn("self")
+		whenever(loadCallsUseCase()).doReturn(records)
+		whenever(readFinishedConferencesUseCase("self")).doReturn(emptyList())
+		viewModel.applyIntent(CallsIntent.LoadInitialData)
+
+		viewModel.applyIntent(CallsIntent.AddFinished(finished))
+
+		assertEquals(listOf(finished), (viewModel.state.value as CallsState.Content).finished)
 	}
 
 	@Test

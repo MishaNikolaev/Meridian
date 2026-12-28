@@ -4,7 +4,8 @@ import com.nmichail.meridian.core.navigation.router.GlobalRouter
 import com.nmichail.meridian.di.ChatSessionHolder
 import com.nmichail.meridian.features.conversation.presentation.getConversationScreen
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoRouter
-import com.nmichail.meridian.features.groups.info.presentation.getPlanScreen
+import com.nmichail.meridian.features.groups.plan.presentation.PlanRouter
+import com.nmichail.meridian.features.groups.plan.presentation.getPlanScreen
 import com.nmichail.meridian.features.groups.presentation.GroupRouter
 import com.nmichail.meridian.features.groups.presentation.getGroupEditScreen
 import com.nmichail.meridian.features.person.presentation.getPersonScreen
@@ -13,7 +14,7 @@ import javax.inject.Inject
 
 class GroupRouterImpl @Inject constructor(
 	private val router: GlobalRouter,
-) : GroupRouter, GroupInfoRouter {
+) : GroupRouter, GroupInfoRouter, PlanRouter {
 	override fun navigateToConversation(
 		chatId: String,
 		title: String,
