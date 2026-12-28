@@ -4,6 +4,7 @@ import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDat
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.repository.ChatRepository
 import com.nmichail.meridian.shared.group.data.api.GroupApi
 import com.nmichail.meridian.testutils.TestCoroutineExtension
@@ -41,6 +42,7 @@ class GroupRepositoryImplTest {
 		),
 		selfId = "self",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	@Test

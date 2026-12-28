@@ -257,7 +257,7 @@ private fun sprintValue(task: JiraIssue, sprint: String): String {
 
 private fun blockedValue(task: JiraIssue, tasks: List<JiraIssue>): String {
 	if (task.blockedBy.isEmpty()) {
-		return "—"
+		return "-"
 	}
 	return task.blockedBy.joinToString { key ->
 		val blocked = tasks.firstOrNull { it.key == key }

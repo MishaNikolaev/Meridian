@@ -29,7 +29,7 @@
 	<string name="calls_repeat">Повторять</string>
 	<string name="calls_find">Найти время</string>
 	<string name="calls_length">Длительность</string>
-	<string name="calls_external">Петрова Елена — внешний участник, её календарь недоступен</string>
+	<string name="calls_external">Петрова Елена - внешний участник, её календарь недоступен</string>
 	<string name="calls_no_calendar">Нет данных о занятости</string>
 	<string name="calls_pick">Выбрать %1$s</string>
 	<string name="calls_none">Нет свободного окна</string>

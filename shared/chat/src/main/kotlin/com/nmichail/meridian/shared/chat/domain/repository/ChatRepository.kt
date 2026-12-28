@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.domain.repository
 
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
@@ -14,6 +15,10 @@ import com.nmichail.meridian.shared.chat.domain.entity.Vote
 @Suppress("TooManyFunctions")
 interface ChatRepository {
 	suspend fun loadChats(): List<Chat>
+
+	suspend fun loadCatalog(): List<CatalogChannel>
+
+	suspend fun joinCatalog(chatId: String): Chat
 
 	suspend fun readChats(): List<Chat>?
 

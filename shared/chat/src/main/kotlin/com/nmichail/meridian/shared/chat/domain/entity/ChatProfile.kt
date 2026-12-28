@@ -7,4 +7,5 @@ data class ChatProfile(
 	val members: List<ChatPerson>,
 	val selfId: String,
 	val photoId: String,
+	val type: ChatType?,
 )

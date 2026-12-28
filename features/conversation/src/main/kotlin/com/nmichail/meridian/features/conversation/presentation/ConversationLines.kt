@@ -40,6 +40,8 @@ internal fun helloThread(title: String): ChatThread = ChatThread(
 	selfName = "",
 	description = "",
 	photoId = "",
+	writable = true,
+	type = null,
 )
 
 internal fun ConversationState.Content.withBotMessage(

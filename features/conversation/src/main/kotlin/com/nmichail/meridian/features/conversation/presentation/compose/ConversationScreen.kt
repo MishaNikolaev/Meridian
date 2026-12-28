@@ -75,6 +75,7 @@ import com.nmichail.meridian.features.conversation.presentation.compose.componen
 import com.nmichail.meridian.features.conversation.presentation.compose.message.SelectionBar
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 
 @Composable
 fun ConversationScreen(
@@ -168,6 +169,8 @@ private fun ConversationBody(
 				title = title,
 				note = "",
 				bot = chatId.startsWith(prefix = "bot:"),
+				call = false,
+				channelId = null,
 				pinned = null,
 				personId = personId,
 				photoId = "",
@@ -175,11 +178,6 @@ private fun ConversationBody(
 			)
 
 			Box(modifier = Modifier.weight(1f))
-
-			MessageBar(
-				draft = "",
-				onIntent = onIntent,
-			)
 		}
 
 		is ConversationState.Error -> Error(message = state.message)
@@ -362,6 +360,8 @@ private fun ColumnScope.ConversationColumn(
 	)
 
 	MessageList(
+		chatId = state.chatId,
+		channel = state.type == ChatType.CHANNEL,
 		voiceText = state.voiceText,
 		voiceReading = state.voiceReading,
 		days = state.days,
@@ -378,10 +378,12 @@ private fun ColumnScope.ConversationColumn(
 		modifier = Modifier.weight(1f),
 	)
 
-	MessageInput(
-		uiState = state,
-		onIntent = onIntent,
-	)
+	if (state.writable) {
+		MessageInput(
+			uiState = state,
+			onIntent = onIntent,
+		)
+	}
 }
 
 @Composable
@@ -433,6 +435,8 @@ internal fun MessageInput(
 
 @Composable
 private fun MessageList(
+	chatId: String,
+	channel: Boolean,
 	voiceText: Map<String, String>,
 	voiceReading: Set<String>,
 	days: Map<String, List<DayLine>>,
@@ -472,6 +476,8 @@ private fun MessageList(
 				key = { row -> row.line.id },
 			) { row ->
 				MessageRow(
+					chatId = chatId,
+					channel = channel,
 					line = row.line,
 					continued = row.continued,
 					selected = row.line.id in selectedId,
@@ -524,6 +530,8 @@ private fun ConversationTop(
 			title = state.title,
 			note = barNote(state),
 			bot = state.bot,
+			call = !state.bot && state.type != null && state.type != ChatType.CHANNEL,
+			channelId = state.chatId.takeIf { state.type == ChatType.CHANNEL },
 			pinned = pinnedText(pinned),
 			pinnedIndex = pinnedIds.pinIndex(activePin),
 			pinnedCount = pinnedIds.size.coerceAtLeast(1),
@@ -547,6 +555,10 @@ private fun ConversationTop(
 private fun barNote(state: ConversationState.Content): String {
 	if (state.bot) {
 		return stringResource(R.string.conversation_bot)
+	}
+
+	if (state.type == ChatType.CHANNEL) {
+		return stringResource(R.string.conversation_channel)
 	}
 
 	if (state.personId.isEmpty()) {

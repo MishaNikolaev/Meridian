@@ -3,9 +3,11 @@ package com.nmichail.meridian.shared.chat.data.mapper
 import com.nmichail.meridian.component.photopicker.data.datasource.PhotoLocalDataSource
 import com.nmichail.meridian.shared.chat.data.cipher.opened
 import com.nmichail.meridian.shared.chat.data.datasource.ChatRecord
+import com.nmichail.meridian.shared.chat.data.dto.CatalogChannelDto
 import com.nmichail.meridian.shared.chat.data.dto.ChatDto
 import com.nmichail.meridian.shared.chat.data.dto.MessageDto
 import com.nmichail.meridian.shared.chat.data.dto.ReactionDto
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
@@ -14,6 +16,15 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 
 private const val FIELD = "\u001f"
+
+internal fun CatalogChannelDto.toEntity(): CatalogChannel = CatalogChannel(
+	id = chatId,
+	title = title,
+	preview = preview,
+	sentAt = sentAt,
+	unread = unreadCount,
+	joined = joined,
+)
 
 internal fun ChatDto.toEntity(mentioned: Boolean): Chat {
 	val latest = lastMessage?.toEntity(
@@ -56,6 +67,7 @@ fun ChatDto.toProfile(
 	members = members,
 	selfId = selfId,
 	photoId = photoId.orEmpty(),
+	type = type.toEntity(),
 )
 
 internal fun Chat.toRecord(): ChatRecord = ChatRecord(

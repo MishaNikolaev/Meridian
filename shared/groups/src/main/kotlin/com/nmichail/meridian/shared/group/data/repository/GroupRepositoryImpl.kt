@@ -41,6 +41,7 @@ class GroupRepositoryImpl @Inject constructor(
 			members = emptyList(),
 			selfId = "",
 			photoId = chat.photoId.orEmpty(),
+			type = null,
 		)
 
 		if (profile.photoId.isNotEmpty()) {

@@ -82,7 +82,7 @@
 		<item>180 минут</item>
 		<item>360 минут</item>
 	</string-array>
-	<string name="calls_external">Петрова Елена — внешний участник, её календарь недоступен</string>
+	<string name="calls_external">Петрова Елена - внешний участник, её календарь недоступен</string>
 	<string name="calls_no_calendar">Нет данных о занятости</string>
 	<string name="calls_pick">Выбрать %1$s</string>
 	<string name="calls_none">Нет свободного окна</string>
@@ -113,7 +113,7 @@
 	<string name="calls_history_day">%1$d %2$s</string>
 	<string name="calls_history_span">%1$s (%2$d:%3$02d)</string>
 	<string name="calls_history_span_long">%1$s (%2$d:%3$02d:%4$02d)</string>
-	<string name="calls_history_unknown">—</string>
+	<string name="calls_history_unknown">-</string>
 	<string name="calls_history_yesterday">Вчера</string>
 	<string-array name="calls_history_months">
 		<item>января</item>

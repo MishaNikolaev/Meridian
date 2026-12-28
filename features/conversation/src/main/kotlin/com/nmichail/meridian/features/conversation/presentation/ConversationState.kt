@@ -5,6 +5,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatReaction
 import com.nmichail.meridian.shared.chat.domain.entity.ForwardItem
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 
 sealed interface ConversationState {
 	data object Initial : ConversationState
@@ -57,6 +58,8 @@ sealed interface ConversationState {
 		val voiceText: Map<String, String>,
 		val voiceReading: Set<String>,
 		val markedReadId: String?,
+		val writable: Boolean,
+		val type: ChatType?,
 	) : ConversationState
 
 	data class Error(

@@ -42,6 +42,7 @@ sealed interface GroupInfoState {
 		val notificationsEnabled: Boolean,
 		val notificationsDialog: Boolean,
 		val sprint: String,
+		val channel: Boolean,
 	) : GroupInfoState
 
 	data class Error(

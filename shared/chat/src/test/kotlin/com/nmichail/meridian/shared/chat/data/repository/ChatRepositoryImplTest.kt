@@ -124,6 +124,8 @@ class ChatRepositoryImplTest {
 		selfName = "Сергей",
 		description = "",
 		photoId = "",
+		writable = true,
+		type = ChatType.DIRECT,
 	)
 
 	private val groupChatDto = ChatDto(
@@ -167,6 +169,26 @@ class ChatRepositoryImplTest {
 		whenever(sessionRepository.getUserId()) doReturn "self"
 		whenever(api.getChats()) doReturn chatPage
 
+		whenever(photoLocalDataSource.readChatPhoto("1")) doReturn ""
+
+		val actual = repository.loadChats()
+
+		assertEquals(listOf(groupChat), actual)
+	}
+
+	@Test
+	fun `load chats EXPECT catalog omitted`() = runTest {
+		whenever(sessionRepository.getUserId()) doReturn "self"
+		whenever(api.getChats()) doReturn ChatPageDto(
+			items = listOf(
+				groupChatDto,
+				groupChatDto.copy(
+					chatId = "catalog-channel",
+					type = ChatTypeDto.CHANNEL,
+					title = "Информационный канал",
+				),
+			),
+		)
 		whenever(photoLocalDataSource.readChatPhoto("1")) doReturn ""
 
 		val actual = repository.loadChats()
@@ -244,6 +266,51 @@ class ChatRepositoryImplTest {
 		assertThrows<GatewayException> {
 			repository.createChat(ChatType.DIRECT, "", listOf("ghost"))
 		}
+	}
+
+	@Test
+	fun `load channel message EXPECT channel author`() = runTest {
+		val channelId = "channel"
+		whenever(sessionRepository.getUserId()) doReturn "self"
+		whenever(api.getChat(channelId)) doReturn ChatDetailsDto(
+			chat = ChatDto(
+				chatId = channelId,
+				type = ChatTypeDto.CHANNEL,
+				title = "Новости компании",
+				personId = null,
+				personName = null,
+				unreadCount = 0,
+				lastMessage = null,
+				lastDiscussion = null,
+				corporate = true,
+				description = "Новости",
+				photoId = null,
+			),
+			members = listOf(
+				ChatMemberDto(userId = "self", username = "anna", displayName = "Анна", role = "MEMBER", photoId = null),
+				ChatMemberDto(
+					userId = "publisher",
+					username = "meridian-channel",
+					displayName = "Канал",
+					role = "OWNER",
+					photoId = null,
+				),
+			),
+		)
+		whenever(photoLocalDataSource.readPersonPhoto("self")) doReturn ""
+		whenever(photoLocalDataSource.readPersonPhoto("publisher")) doReturn ""
+		whenever(api.getMessages(channelId)) doReturn MessagePageDto(
+			items = listOf(
+				message.copy(
+					chatId = channelId,
+					senderUserId = "publisher",
+				),
+			),
+		)
+
+		val actual = repository.loadMessages(channelId)
+
+		assertEquals("Новости компании", actual.lines.first().author)
 	}
 
 	@Test

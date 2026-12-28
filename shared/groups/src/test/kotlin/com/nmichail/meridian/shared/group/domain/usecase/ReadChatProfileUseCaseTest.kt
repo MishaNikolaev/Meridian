@@ -1,6 +1,7 @@
 package com.nmichail.meridian.shared.group.domain.usecase
 
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.group.domain.repository.GroupRepository
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import kotlinx.coroutines.test.runTest
@@ -23,6 +24,7 @@ class ReadChatProfileUseCaseTest {
 		members = emptyList(),
 		selfId = "self",
 		photoId = "photo",
+		type = ChatType.GROUP,
 	)
 
 	@Test

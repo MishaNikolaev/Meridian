@@ -18,6 +18,7 @@ import com.nmichail.meridian.shared.chat.domain.usecase.LoadMessagesUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadCachedMessagesUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.AddChatMemberUseCase
 import com.nmichail.meridian.shared.chat.domain.entity.ChatThread
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.group.domain.usecase.LeaveChatUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.PromoteChatUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.ReadChatProfileUseCase
@@ -103,6 +104,7 @@ class GroupInfoViewModelTest {
 		members = emptyList(),
 		selfId = "self",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 	private val loadGroup = GroupInfoIntent.Load(chatId = "1", title = searchProfile.title, members = emptyList())
 	private val loadDraft = GroupInfoIntent.Load(chatId = "", title = searchProfile.title, members = listOf("Волков Сергей"))
@@ -125,6 +127,7 @@ class GroupInfoViewModelTest {
 		members = emptyList(),
 		selfId = "",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val ownerProfile = ChatProfile(
@@ -137,6 +140,7 @@ class GroupInfoViewModelTest {
 		),
 		selfId = "me",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val adminProfile = ChatProfile(
@@ -149,6 +153,7 @@ class GroupInfoViewModelTest {
 		),
 		selfId = "me",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val memberProfile = ChatProfile(
@@ -161,6 +166,7 @@ class GroupInfoViewModelTest {
 		),
 		selfId = "me",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val ownerOnlyProfile = ChatProfile(
@@ -172,6 +178,7 @@ class GroupInfoViewModelTest {
 		),
 		selfId = "me",
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val foundLine = ChatLine(
@@ -211,7 +218,9 @@ class GroupInfoViewModelTest {
 		people = emptyList(),
 		selfName = "",
 		description = "",
+		writable = true,
 		photoId = "",
+		type = ChatType.GROUP,
 	)
 
 	private val comment = foundLine.copy(threadRoot = "discussion")
@@ -233,6 +242,22 @@ class GroupInfoViewModelTest {
 			voice.copy(id = "deleted-voice", deleted = true),
 			foundLine.copy(id = "image", fileId = "image-file", fileType = "image/jpeg"),
 		),
+	)
+
+	private val channelId = "c1000002-0001-4000-8000-000000000002"
+	private val channelProfile = ChatProfile(
+		title = "Новости компании",
+		description = "Новости, события и поздравления коллег",
+		owner = "",
+		members = emptyList(),
+		selfId = "self",
+		photoId = "",
+		type = ChatType.CHANNEL,
+	)
+	private val loadChannel = GroupInfoIntent.Load(
+		chatId = channelId,
+		title = channelProfile.title,
+		members = emptyList(),
 	)
 
 	@Test
@@ -694,5 +719,47 @@ class GroupInfoViewModelTest {
 			"volkov-photo",
 			(viewModel.state.value as GroupInfoState.Content).mates.first { mate -> mate.userId == "2" }.photoId,
 		)
+	}
+
+	@Test
+	fun `load channel EXPECT no edit`() = runTest {
+		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
+		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
+
+		viewModel.applyIntent(loadChannel)
+
+		assertEquals(false, (viewModel.state.value as GroupInfoState.Content).canEdit)
+	}
+
+	@Test
+	fun `load channel EXPECT channel card`() = runTest {
+		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
+		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
+
+		viewModel.applyIntent(loadChannel)
+
+		assertEquals(true, (viewModel.state.value as GroupInfoState.Content).channel)
+	}
+
+	@Test
+	fun `channel call EXPECT no call`() = runTest {
+		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
+		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
+		viewModel.applyIntent(loadChannel)
+
+		viewModel.applyIntent(GroupInfoIntent.StartCall)
+
+		verify(router, never()).navigateToCall(chatId = channelId, title = channelProfile.title, video = false)
+	}
+
+	@Test
+	fun `channel plan EXPECT no plan`() = runTest {
+		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
+		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
+		viewModel.applyIntent(loadChannel)
+
+		viewModel.applyIntent(GroupInfoIntent.OpenPlan(corporate = true))
+
+		verify(router, never()).navigateToPlan(channelId, channelProfile.title, true)
 	}
 }
