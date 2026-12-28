@@ -13,6 +13,9 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.ClearForwardDraftUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadForwardDraftUseCase
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
+import com.nmichail.meridian.shared.chat.domain.usecase.JoinCatalogUseCase
+import com.nmichail.meridian.shared.chat.domain.usecase.LoadCatalogUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.MarkChatMentionsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
@@ -32,6 +35,8 @@ class ChatViewModel @Inject constructor(
 	private val readForwardDraftUseCase: ReadForwardDraftUseCase,
 	private val clearForwardDraftUseCase: ClearForwardDraftUseCase,
 	private val loadBotCardUseCase: LoadBotCardUseCase,
+	private val loadCatalogUseCase: LoadCatalogUseCase,
+	private val joinCatalogUseCase: JoinCatalogUseCase,
 ) : BaseViewModel<ChatState, ChatIntent, ChatEvent>() {
 
 	private companion object {
@@ -68,6 +73,7 @@ class ChatViewModel @Inject constructor(
 			)
 
 			is ChatIntent.OpenBot           -> handleOpenBot(intent.id, intent.title)
+			is ChatIntent.OpenCatalog       -> handleOpenCatalog(intent.channel)
 			is ChatIntent.OpenGroup         -> handleNavigateToGroup()
 			is ChatIntent.Retry             -> handleRetry()
 			is ChatIntent.ChangeServer      -> handleNavigateToWorkspace()
@@ -226,6 +232,7 @@ class ChatViewModel @Inject constructor(
 			handleLoadVacation()
 			handleLoadConference()
 			handleLoadRecordings()
+			handleLoadCatalog()
 		} catch ::handleRefreshFailure
 	}
 
@@ -325,13 +332,16 @@ class ChatViewModel @Inject constructor(
 		handleLoadVacation()
 		handleLoadConference()
 		handleLoadRecordings()
+		handleLoadCatalog()
 	}
 
 	private fun handlePublish(chats: List<Chat>, discussions: List<ChatDiscussion>) {
-		val corporateChats = chats.filter { chat -> chat.isCorporate() }
-		val externalTabChats = chats.filter { chat -> !chat.isCorporate() }
-		val corporateDiscussions = discussions.filter { discussion -> discussion.isCorporate() }
-		val externalTabDiscussions = discussions.filter { discussion -> !discussion.isCorporate() }
+		val visible = chats.filter { chat -> chat.type != ChatType.CHANNEL }
+		val visibleDiscussions = discussions.filter { discussion -> discussion.type != ChatType.CHANNEL }
+		val corporateChats = visible.filter { chat -> chat.isCorporate() }
+		val externalTabChats = visible.filter { chat -> !chat.isCorporate() }
+		val corporateDiscussions = visibleDiscussions.filter { discussion -> discussion.isCorporate() }
+		val externalTabDiscussions = visibleDiscussions.filter { discussion -> !discussion.isCorporate() }
 		val forwarding = readForwardDraftUseCase() != null
 
 		when (val current = state.value) {
@@ -377,6 +387,7 @@ class ChatViewModel @Inject constructor(
 					recordingsPreview = "",
 					recordingsSentAt = "",
 					recordingsUnread = 0,
+					catalog = emptyList(),
 				),
 			)
 		}
@@ -496,6 +507,44 @@ class ChatViewModel @Inject constructor(
 					conferenceUnread = card.unread,
 				),
 			)
+		} catch { _ ->
+			// ignored
+		}
+	}
+
+	private fun handleOpenCatalog(channel: CatalogChannel) {
+		if (channel.joined) {
+			handleNavigateToConversation(
+				chatId = channel.id,
+				title = channel.title,
+				corporate = true,
+				personId = "",
+			)
+			return
+		}
+
+		launchTry {
+			val chat = joinCatalogUseCase(channel.id)
+			handleLoadCatalog()
+			handleReload()
+			handleNavigateToConversation(
+				chatId = chat.id,
+				title = chat.title.ifBlank { channel.title },
+				corporate = true,
+				personId = "",
+			)
+		} catch ::handleRefreshFailure
+	}
+
+	private fun handleLoadCatalog() {
+		launchTry {
+			val catalog = loadCatalogUseCase()
+			val current = state.value as? ChatState.Content ?: return@launchTry
+			if (current.catalog == catalog) {
+				return@launchTry
+			}
+
+			setState(current.copy(catalog = catalog))
 		} catch { _ ->
 			// ignored
 		}

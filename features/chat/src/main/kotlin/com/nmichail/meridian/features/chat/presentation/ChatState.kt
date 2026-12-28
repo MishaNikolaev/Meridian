@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.chat.presentation
 
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatDiscussion
 
@@ -41,6 +42,7 @@ sealed interface ChatState {
 		val recordingsPreview: String,
 		val recordingsSentAt: String,
 		val recordingsUnread: Int,
+		val catalog: List<CatalogChannel>,
 	) : ChatState
 
 	data object Error : ChatState

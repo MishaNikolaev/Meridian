@@ -301,6 +301,10 @@ private fun SectionPage(
 		)
 
 		ChatSection.CATALOG     -> CatalogList(
+			channels = state.catalog,
+			onOpen = { channel ->
+				onIntent(ChatIntent.OpenCatalog(channel = channel))
+			},
 			modifier = Modifier.fillMaxSize(),
 		)
 

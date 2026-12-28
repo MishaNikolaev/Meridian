@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.chat.presentation
 
+import com.nmichail.meridian.shared.chat.domain.entity.CatalogChannel
 import com.nmichail.meridian.shared.chat.domain.entity.Chat
 
 sealed interface ChatIntent {
@@ -36,6 +37,10 @@ sealed interface ChatIntent {
 	data class OpenBot(
 		val id: String,
 		val title: String,
+	) : ChatIntent
+
+	data class OpenCatalog(
+		val channel: CatalogChannel,
 	) : ChatIntent
 
 	data object OpenGroup : ChatIntent
