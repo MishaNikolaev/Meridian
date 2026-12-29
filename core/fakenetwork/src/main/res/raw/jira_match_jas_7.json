@@ -1,0 +1,19 @@
+[
+	{
+		"key": "JAS-7",
+		"summary": "JAS-0007 Главный экран со списком платежей",
+		"status": "К выполнению",
+		"type": "Эпик",
+		"assignee": "Алексей Смирнов",
+		"epicKey": "JAS-7",
+		"epicName": "JAS-0007 Главный экран со списком платежей",
+		"start": "2026-12-15",
+		"due": "2026-12-28",
+		"url": "https://meridian-dev.atlassian.net/browse/JAS-7",
+		"blockedBy": [],
+		"avatarUrl": "",
+		"sprint": "Спринт 2",
+		"sprintStart": "2026-12-15",
+		"sprintEnd": "2026-12-28"
+	}
+]

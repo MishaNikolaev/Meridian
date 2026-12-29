@@ -1,0 +1,19 @@
+[
+	{
+		"key": "JAS-34",
+		"summary": "JAS-0034 Экран оплаты перевода",
+		"status": "К выполнению",
+		"type": "Эпик",
+		"assignee": "Алексей Смирнов",
+		"epicKey": "JAS-34",
+		"epicName": "JAS-0034 Экран оплаты перевода",
+		"start": "",
+		"due": "",
+		"url": "https://meridian-dev.atlassian.net/browse/JAS-34",
+		"blockedBy": [],
+		"avatarUrl": "",
+		"sprint": "Спринт 4",
+		"sprintStart": "2026-12-15",
+		"sprintEnd": "2026-12-28"
+	}
+]

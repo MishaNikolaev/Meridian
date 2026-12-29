@@ -1,0 +1,19 @@
+[
+	{
+		"key": "JAS-1",
+		"summary": "JAS-0001 Регистрация в мобильном приложении",
+		"status": "К выполнению",
+		"type": "Эпик",
+		"assignee": "Алексей Смирнов",
+		"epicKey": "JAS-1",
+		"epicName": "JAS-0001 Регистрация в мобильном приложении",
+		"start": "2026-12-15",
+		"due": "2026-12-28",
+		"url": "https://meridian-dev.atlassian.net/browse/JAS-1",
+		"blockedBy": [],
+		"avatarUrl": "",
+		"sprint": "Спринт 1",
+		"sprintStart": "2026-12-15",
+		"sprintEnd": "2026-12-28"
+	}
+]
