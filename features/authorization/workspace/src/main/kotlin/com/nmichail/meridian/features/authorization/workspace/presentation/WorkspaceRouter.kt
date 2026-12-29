@@ -6,5 +6,7 @@ interface WorkspaceRouter {
 
 	fun navigateToSignIn()
 
+	fun navigateToNetworkSelection()
+
 	fun navigateBack()
 }
