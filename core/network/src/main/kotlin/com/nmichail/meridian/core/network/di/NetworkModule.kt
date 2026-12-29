@@ -4,6 +4,7 @@ import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.ApiErrorBody
 import com.nmichail.meridian.core.network.error.GatewayException
 import com.nmichail.meridian.core.network.error.NetworkErrorConverter
+import com.nmichail.meridian.core.network.okhttp.NetworkTransport
 import com.nmichail.meridian.core.network.okhttp.interceptor.LoggingInterceptor
 import com.nmichail.meridian.core.network.session.SessionRefresher
 import com.nmichail.meridian.core.network.session.SessionRepository
@@ -29,7 +30,7 @@ import java.time.Duration
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 
-@Module
+@Module(includes = [NetworkTransportModule::class])
 object NetworkModule {
 	@Provides
 	@Singleton
@@ -47,19 +48,23 @@ object NetworkModule {
 		json: Json,
 		refresher: SessionRefresher,
 		errors: NetworkErrorConverter,
+		transport: NetworkTransport,
 	): HttpClient = HttpClient(OkHttp) {
 		engine {
-			config {
-				connectTimeout(Duration.ZERO)
+			val logger = LoggingInterceptor()
+			val fakeClient = transport.createFakeClient(listOf(logger))
 
-				readTimeout(Duration.ZERO)
-
-				writeTimeout(Duration.ZERO)
-
-				callTimeout(Duration.ZERO)
+			if (fakeClient != null) {
+				preconfigured = fakeClient
+			} else {
+				config {
+					connectTimeout(Duration.ZERO)
+					readTimeout(Duration.ZERO)
+					writeTimeout(Duration.ZERO)
+					callTimeout(Duration.ZERO)
+				}
+				addInterceptor(logger)
 			}
-
-			addInterceptor(LoggingInterceptor())
 		}
 
 		expectSuccess = false
