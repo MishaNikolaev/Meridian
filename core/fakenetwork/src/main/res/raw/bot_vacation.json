@@ -1,0 +1,17 @@
+{
+	"id": "vacation",
+	"title": "Vacation Bot",
+	"subtitle": "Корпоративный бот",
+	"description": "Заявки на отпуск и согласование.",
+	"started": true,
+	"repository": "",
+	"commands": [
+		{
+			"command": "/help",
+			"hint": "Список команд"
+		}
+	],
+	"preview": "Заявка на отпуск согласована",
+	"sentAt": "2026-12-28T12:00:00Z",
+	"unread": 0
+}

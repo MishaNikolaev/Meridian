@@ -1,0 +1,17 @@
+{
+	"id": "conference",
+	"title": "Conference Notifier Bot",
+	"subtitle": "Корпоративный бот",
+	"description": "Напоминает о конференциях.",
+	"started": true,
+	"repository": "",
+	"commands": [
+		{
+			"command": "/help",
+			"hint": "Список команд"
+		}
+	],
+	"preview": "Конференция создана",
+	"sentAt": "2026-12-29T06:30:00Z",
+	"unread": 1
+}

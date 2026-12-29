@@ -1,0 +1,11 @@
+{
+	"id": "fake-bot-message",
+	"mine": false,
+	"title": "Бот Meridian",
+	"text": "Это тестовый ответ Meridian.",
+	"meta": [],
+	"sentAt": "2026-01-15T10:00:00Z",
+	"url": "",
+	"pullNumber": 0,
+	"actions": []
+}
