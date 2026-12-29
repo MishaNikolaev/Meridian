@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.di
 
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.session.SessionRefresher
 import com.nmichail.meridian.shared.chat.data.realtime.ChatRealtimeImpl
 import com.nmichail.meridian.shared.chat.data.realtime.ChatSocketImpl
@@ -20,11 +21,13 @@ abstract class ChatRealtimeModule {
 			socket: ChatSocket,
 			getAccessTokenUseCase: GetAccessTokenUseCase,
 			refresher: SessionRefresher,
+			config: NetworkConfig,
 		): ChatRealtime =
 			ChatRealtimeImpl(
 				socket = socket,
 				getAccessTokenUseCase = getAccessTokenUseCase,
 				refresher = refresher,
+				config = config,
 			)
 	}
 

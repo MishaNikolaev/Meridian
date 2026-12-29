@@ -17,11 +17,9 @@ class ChatSocketImpl @Inject constructor(
 ) : ChatSocket {
 	private val client = HttpClient(OkHttp) { install(WebSockets) }
 
-	override suspend fun read(token: String, onMessage: suspend (String) -> Unit) {
+	override suspend fun listenIncoming(token: String, onMessage: suspend (String) -> Unit) {
 		client.webSocket(
-			host = config.host,
-			port = config.port,
-			path = "api/gateway/realtime",
+			urlString = config.realtimeUrl,
 			request = {
 				header(HttpHeaders.Authorization, "Bearer $token")
 			},
