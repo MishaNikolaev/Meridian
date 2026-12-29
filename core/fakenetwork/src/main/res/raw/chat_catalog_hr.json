@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "c1000006-0001-4000-8000-000000000006",
+		"type": "CHANNEL",
+		"title": "HR-новости",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "c2000002-0001-4000-8000-000000000006",
+			"chatId": "c1000006-0001-4000-8000-000000000006",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "mbHqQEXF6IYPF5T+Dqo6wSraW5rSdTb2VNNhK5Lduh5WB/Y/gPwOPAFucBjUwO26MHsQi5XOCJlVhY6P223kGwTWZyFN5l8Qj65DefxaHHlR3KPGYOc6mUGDrn1lwj7v/rgaIWug0g5/Y/kXXV3yaC7SgdDFl1O46dqQK9eeOmsxH5KMioVhgdI0/OCE/Q=="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Отпуска, обучение и корпоративные события",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"username": "meridian-channel",
+			"displayName": "HR-новости",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

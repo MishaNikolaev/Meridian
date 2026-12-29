@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "c1000005-0001-4000-8000-000000000005",
+		"type": "CHANNEL",
+		"title": "База знаний",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "c2000002-0001-4000-8000-000000000005",
+			"chatId": "c1000005-0001-4000-8000-000000000005",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "ipv6ilOTaEmujFWydgVghxcqrvGx7Qb53zYDQoD/rKFYshqEhlTogS/vGVJsR7NTQMBD2oldjjrp54Uiz2j5sy5tiM7LqNkxaZoXPT2eQrRXP4VTeH1leJy8TtQgl4KN5LPOgRa2vrdTjGkNwEWUEnqsN4vNCAFpjBLzPcqlrWjSXD36wTkDY18MB7OK1rKHBmMsz3JAFUgjMyyjAdN4ZEZ4mZzZoN4lv6v1wBrvG9lx"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Инструкции, регламенты и FAQ",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"username": "meridian-channel",
+			"displayName": "База знаний",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

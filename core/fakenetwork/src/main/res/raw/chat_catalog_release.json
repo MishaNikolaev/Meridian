@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "c1000003-0001-4000-8000-000000000003",
+		"type": "CHANNEL",
+		"title": "Релизы и обновления",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "c2000002-0001-4000-8000-000000000003",
+			"chatId": "c1000003-0001-4000-8000-000000000003",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "ACnK4OTTpCUMMOFRyN78yZRAmuxiT5DF6lTmqBI7On2T1O6k3KGC/F+P1/g06ffIWH3QwT+1ShB9f4Oqyol456zyXj8/dJMaUzRNCPd/woFOVW5VyVk72BZZSWvF8BzyAf3ZA6Muw3uqmFo4gsYpdbsYtgFFNhSycHtgqckHijYFjAVn7MHek9e+TF2aYg+Ep3TRb0lMBnYI00+vfcOhacDfOI5kueEegjn5Iw=="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Заметки к релизам мобильных приложений",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"username": "meridian-channel",
+			"displayName": "Релизы и обновления",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

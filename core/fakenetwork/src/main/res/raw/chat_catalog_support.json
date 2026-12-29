@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "c1000004-0001-4000-8000-000000000004",
+		"type": "CHANNEL",
+		"title": "IT-поддержка",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "c2000002-0001-4000-8000-000000000004",
+			"chatId": "c1000004-0001-4000-8000-000000000004",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "y3W5xaZqasC+lF0qkTbpMC6PiNA3XgI0vhGfnSSdQNQHANaiNeMaaNJTjFNJ89JavgdCHqzVYaa6QDQHuRfbixvTRNhQQ8gPHbhNx/TwZw/gNsceIGxFW0NWulKTDNqmWm9fGusb8RleiAEhdl+x31+SKkbSgS/U0EZiWalvbzBhaXxtYACh/gq6SZjuWPnyx2PFcmG+Sr3Ixar9njrSGqtXau4D6gyLYcBCSR/ubnVf61cdPSM/Zb0JqFq6d/j6pNJR"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Заявки по доступам и оборудованию",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"username": "meridian-channel",
+			"displayName": "IT-поддержка",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}
