@@ -55,7 +55,11 @@ class WorkspaceViewModelTest {
 		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
 
 		assertEquals(
-			WorkspaceState.Content(host = "meridian.name.ru", email = "", password = ""),
+			WorkspaceState.Content(
+				host = "meridian.name.ru",
+				email = "",
+				password = "",
+			),
 			viewModel.state.value,
 		)
 	}
@@ -184,5 +188,12 @@ class WorkspaceViewModelTest {
 		viewModel.applyIntent(WorkspaceIntent.NavigateBack)
 
 		verify(router).navigateBack()
+	}
+
+	@Test
+	fun `open network selection EXPECT network selection screen`() = runTest {
+		viewModel.applyIntent(WorkspaceIntent.OpenNetworkSelection)
+
+		verify(router).navigateToNetworkSelection()
 	}
 }
