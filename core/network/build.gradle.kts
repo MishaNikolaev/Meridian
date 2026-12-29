@@ -34,6 +34,7 @@ android {
 }
 
 dependencies {
+	debugApi(projects.core.fakenetwork)
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
