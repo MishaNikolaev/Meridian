@@ -1,0 +1,16 @@
+{
+	"displayName": "Елена Орлова",
+	"statusText": "Внешний контакт",
+	"vacationUntil": null,
+	"position": "Юрист",
+	"department": "Партнёры",
+	"division": "Студия Норд",
+	"office": null,
+	"managerName": null,
+	"managerUserId": null,
+	"email": "elena.orlova@example.invalid",
+	"phone": null,
+	"photoId": null,
+	"online": false,
+	"lastSeenAt": "2026-12-28T18:00:00Z"
+}

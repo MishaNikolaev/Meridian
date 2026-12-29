@@ -1,0 +1,16 @@
+{
+	"displayName": "Ольга Соколова",
+	"statusText": "Разбираю статусы платежей",
+	"vacationUntil": null,
+	"position": "Аналитик",
+	"department": "Платежи",
+	"division": "Мобильный клиент",
+	"office": "Москва",
+	"managerName": "Сергей Новиков",
+	"managerUserId": "10000000-0000-4000-8000-000000000005",
+	"email": "olga@example.invalid",
+	"phone": null,
+	"photoId": null,
+	"online": true,
+	"lastSeenAt": null
+}

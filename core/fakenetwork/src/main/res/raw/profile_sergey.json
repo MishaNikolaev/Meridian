@@ -1,0 +1,16 @@
+{
+	"displayName": "Сергей Новиков",
+	"statusText": "На встрече",
+	"vacationUntil": null,
+	"position": "Тимлид",
+	"department": "Разработка",
+	"division": "Мобильный клиент",
+	"office": "Москва",
+	"managerName": null,
+	"managerUserId": null,
+	"email": "sergey@example.invalid",
+	"phone": null,
+	"photoId": null,
+	"online": false,
+	"lastSeenAt": "2026-12-29T07:30:00Z"
+}
