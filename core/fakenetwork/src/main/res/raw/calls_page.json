@@ -1,0 +1,35 @@
+{
+	"items": [
+		{
+			"callId": "40000000-0000-4000-8000-000000000001",
+			"chatId": "20000000-0000-4000-8000-000000000001",
+			"initiatorUserId": "10000000-0000-4000-8000-000000000002",
+			"media": "AUDIO",
+			"state": "ENDED",
+			"startedAt": "2026-12-29T07:00:00Z",
+			"endedAt": "2026-12-29T07:04:00Z",
+			"participation": "MISSED"
+		},
+		{
+			"callId": "40000000-0000-4000-8000-000000000002",
+			"chatId": "20000000-0000-4000-8000-000000000004",
+			"initiatorUserId": "10000000-0000-4000-8000-000000000001",
+			"media": "VIDEO",
+			"state": "ENDED",
+			"startedAt": "2026-12-28T14:00:00Z",
+			"endedAt": "2026-12-28T14:12:00Z",
+			"participation": "JOINED"
+		},
+		{
+			"callId": "40000000-0000-4000-8000-000000000003",
+			"chatId": "20000000-0000-4000-8000-000000000007",
+			"initiatorUserId": "10000000-0000-4000-8000-000000000010",
+			"media": "AUDIO",
+			"state": "ENDED",
+			"startedAt": "2026-12-27T11:00:00Z",
+			"endedAt": "2026-12-27T11:06:00Z",
+			"participation": "JOINED"
+		}
+	],
+	"nextPage": null
+}
