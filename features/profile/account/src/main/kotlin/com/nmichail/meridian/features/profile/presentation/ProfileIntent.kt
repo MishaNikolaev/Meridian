@@ -28,4 +28,6 @@ sealed interface ProfileIntent {
 		val id: Int,
 		val enabled: Boolean,
 	) : ProfileIntent
+
+	data object OpenNetworkSelection : ProfileIntent
 }

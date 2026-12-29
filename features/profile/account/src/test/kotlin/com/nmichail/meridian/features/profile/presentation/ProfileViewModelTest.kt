@@ -226,6 +226,13 @@ class ProfileViewModelTest {
 	}
 
 	@Test
+	fun `open network selection EXPECT network selection screen`() = runTest {
+		viewModel.applyIntent(ProfileIntent.OpenNetworkSelection)
+
+		verify(router).navigateToNetworkSelection()
+	}
+
+	@Test
 	fun `open manager EXPECT person screen`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()

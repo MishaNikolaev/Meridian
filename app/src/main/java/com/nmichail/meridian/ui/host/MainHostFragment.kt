@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.viewModels
+import com.nmichail.meridian.MeridianApplication
 import com.nmichail.meridian.component.ui.bar.model.MUiBottomDestination
 import com.nmichail.meridian.component.ui.theme.MeridianTheme
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
@@ -42,6 +43,9 @@ class MainHostFragment : FullScreenFragment() {
 	}
 
 	private lateinit var router: MainHostRouter
+
+	private val networkConfig
+		get() = (requireActivity().application as MeridianApplication).networkConfig
 
 	private val selected = mutableStateOf(MUiBottomDestination.HOME)
 
@@ -118,6 +122,12 @@ class MainHostFragment : FullScreenFragment() {
 							ProfileScreen(
 								state = viewModel.state,
 								onIntent = viewModel::applyIntent,
+								devEnabled = networkConfig.canSelectMode,
+								networkModeName = when {
+									!networkConfig.canSelectMode -> null
+									networkConfig.mock           -> "Mock"
+									else                         -> networkConfig.endpoint.name
+								},
 							)
 						},
 					)
