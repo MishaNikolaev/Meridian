@@ -20,6 +20,7 @@ jsoup = "1.24.1"
 serialization = "1.9.0"
 bouncycastle = "1.81"
 
+annotation = "1.7.0"
 coreKtx = "1.17.0"
 appcompat = "1.7.1"
 exifinterface = "1.4.2"
@@ -64,6 +65,7 @@ dagger-compiler = { group = "com.google.dagger", name = "dagger-compiler", versi
 
 cicerone = { group = "com.github.terrakok", name = "cicerone", version.ref = "cicerone" }
 
+androidx-annotation = { group = "androidx.annotation", name = "annotation-jvm", version.ref = "annotation" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
 androidx-startup = { group = "androidx.startup", name = "startup-runtime", version.ref = "startup" }
