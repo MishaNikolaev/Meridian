@@ -30,12 +30,13 @@ class WorkspaceViewModel @Inject constructor(
 
 	override fun applyIntent(intent: WorkspaceIntent) {
 		when (intent) {
-			is WorkspaceIntent.ChangeHost         -> handleChangeHost(intent.value)
-			is WorkspaceIntent.ChangeEmail        -> handleChangeEmail(intent.value)
-			is WorkspaceIntent.ChangePassword     -> handleChangePassword(intent.value)
-			is WorkspaceIntent.Submit             -> handleSubmit()
-			is WorkspaceIntent.OpenExternalSignIn -> handleOpenExternalSignIn()
-			is WorkspaceIntent.NavigateBack       -> handleNavigateBack()
+			is WorkspaceIntent.ChangeHost           -> handleChangeHost(intent.value)
+			is WorkspaceIntent.ChangeEmail          -> handleChangeEmail(intent.value)
+			is WorkspaceIntent.ChangePassword       -> handleChangePassword(intent.value)
+			is WorkspaceIntent.Submit               -> handleSubmit()
+			is WorkspaceIntent.OpenExternalSignIn   -> handleOpenExternalSignIn()
+			is WorkspaceIntent.NavigateBack         -> handleNavigateBack()
+			is WorkspaceIntent.OpenNetworkSelection -> handleOpenNetworkSelection()
 		}
 	}
 
@@ -189,6 +190,10 @@ class WorkspaceViewModel @Inject constructor(
 		router.navigateBack()
 	}
 
+	private fun handleOpenNetworkSelection() {
+		router.navigateToNetworkSelection()
+	}
+
 	private fun handleError(error: Exception) {
 		val failed = state.value as? WorkspaceState.Loading ?: return
 		setState(
@@ -200,15 +205,15 @@ class WorkspaceViewModel @Inject constructor(
 		)
 		setEvent(
 			when (error) {
-				is NoConnectionException -> WorkspaceEvent.NoConnection
+				is NoConnectionException     -> WorkspaceEvent.NoConnection
 				is PasswordMismatchException -> WorkspaceEvent.WrongPassword
-				is ServerNotFoundException -> WorkspaceEvent.ServerNotFound
-				is NotOnServerException -> WorkspaceEvent.NotOnServer
-				is DeviceTakenException -> WorkspaceEvent.DeviceTaken
-				is ForbiddenException -> WorkspaceEvent.Forbidden
-				is TooManyRequestsException -> WorkspaceEvent.TooManyRequests
-				is PasswordNotSetException -> WorkspaceEvent.PasswordNotSet
-				else -> WorkspaceEvent.NotHandledError
+				is ServerNotFoundException   -> WorkspaceEvent.ServerNotFound
+				is NotOnServerException      -> WorkspaceEvent.NotOnServer
+				is DeviceTakenException      -> WorkspaceEvent.DeviceTaken
+				is ForbiddenException        -> WorkspaceEvent.Forbidden
+				is TooManyRequestsException  -> WorkspaceEvent.TooManyRequests
+				is PasswordNotSetException   -> WorkspaceEvent.PasswordNotSet
+				else                         -> WorkspaceEvent.NotHandledError
 			},
 		)
 	}

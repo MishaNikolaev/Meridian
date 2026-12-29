@@ -19,4 +19,6 @@ sealed interface WorkspaceIntent {
 	data object OpenExternalSignIn : WorkspaceIntent
 
 	data object NavigateBack : WorkspaceIntent
+
+	data object OpenNetworkSelection : WorkspaceIntent
 }
