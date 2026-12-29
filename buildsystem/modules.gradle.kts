@@ -11,6 +11,7 @@ include(
 	":core:presentation",
 	":core:navigation",
 	":core:network",
+	":core:fakenetwork",
 	":core:storage",
 	":core:validation",
 
