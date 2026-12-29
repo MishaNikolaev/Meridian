@@ -58,6 +58,9 @@ import com.nmichail.meridian.features.authorization.workspace.presentation.Works
 import com.nmichail.meridian.features.person.di.PersonComponentHolder
 import com.nmichail.meridian.features.person.di.personFeatureDependencies
 import com.nmichail.meridian.features.person.presentation.PersonRouter
+import com.nmichail.meridian.features.dev.networkselection.di.NetworkSelectionComponentHolder
+import com.nmichail.meridian.features.dev.networkselection.di.networkSelectionFeatureDependencies
+import com.nmichail.meridian.features.dev.networkselection.presentation.NetworkSelectionRouter
 import com.nmichail.meridian.features.profile.about.di.AboutComponentHolder
 import com.nmichail.meridian.features.profile.busy.di.BusyComponentHolder
 import com.nmichail.meridian.features.profile.busy.di.busyFeatureDependencies
@@ -92,6 +95,7 @@ class FeatureComponents @Inject constructor(
 	private val profileRouter: ProfileRouter,
 	private val aboutRouter: AboutRouter,
 	private val busyRouter: BusyRouter,
+	private val networkSelectionRouter: NetworkSelectionRouter,
 	private val personRouter: PersonRouter,
 	private val botsRouter: BotsRouter,
 	private val botCardRouter: BotCardRouter,
@@ -115,6 +119,9 @@ class FeatureComponents @Inject constructor(
 		ProfileComponentHolder.dependencyProvider = { profileFeatureDependencies(core, push, profileRouter) }
 		AboutComponentHolder.dependencyProvider = { aboutFeatureDependencies(core, aboutRouter) }
 		BusyComponentHolder.dependencyProvider = { busyFeatureDependencies(core, busyRouter) }
+		NetworkSelectionComponentHolder.dependencyProvider = {
+			networkSelectionFeatureDependencies(core, networkSelectionRouter)
+		}
 		MainHostRouterHolder.init(mainHostRouter)
 	}
 

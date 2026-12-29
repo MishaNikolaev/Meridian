@@ -48,6 +48,7 @@ import javax.inject.Singleton
 		ErrorRoutersModule::class,
 		AboutRoutersModule::class,
 		BusyRoutersModule::class,
+		NetworkSelectionRoutersModule::class,
 		RingRoutersModule::class,
 		ContactsRoutersModule::class,
 	],
