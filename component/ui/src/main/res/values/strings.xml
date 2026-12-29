@@ -40,4 +40,5 @@
 	<string name="catalog_support_initials">IT</string>
 	<string name="catalog_knowledge_initials">БЗ</string>
 	<string name="catalog_hr_initials">HR</string>
+	<string name="build_modes_title">Режимы сборки</string>
 </resources>
