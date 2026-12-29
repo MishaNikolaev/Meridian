@@ -1,5 +1,6 @@
 package com.nmichail.meridian.core.network.config
 
+import android.content.Context
 import android.os.Build
 import com.nmichail.meridian.core.network.BuildConfig
 import javax.inject.Inject
@@ -7,6 +8,10 @@ import javax.inject.Singleton
 
 @Singleton
 class NetworkConfig @Inject constructor() {
+	constructor(context: Context) : this() {
+		require(context.packageName.isNotEmpty())
+	}
+
 	private companion object {
 
 		const val PORT = 8080
@@ -31,6 +36,10 @@ class NetworkConfig @Inject constructor() {
 	val port: Int = PORT
 
 	val baseUrl: String = "http://$host:$port/"
+
+	val fakeNetwork: Boolean = false
+
+	val realtimeUrl: String = "ws://$host:$port/api/gateway/realtime"
 
 	fun conferenceLink(code: String): String = "https://$PUBLIC_HOST/c/$code"
 }
