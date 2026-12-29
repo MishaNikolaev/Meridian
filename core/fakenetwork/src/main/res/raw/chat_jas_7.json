@@ -1,0 +1,80 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000002",
+		"type": "GROUP",
+		"title": "JAS-0007 Главный экран со списком платежей",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000013",
+			"chatId": "20000000-0000-4000-8000-000000000002",
+			"senderUserId": "10000000-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-29T06:50:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "C8vIsN2yQdjARV1IZ/dbEMWBchc7wEXnebDfKKcgSAwAIRoZemiTSLjU2340eG8RmLAO5DSgiJ9MZIePQaqXGgFy1hH6K5PRc25rJPRxvuZKzNAXV8XX53/Ksi/30bfw"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000002",
+			"username": "anna",
+			"displayName": "Анна Волкова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000003",
+			"username": "dmitry",
+			"displayName": "Дмитрий Козлов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000004",
+			"username": "maria",
+			"displayName": "Мария Лебедева",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000006",
+			"username": "olga",
+			"displayName": "Ольга Соколова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000007",
+			"username": "pavel",
+			"displayName": "Павел Орлов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

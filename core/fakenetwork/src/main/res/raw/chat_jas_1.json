@@ -1,0 +1,72 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000006",
+		"type": "GROUP",
+		"title": "JAS-0001 Регистрация в мобильном приложении",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000042",
+			"chatId": "20000000-0000-4000-8000-000000000006",
+			"senderUserId": "10000000-0000-4000-8000-000000000002",
+			"createdAt": "2026-12-28T11:12:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "7NWIymS2N0guMm4onYY4GmgCSlWUNuiuq1KBzI//6673/Rk5QiIevyhi+yuksMlrcTc9YUAZd9zGsbJBk5GV+wi0uwOf2k36JHa8+0+6WvlkGKOoyRniTgtKInM="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000005",
+			"username": "sergey",
+			"displayName": "Сергей Новиков",
+			"role": "ADMIN",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000003",
+			"username": "dmitry",
+			"displayName": "Дмитрий Козлов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000002",
+			"username": "anna",
+			"displayName": "Анна Волкова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000006",
+			"username": "olga",
+			"displayName": "Ольга Соколова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

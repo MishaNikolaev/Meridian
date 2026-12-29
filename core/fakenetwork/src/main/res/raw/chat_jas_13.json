@@ -1,0 +1,64 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000012",
+		"type": "GROUP",
+		"title": "JAS-0013 Статус списания на экране займа",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 1,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000082",
+			"chatId": "20000000-0000-4000-8000-000000000012",
+			"senderUserId": "10000000-0000-4000-8000-000000000006",
+			"createdAt": "2026-12-29T09:18:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "Adl1h6rSt4sH3aRn3eLJ3+PAcwceyjJs4KCBuUifAJop028ra1NP+tACoXcHOEGc99yo7wE9f+H3yzGB/poqF/o7c1NagWNqyoHc60ws+6nj7J3T"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000003",
+			"username": "dmitry",
+			"displayName": "Дмитрий Козлов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000004",
+			"username": "maria",
+			"displayName": "Мария Лебедева",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000006",
+			"username": "olga",
+			"displayName": "Ольга Соколова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}
