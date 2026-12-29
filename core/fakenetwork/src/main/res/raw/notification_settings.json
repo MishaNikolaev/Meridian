@@ -1,0 +1,14 @@
+{
+	"notificationSettings": [
+		{
+			"id": 1,
+			"description": "Сообщения",
+			"isEnabled": true
+		},
+		{
+			"id": 2,
+			"description": "Звонки",
+			"isEnabled": true
+		}
+	]
+}
