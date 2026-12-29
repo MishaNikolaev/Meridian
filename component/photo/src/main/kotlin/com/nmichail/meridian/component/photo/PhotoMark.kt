@@ -67,7 +67,7 @@ fun PhotoMark(
 				color = palette.textOnAccent,
 			)
 
-			val url = photoUrl(photoId)
+			val url = photoUrl(context, photoId)
 
 			if (url.isNotEmpty()) {
 				AsyncImage(

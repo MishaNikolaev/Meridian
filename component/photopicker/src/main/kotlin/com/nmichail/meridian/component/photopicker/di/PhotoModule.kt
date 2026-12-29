@@ -7,6 +7,7 @@ import com.nmichail.meridian.component.photopicker.data.repository.PhotoReposito
 import com.nmichail.meridian.component.photopicker.domain.repository.FaceRepository
 import com.nmichail.meridian.component.photopicker.domain.repository.PhotoRepository
 import com.nmichail.meridian.core.di.PerFeature
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import dagger.Module
 import dagger.Provides
 import de.jensklingenberg.ktorfit.Ktorfit
@@ -19,9 +20,11 @@ object PhotoModule {
 	fun providePhotoRepository(
 		ktorfit: Ktorfit,
 		photoLocalDataSource: PhotoLocalDataSource,
+		networkConfig: NetworkConfig,
 	): PhotoRepository = PhotoRepositoryImpl(
 		api = ktorfit.createPhotoApi(),
 		client = ktorfit.httpClient,
+		networkConfig = networkConfig,
 		photoLocalDataSource = photoLocalDataSource,
 	)
 

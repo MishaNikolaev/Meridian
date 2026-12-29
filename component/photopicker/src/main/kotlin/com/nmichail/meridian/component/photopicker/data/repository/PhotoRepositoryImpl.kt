@@ -7,6 +7,7 @@ import com.nmichail.meridian.component.photopicker.data.dto.AvatarBody
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.repository.PhotoRepository
 import com.nmichail.meridian.component.photopicker.photoUrl
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
@@ -16,6 +17,7 @@ internal class PhotoRepositoryImpl(
 	private val api: PhotoApi,
 	private val client: HttpClient,
 	private val photoLocalDataSource: PhotoLocalDataSource,
+	private val networkConfig: NetworkConfig,
 ) : PhotoRepository {
 	override suspend fun installPhoto(bytes: ByteArray, contentType: String): String {
 		val photoId = uploadPhoto(bytes, contentType)
@@ -27,7 +29,7 @@ internal class PhotoRepositoryImpl(
 	override suspend fun uploadPhoto(bytes: ByteArray, contentType: String): String =
 		api.upload(photoUpload(bytes, contentType)).id
 
-	override suspend fun downloadPhoto(id: String): ByteArray = client.get(photoUrl(id)).bodyAsBytes()
+	override suspend fun downloadPhoto(id: String): ByteArray = client.get(photoUrl(networkConfig, id)).bodyAsBytes()
 
 	override suspend fun loadPhoto(userId: String): PersonPhoto? {
 		val saved = photoLocalDataSource.readPersonPhoto(userId)
