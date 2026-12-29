@@ -88,7 +88,7 @@ fun MUiDialogCard(
 			color = palette.textPrimary,
 		)
 
-		if (model.type != MUiDialogType.List && model.message.isNotEmpty()) {
+		if (model.message.isNotEmpty()) {
 			MUiDialogMessage(model.message)
 		}
 
