@@ -16,31 +16,36 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.features.search.presentation.SearchIntent
-import com.nmichail.meridian.features.search.presentation.SearchState
+import com.nmichail.meridian.features.search.presentation.SearchSection
+import com.nmichail.meridian.features.search.presentation.SearchStore
 import com.nmichail.meridian.component.ui.R as UiR
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun SearchScreen(
-	state: StateFlow<SearchState>,
-	onIntent: (SearchIntent) -> Unit,
+	state: StateFlow<SearchStore.State>,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
-	LaunchedEffect(Unit) {
-		onIntent(SearchIntent.Load)
-	}
-	when (val current = uiState) {
-		SearchState.Initial,
-		SearchState.Loading,
-		-> SearchPending(onIntent = onIntent)
 
-		is SearchState.Error -> SearchFailure(
-			message = current.message,
+	LaunchedEffect(Unit) {
+		onIntent(SearchStore.Intent.Load)
+	}
+
+	when (val current = uiState) {
+		SearchStore.State.Initial,
+		SearchStore.State.Loading,
+									 -> SearchPending(
+			state = current,
 			onIntent = onIntent,
 		)
 
-		is SearchState.Content -> SearchPage(
+		is SearchStore.State.Error   -> SearchFailure(
+			state = current,
+			onIntent = onIntent,
+		)
+
+		is SearchStore.State.Content -> SearchPage(
 			state = current,
 			onIntent = onIntent,
 		)
@@ -49,7 +54,8 @@ fun SearchScreen(
 
 @Composable
 private fun SearchPending(
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -57,7 +63,7 @@ private fun SearchPending(
 			.background(palette.page),
 	) {
 		SearchBar(
-			query = "",
+			state = state,
 			onIntent = onIntent,
 		)
 	}
@@ -65,8 +71,8 @@ private fun SearchPending(
 
 @Composable
 private fun SearchFailure(
-	message: Int,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State.Error,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -74,7 +80,7 @@ private fun SearchFailure(
 			.background(palette.page),
 	) {
 		SearchBar(
-			query = "",
+			state = state,
 			onIntent = onIntent,
 		)
 
@@ -86,9 +92,11 @@ private fun SearchFailure(
 			contentAlignment = Alignment.Center,
 		) {
 			MUiErrorInPlace(
-				message = stringResource(message),
+				message = stringResource(state.message),
 				retry = stringResource(UiR.string.error_retry),
-				onRetry = { onIntent(SearchIntent.Load) },
+				onRetry = {
+					onIntent(SearchStore.Intent.Load)
+				},
 			)
 		}
 	}
@@ -96,8 +104,8 @@ private fun SearchFailure(
 
 @Composable
 private fun SearchPage(
-	state: SearchState.Content,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State.Content,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -105,12 +113,12 @@ private fun SearchPage(
 			.background(palette.page),
 	) {
 		SearchBar(
-			query = state.query,
+			state = state,
 			onIntent = onIntent,
 		)
 
 		SearchChips(
-			section = state.section,
+			state = state,
 			onIntent = onIntent,
 		)
 
@@ -124,23 +132,31 @@ private fun SearchPage(
 
 @Composable
 private fun SearchBody(
-	state: SearchState.Content,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State.Content,
+	onIntent: (SearchStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	when {
 		state.query.isBlank() -> SearchRecent(
-			recent = state.recent,
-			people = state.people,
-			photoId = state.photoId,
+			state = state,
 			onIntent = onIntent,
 			modifier = modifier,
 		)
 
-		else -> SearchResults(
+		else                  -> SearchResults(
 			state = state,
 			onIntent = onIntent,
 			modifier = modifier,
 		)
 	}
+}
+
+internal fun <T> List<T>.forSection(
+	section: SearchSection,
+	item: SearchSection,
+): List<T> {
+	if (section == SearchSection.ALL || section == item) {
+		return this
+	}
+	return emptyList()
 }

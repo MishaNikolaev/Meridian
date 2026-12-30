@@ -18,15 +18,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nmichail.meridian.component.ui.theme.palette
-import kotlinx.coroutines.flow.StateFlow
 import com.nmichail.meridian.component.ui.button.MUiButton
-import com.nmichail.meridian.component.ui.validation.displayNameErrorMessage
-import com.nmichail.meridian.component.ui.validation.passwordErrorMessage
-import com.nmichail.meridian.component.ui.validation.usernameErrorMessage
-import com.nmichail.meridian.component.ui.effect.DismissKeyboardOnDispose
 import com.nmichail.meridian.component.ui.button.model.MUiButtonModel
 import com.nmichail.meridian.component.ui.button.model.MUiButtonStyle
+import com.nmichail.meridian.component.ui.effect.DismissKeyboardOnDispose
 import com.nmichail.meridian.component.ui.field.MUiTextField
 import com.nmichail.meridian.component.ui.field.model.MUiFieldIcon
 import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
@@ -34,24 +29,28 @@ import com.nmichail.meridian.component.ui.text.MUiBodyDefaultText
 import com.nmichail.meridian.component.ui.text.MUiBodyRegularText
 import com.nmichail.meridian.component.ui.text.MUiCaptionSmallText
 import com.nmichail.meridian.component.ui.text.MUiDisplayAuthText
-import com.nmichail.meridian.features.registration.R
+import com.nmichail.meridian.component.ui.theme.palette
+import com.nmichail.meridian.component.ui.validation.displayNameErrorMessage
+import com.nmichail.meridian.component.ui.validation.passwordErrorMessage
+import com.nmichail.meridian.component.ui.validation.usernameErrorMessage
 import com.nmichail.meridian.core.validation.displayName.DisplayNameValidationItem
 import com.nmichail.meridian.core.validation.password.PasswordValidationItem
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
-import com.nmichail.meridian.features.registration.presentation.RegistrationIntent
-import com.nmichail.meridian.features.registration.presentation.RegistrationState
+import com.nmichail.meridian.features.registration.R
+import com.nmichail.meridian.features.registration.presentation.RegistrationStore
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun RegistrationScreen(
-	state: StateFlow<RegistrationState>,
-	onIntent: (RegistrationIntent) -> Unit,
+	state: StateFlow<RegistrationStore.State>,
+	onIntent: (RegistrationStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
 	DismissKeyboardOnDispose()
 
 	when (val current = uiState) {
-		RegistrationState.Initial -> RegistrationForm(
+		RegistrationStore.State.Initial -> RegistrationForm(
 			username = UsernameValidationItem(),
 			displayName = DisplayNameValidationItem(),
 			password = PasswordValidationItem(),
@@ -59,7 +58,7 @@ fun RegistrationScreen(
 			onIntent = onIntent,
 		)
 
-		is RegistrationState.Loading -> RegistrationForm(
+		is RegistrationStore.State.Loading -> RegistrationForm(
 			username = current.username,
 			displayName = current.displayName,
 			password = current.password,
@@ -67,7 +66,7 @@ fun RegistrationScreen(
 			onIntent = onIntent,
 		)
 
-		is RegistrationState.Content -> RegistrationForm(
+		is RegistrationStore.State.Content -> RegistrationForm(
 			username = current.username,
 			displayName = current.displayName,
 			password = current.password,
@@ -75,7 +74,7 @@ fun RegistrationScreen(
 			onIntent = onIntent,
 		)
 
-		is RegistrationState.Error -> RegistrationForm(
+		is RegistrationStore.State.Error -> RegistrationForm(
 			username = current.username,
 			displayName = current.displayName,
 			password = current.password,
@@ -91,7 +90,7 @@ private fun RegistrationForm(
 	displayName: DisplayNameValidationItem,
 	password: PasswordValidationItem,
 	message: Int?,
-	onIntent: (RegistrationIntent) -> Unit,
+	onIntent: (RegistrationStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -115,7 +114,9 @@ private fun RegistrationForm(
 				error = stringResource(id = usernameErrorMessage(state = username.validationState)),
 				outlined = true,
 			),
-			onValueChange = { onIntent(RegistrationIntent.ChangeUsername(it)) },
+			onValueChange = {
+				onIntent(RegistrationStore.Intent.ChangeUsername(it))
+			},
 		)
 
 		MUiTextField(
@@ -126,7 +127,9 @@ private fun RegistrationForm(
 				error = stringResource(id = displayNameErrorMessage(state = displayName.validationState)),
 				outlined = true,
 			),
-			onValueChange = { onIntent(RegistrationIntent.ChangeDisplayName(it)) },
+			onValueChange = {
+				onIntent(RegistrationStore.Intent.ChangeDisplayName(it))
+			},
 		)
 
 		MUiTextField(
@@ -138,7 +141,9 @@ private fun RegistrationForm(
 				secret = true,
 				outlined = true,
 			),
-			onValueChange = { onIntent(RegistrationIntent.ChangePassword(it)) },
+			onValueChange = {
+				onIntent(RegistrationStore.Intent.ChangePassword(it))
+			},
 		)
 
 		if (message != null) {
@@ -153,13 +158,15 @@ private fun RegistrationForm(
 }
 
 @Composable
-private fun RegistrationActions(onIntent: (RegistrationIntent) -> Unit) {
+private fun RegistrationActions(onIntent: (RegistrationStore.Intent) -> Unit) {
 	MUiButton(
 		model = MUiButtonModel(
 			style = MUiButtonStyle.Primary,
-				label = stringResource(R.string.registration_submit),
+			label = stringResource(R.string.registration_submit),
 		),
-		onClick = { onIntent(RegistrationIntent.Submit) },
+		onClick = {
+			onIntent(RegistrationStore.Intent.Submit)
+		},
 	)
 
 	Column(
@@ -172,7 +179,9 @@ private fun RegistrationActions(onIntent: (RegistrationIntent) -> Unit) {
 				style = MUiButtonStyle.Text,
 				label = stringResource(R.string.registration_have_account),
 			),
-			onClick = { onIntent(RegistrationIntent.OpenSignIn) },
+			onClick = {
+				onIntent(RegistrationStore.Intent.OpenSignIn)
+			},
 		)
 
 		HorizontalDivider(color = palette.borderDefault)
@@ -182,7 +191,9 @@ private fun RegistrationActions(onIntent: (RegistrationIntent) -> Unit) {
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,
 			modifier = Modifier
-				.clickable { onIntent(RegistrationIntent.OpenWorkspace) }
+				.clickable {
+					onIntent(RegistrationStore.Intent.OpenWorkspace)
+				}
 				.padding(8.dp),
 		)
 	}

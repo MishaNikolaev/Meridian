@@ -1,23 +1,32 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
-import com.nmichail.meridian.features.search.domain.entity.SearchChat
 import com.nmichail.meridian.features.search.domain.entity.SearchFile
+import com.nmichail.meridian.shared.chat.domain.entity.Chat
+import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class FilterSearchFilesUseCaseTest {
 
 	private val useCase = FilterSearchFilesUseCase()
-	private val chat = SearchChat(
+	private val chat = Chat(
 		id = "chat",
+		type = ChatType.DIRECT,
 		title = "Анна",
-		lastMessage = "макбук",
-		sentAt = null,
-		personId = "anna",
-		photoId = "",
-		corporate = true,
-		direct = true,
+		preview = "макбук",
+		fileId = "",
 		fileName = "макбук.pdf",
+		fileType = "",
+		sentAt = null,
+		unread = 0,
+		corporate = true,
+		mentioned = false,
+		personId = "anna",
+		discussionRoot = null,
+		discussionText = null,
+		discussionComment = null,
+		discussionSentAt = null,
+		photoId = "",
 	)
 
 	@Test

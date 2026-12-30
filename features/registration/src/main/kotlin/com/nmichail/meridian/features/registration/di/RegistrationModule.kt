@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.registration.di
 
 import androidx.lifecycle.ViewModel
+import com.arkivanov.mvikotlin.core.store.StoreFactory
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.di.PerFeature
 import com.nmichail.meridian.core.presentation.di.ViewModelKey
 import com.nmichail.meridian.features.registration.data.api.RegistrationApi
@@ -23,6 +25,10 @@ abstract class RegistrationModule {
 		@PerFeature
 		@JvmStatic
 		fun provideRegistrationApi(ktorfit: Ktorfit): RegistrationApi = ktorfit.createRegistrationApi()
+
+		@Provides
+		@JvmStatic
+		fun provideStoreFactory(): StoreFactory = DefaultStoreFactory()
 	}
 
 	@Binds

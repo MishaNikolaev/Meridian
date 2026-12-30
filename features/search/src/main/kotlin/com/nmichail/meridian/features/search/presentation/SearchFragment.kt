@@ -29,13 +29,13 @@ class SearchFragment : FullScreenFragment() {
 				Screen {
 					SearchScreen(
 						state = viewModel.state,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(SearchIntent.NavigateBack)
+		viewModel.accept(SearchStore.Intent.NavigateBack)
 	}
 }

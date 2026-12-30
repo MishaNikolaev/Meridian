@@ -1,9 +1,8 @@
 package com.nmichail.meridian.features.registration.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.session.AuthSession
-import com.nmichail.meridian.testutils.TestCoroutineExtension
-import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.core.validation.DefaultValidationState
 import com.nmichail.meridian.core.validation.displayName.DisplayNameValidationItem
 import com.nmichail.meridian.core.validation.displayName.ValidateDisplayNameUseCase
@@ -13,6 +12,8 @@ import com.nmichail.meridian.core.validation.username.UsernameValidationItem
 import com.nmichail.meridian.core.validation.username.ValidateUsernameUseCase
 import com.nmichail.meridian.features.registration.domain.entity.RegistrationData
 import com.nmichail.meridian.features.registration.domain.usecase.RegisterUseCase
+import com.nmichail.meridian.testutils.TestCoroutineExtension
+import com.nmichail.meridian.testutils.doThrowSafe
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,11 +33,14 @@ class RegistrationViewModelTest {
 	private val validatePasswordUseCase: ValidatePasswordUseCase = mock()
 	private val router: RegistrationRouter = mock()
 	private val viewModel = RegistrationViewModel(
-		registerUseCase,
-		validateUsernameUseCase,
-		validateDisplayNameUseCase,
-		validatePasswordUseCase,
-		router,
+		storeFactory = RegistrationStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			registerUseCase = registerUseCase,
+			validateUsernameUseCase = validateUsernameUseCase,
+			validateDisplayNameUseCase = validateDisplayNameUseCase,
+			validatePasswordUseCase = validatePasswordUseCase,
+		),
+		router = router,
 	)
 	private val session = AuthSession(
 		userId = "user",
@@ -58,10 +62,10 @@ class RegistrationViewModelTest {
 	fun `change display name EXPECT validated name`() = runTest {
 		whenever(validateDisplayNameUseCase.invoke("Сергей")) doReturn displayName
 
-		viewModel.applyIntent(RegistrationIntent.ChangeDisplayName(value = "Сергей"))
+		viewModel.accept(RegistrationStore.Intent.ChangeDisplayName(value = "Сергей"))
 
 		assertEquals(
-			RegistrationState.Content(
+			RegistrationStore.State.Content(
 				username = UsernameValidationItem(),
 				displayName = displayName,
 				password = PasswordValidationItem(),
@@ -76,11 +80,11 @@ class RegistrationViewModelTest {
 		whenever(validateDisplayNameUseCase.invoke("Сергей")) doReturn displayName
 		whenever(validatePasswordUseCase.invoke("meridian1")) doReturn password
 		whenever(registerUseCase.invoke(registration)) doReturn session
-		viewModel.applyIntent(RegistrationIntent.ChangeUsername(value = "chief"))
-		viewModel.applyIntent(RegistrationIntent.ChangeDisplayName(value = "Сергей"))
-		viewModel.applyIntent(RegistrationIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(RegistrationStore.Intent.ChangeUsername(value = "chief"))
+		viewModel.accept(RegistrationStore.Intent.ChangeDisplayName(value = "Сергей"))
+		viewModel.accept(RegistrationStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(RegistrationIntent.Submit)
+		viewModel.accept(RegistrationStore.Intent.Submit)
 
 		verify(router).navigateToHome()
 	}
@@ -91,11 +95,11 @@ class RegistrationViewModelTest {
 		whenever(validateDisplayNameUseCase.invoke("Сергей")) doReturn displayName
 		whenever(validatePasswordUseCase.invoke("meridian1")) doReturn password
 		whenever(registerUseCase.invoke(registration)) doReturn session
-		viewModel.applyIntent(RegistrationIntent.ChangeUsername(value = "chief"))
-		viewModel.applyIntent(RegistrationIntent.ChangeDisplayName(value = "Сергей"))
-		viewModel.applyIntent(RegistrationIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(RegistrationStore.Intent.ChangeUsername(value = "chief"))
+		viewModel.accept(RegistrationStore.Intent.ChangeDisplayName(value = "Сергей"))
+		viewModel.accept(RegistrationStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(RegistrationIntent.Submit)
+		viewModel.accept(RegistrationStore.Intent.Submit)
 
 		verify(registerUseCase).invoke(registration)
 	}
@@ -106,14 +110,14 @@ class RegistrationViewModelTest {
 		whenever(validateDisplayNameUseCase.invoke("Сергей")) doReturn displayName
 		whenever(validatePasswordUseCase.invoke("meridian1")) doReturn password
 		whenever(registerUseCase.invoke(registration)) doThrowSafe IOException("down")
-		viewModel.applyIntent(RegistrationIntent.ChangeUsername(value = "chief"))
-		viewModel.applyIntent(RegistrationIntent.ChangeDisplayName(value = "Сергей"))
-		viewModel.applyIntent(RegistrationIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(RegistrationStore.Intent.ChangeUsername(value = "chief"))
+		viewModel.accept(RegistrationStore.Intent.ChangeDisplayName(value = "Сергей"))
+		viewModel.accept(RegistrationStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(RegistrationIntent.Submit)
+		viewModel.accept(RegistrationStore.Intent.Submit)
 
 		assertEquals(
-			RegistrationState.Error(
+			RegistrationStore.State.Error(
 				username = username,
 				displayName = displayName,
 				password = password,
@@ -125,21 +129,21 @@ class RegistrationViewModelTest {
 
 	@Test
 	fun `open sign in EXPECT sign in`() = runTest {
-		viewModel.applyIntent(RegistrationIntent.OpenSignIn)
+		viewModel.accept(RegistrationStore.Intent.OpenSignIn)
 
 		verify(router).navigateToSignIn()
 	}
 
 	@Test
 	fun `open workspace EXPECT workspace`() = runTest {
-		viewModel.applyIntent(RegistrationIntent.OpenWorkspace)
+		viewModel.accept(RegistrationStore.Intent.OpenWorkspace)
 
 		verify(router).navigateToWorkspace()
 	}
 
 	@Test
 	fun `navigate back EXPECT router back`() = runTest {
-		viewModel.applyIntent(RegistrationIntent.NavigateBack)
+		viewModel.accept(RegistrationStore.Intent.NavigateBack)
 
 		verify(router).navigateBack()
 	}

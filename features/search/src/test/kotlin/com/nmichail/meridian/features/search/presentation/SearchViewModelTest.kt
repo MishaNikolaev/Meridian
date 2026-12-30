@@ -1,14 +1,13 @@
 package com.nmichail.meridian.features.search.presentation
 
-import android.content.Context
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import com.nmichail.meridian.shared.contacts.domain.usecase.LoadContactsUseCase
 import com.nmichail.meridian.shared.contacts.domain.usecase.MatchContactsUseCase
-import com.nmichail.meridian.features.search.domain.entity.SearchChat
-import com.nmichail.meridian.features.search.domain.entity.SearchPerson
 import com.nmichail.meridian.features.search.domain.usecase.FilterSearchChatsUseCase
 import com.nmichail.meridian.features.search.domain.usecase.FilterSearchFilesUseCase
 import com.nmichail.meridian.features.search.domain.usecase.FilterSearchMessagesUseCase
@@ -20,9 +19,7 @@ import com.nmichail.meridian.shared.chat.domain.entity.Chat
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.usecase.LoadChatsUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
-import com.nmichail.meridian.shared.dateconverter.DateConverterImpl
 import com.nmichail.meridian.shared.organization.domain.usecase.ReadOrganizationMembersUseCase
-import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import kotlinx.coroutines.test.runTest
@@ -34,7 +31,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@ExtendWith(TestCoroutineExtension::class)
 class SearchViewModelTest {
 
 	private val readRecentQueriesUseCase: ReadRecentQueriesUseCase = mock()
@@ -45,7 +42,6 @@ class SearchViewModelTest {
 	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val loadContactsUseCase: LoadContactsUseCase = mock()
 	private val readOrganizationMembersUseCase: ReadOrganizationMembersUseCase = mock()
-	private val context: Context = mock()
 	private val errorDelegate: ErrorDelegate = mock()
 	private val router: SearchRouter = mock()
 	private val direct = Chat(
@@ -70,32 +66,35 @@ class SearchViewModelTest {
 	private val group = direct.copy(id = "group", type = ChatType.GROUP, title = "Команда", personId = null, photoId = "group-photo")
 	private val personPhoto = PersonPhoto(name = "Анна", photoId = "person-photo")
 	private val personPhotoId = mapOf("anna" to personPhoto.photoId)
-	private val person = SearchPerson(
+	private val person = Contact(
 		id = "anna",
-		userId = "anna",
 		name = "Анна",
-		photo = "",
+		company = "",
+		title = "",
+		userId = "anna",
 		subtitle = "",
 		corporate = true,
+		photo = "",
 		phone = "",
 	)
 	private val viewModel = SearchViewModel(
-		readRecentQueriesUseCase = readRecentQueriesUseCase,
-		rememberRecentQueryUseCase = rememberRecentQueryUseCase,
-		forgetRecentQueryUseCase = forgetRecentQueryUseCase,
-		readChatsUseCase = readChatsUseCase,
-		loadChatsUseCase = loadChatsUseCase,
-		loadPhotoUseCase = loadPhotoUseCase,
-		loadContactsUseCase = loadContactsUseCase,
-		readOrganizationMembersUseCase = readOrganizationMembersUseCase,
-		matchContactsUseCase = MatchContactsUseCase(),
-		filterSearchPeopleUseCase = FilterSearchPeopleUseCase(),
-		filterSearchChatsUseCase = FilterSearchChatsUseCase(),
-		filterSearchMessagesUseCase = FilterSearchMessagesUseCase(),
-		filterSearchFilesUseCase = FilterSearchFilesUseCase(),
-		dateConverter = DateConverterImpl(),
-		context = context,
-		errorDelegate = errorDelegate,
+		storeFactory = SearchStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			readRecentQueriesUseCase = readRecentQueriesUseCase,
+			rememberRecentQueryUseCase = rememberRecentQueryUseCase,
+			forgetRecentQueryUseCase = forgetRecentQueryUseCase,
+			readChatsUseCase = readChatsUseCase,
+			loadChatsUseCase = loadChatsUseCase,
+			loadPhotoUseCase = loadPhotoUseCase,
+			loadContactsUseCase = loadContactsUseCase,
+			readOrganizationMembersUseCase = readOrganizationMembersUseCase,
+			matchContactsUseCase = MatchContactsUseCase(),
+			filterSearchPeopleUseCase = FilterSearchPeopleUseCase(),
+			filterSearchChatsUseCase = FilterSearchChatsUseCase(),
+			filterSearchMessagesUseCase = FilterSearchMessagesUseCase(),
+			filterSearchFilesUseCase = FilterSearchFilesUseCase(),
+			errorDelegate = errorDelegate,
+		),
 		router = router,
 	)
 
@@ -107,10 +106,10 @@ class SearchViewModelTest {
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn listOf("пуши")
 
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
 		assertEquals(
-			SearchState.Content(
+			SearchStore.State.Content(
 				query = "",
 				section = SearchSection.ALL,
 				recent = listOf("пуши"),
@@ -134,9 +133,9 @@ class SearchViewModelTest {
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
 
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		assertEquals(SearchState.Error(message = R.string.error_unknown), viewModel.state.value)
+		assertEquals(SearchStore.State.Error(message = R.string.error_unknown), viewModel.state.value)
 	}
 
 	@Test
@@ -147,9 +146,9 @@ class SearchViewModelTest {
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
 
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		assertEquals(listOf(person), (viewModel.state.value as SearchState.Content).people)
+		assertEquals(listOf(person), (viewModel.state.value as SearchStore.State.Content).people)
 	}
 
 	@Test
@@ -158,11 +157,11 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Команда"))
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "Команда"))
 
-		val content = viewModel.state.value as SearchState.Content
+		val content = viewModel.state.value as SearchStore.State.Content
 		assertEquals(group.photoId, content.chats.single().photoId)
 	}
 
@@ -173,11 +172,11 @@ class SearchViewModelTest {
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
 		whenever(loadPhotoUseCase.invoke(person.userId)) doReturn personPhoto
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		viewModel.applyIntent(SearchIntent.LoadPhoto(userId = person.userId))
+		viewModel.accept(SearchStore.Intent.LoadPhoto(userId = person.userId))
 
-		val content = viewModel.state.value as SearchState.Content
+		val content = viewModel.state.value as SearchStore.State.Content
 		assertEquals(personPhotoId, content.photoId)
 	}
 
@@ -188,41 +187,26 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "анна"))
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "анна"))
 
-		assertEquals(
-			listOf(
-				SearchChat(
-					id = "chat",
-					title = "Анна",
-					lastMessage = "макет",
-					sentAt = "",
-					personId = "anna",
-					photoId = "",
-					corporate = true,
-					direct = true,
-					fileName = "",
-				),
-			),
-			(viewModel.state.value as SearchState.Content).chats,
-		)
+		assertEquals(listOf(direct), (viewModel.state.value as SearchStore.State.Content).chats)
 	}
 
 	@Test
-	fun `people section EXPECT empty chats`() = runTest {
+	fun `people section EXPECT chat kept`() = runTest {
 		whenever(loadChatsUseCase.invoke()) doReturn emptyList()
 		whenever(readChatsUseCase.invoke()) doReturn listOf(direct)
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "анна"))
+		viewModel.accept(SearchStore.Intent.Load)
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "анна"))
 
-		viewModel.applyIntent(SearchIntent.ChangeSection(section = SearchSection.PEOPLE))
+		viewModel.accept(SearchStore.Intent.ChangeSection(section = SearchSection.PEOPLE))
 
-		assertEquals(emptyList<SearchChat>(), (viewModel.state.value as SearchState.Content).chats)
+		assertEquals(listOf(direct), (viewModel.state.value as SearchStore.State.Content).chats)
 	}
 
 	@Test
@@ -232,11 +216,11 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		viewModel.applyIntent(SearchIntent.ChangeSection(section = SearchSection.PEOPLE))
+		viewModel.accept(SearchStore.Intent.ChangeSection(section = SearchSection.PEOPLE))
 
-		assertEquals(SearchSection.PEOPLE, (viewModel.state.value as SearchState.Content).section)
+		assertEquals(SearchSection.PEOPLE, (viewModel.state.value as SearchStore.State.Content).section)
 	}
 
 	@Test
@@ -246,11 +230,11 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 		whenever(readRecentQueriesUseCase.invoke()) doReturn listOf("Иванов")
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Иванов"))
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "Иванов"))
 
-		viewModel.applyIntent(SearchIntent.Submit)
+		viewModel.accept(SearchStore.Intent.Submit)
 
 		verify(rememberRecentQueryUseCase).invoke("Иванов")
 	}
@@ -262,14 +246,14 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 		whenever(readRecentQueriesUseCase.invoke()) doReturn listOf("Иванов")
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Иванов"))
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "Иванов"))
 
-		viewModel.applyIntent(SearchIntent.Submit)
+		viewModel.accept(SearchStore.Intent.Submit)
 
 		assertEquals(
-			SearchState.Content(
+			SearchStore.State.Content(
 				query = "Иванов",
 				section = SearchSection.ALL,
 				recent = listOf("Иванов"),
@@ -292,10 +276,10 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn listOf("пуши")
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
 
-		viewModel.applyIntent(SearchIntent.RemoveRecent(query = "пуши"))
+		viewModel.accept(SearchStore.Intent.RemoveRecent(query = "пуши"))
 
 		verify(forgetRecentQueryUseCase).invoke("пуши")
 	}
@@ -307,13 +291,13 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn listOf("пуши")
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
 
-		viewModel.applyIntent(SearchIntent.RemoveRecent(query = "пуши"))
+		viewModel.accept(SearchStore.Intent.RemoveRecent(query = "пуши"))
 
 		assertEquals(
-			SearchState.Content(
+			SearchStore.State.Content(
 				query = "",
 				section = SearchSection.ALL,
 				recent = emptyList(),
@@ -336,10 +320,10 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
+		viewModel.accept(SearchStore.Intent.Load)
 
-		viewModel.applyIntent(
-			SearchIntent.OpenChat(
+		viewModel.accept(
+			SearchStore.Intent.OpenChat(
 				chatId = "chat",
 				title = "Анна",
 				corporate = true,
@@ -362,10 +346,10 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Иванов"))
+		viewModel.accept(SearchStore.Intent.Load)
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "Иванов"))
 
-		viewModel.applyIntent(SearchIntent.NavigateBack)
+		viewModel.accept(SearchStore.Intent.NavigateBack)
 
 		verify(rememberRecentQueryUseCase).invoke("Иванов")
 	}
@@ -377,10 +361,10 @@ class SearchViewModelTest {
 		whenever(loadContactsUseCase.invoke()) doReturn emptyList()
 		whenever(readOrganizationMembersUseCase.invoke()) doReturn emptyList()
 		whenever(readRecentQueriesUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(SearchIntent.Load)
-		viewModel.applyIntent(SearchIntent.ChangeQuery(query = "Иванов"))
+		viewModel.accept(SearchStore.Intent.Load)
+		viewModel.accept(SearchStore.Intent.ChangeQuery(query = "Иванов"))
 
-		viewModel.applyIntent(SearchIntent.NavigateBack)
+		viewModel.accept(SearchStore.Intent.NavigateBack)
 
 		verify(router).navigateBack()
 	}
