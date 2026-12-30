@@ -140,20 +140,9 @@ internal fun ChatHit(
 			)
 
 			if (chat.preview.isNotEmpty()) {
-				val text = if (chat.preview.voiceName()) {
-					stringResource(R.string.search_voice)
-				} else {
-					chat.preview
-				}
-				Text(
-					text = highlightSearchMatch(
-						text, state.query,
-						palette.accentPrimary
-					),
-					style = MeridianType.captionDefault.copy(fontSize = 15.sp, lineHeight = 20.sp),
-					color = palette.textSecondary,
-					maxLines = 1,
-					overflow = TextOverflow.Ellipsis,
+				ChatHitPreview(
+					state = state,
+					preview = chat.preview,
 				)
 			}
 		}
@@ -293,6 +282,32 @@ internal fun FileHit(
 			}
 		}
 	}
+}
+
+@Composable
+private fun ChatHitPreview(
+	state: SearchStore.State.Content,
+	preview: String,
+) {
+	val text = if (preview.voiceName()) {
+		stringResource(R.string.search_voice)
+	} else {
+		preview
+	}
+
+	Text(
+		text = highlightSearchMatch(
+			text, state.query,
+			palette.accentPrimary
+		),
+		style = MeridianType.captionDefault.copy(
+			fontSize = 15.sp,
+			lineHeight = 20.sp
+		),
+		color = palette.textSecondary,
+		maxLines = 1,
+		overflow = TextOverflow.Ellipsis,
+	)
 }
 
 @Composable
