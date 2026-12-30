@@ -15,6 +15,7 @@ import com.nmichail.meridian.component.ui.bar.model.MUiBottomDestination
 import com.nmichail.meridian.component.ui.theme.MeridianTheme
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.core.navigation.screen.MainHostScreen
+import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.features.calls.catalog.di.CallsComponentHolder
 import com.nmichail.meridian.features.calls.catalog.presentation.CallsViewModel
 import com.nmichail.meridian.features.calls.catalog.presentation.compose.list.CallsScreen
@@ -30,16 +31,25 @@ import com.nmichail.meridian.features.profile.presentation.compose.ProfileScreen
 import com.nmichail.meridian.features.mainhost.presentation.MainHostRouter
 import com.nmichail.meridian.navigation.router.host.MainHostRouterHolder
 
-fun getMainHostScreen(): MainHostScreen = MainHostScreen(
+fun getMainHostScreen(targetScreen: Screen = Screen.SCREEN_HOME): MainHostScreen = MainHostScreen(
 	key = MainHostFragment::class.java.name,
 	fragmentClass = MainHostFragment::class.java,
+	createFragment = { MainHostFragment.newInstance(targetScreen) },
 )
 
 class MainHostFragment : FullScreenFragment() {
 
-	private companion object {
+	companion object {
 
-		const val TAB = "tab"
+		private const val TAB = "tab"
+		private const val TARGET_SCREEN = "TARGET_SCREEN"
+
+		fun newInstance(targetScreen: Screen): MainHostFragment =
+			MainHostFragment().apply {
+				arguments = Bundle().apply {
+					putInt(TARGET_SCREEN, targetScreen.ordinal)
+				}
+			}
 	}
 
 	private lateinit var router: MainHostRouter
@@ -81,8 +91,18 @@ class MainHostFragment : FullScreenFragment() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		val restored = savedInstanceState?.getString(TAB) ?: return
-		selected.value = MUiBottomDestination.valueOf(restored)
+		val restored = savedInstanceState?.getString(TAB)
+		if (restored != null) {
+			selected.value = MUiBottomDestination.valueOf(restored)
+			return
+		}
+
+		selected.value = when (targetScreen()) {
+			Screen.SCREEN_CONTACTS -> MUiBottomDestination.CONTACTS
+			Screen.SCREEN_CALLS    -> MUiBottomDestination.CALLS
+			Screen.SCREEN_PROFILE  -> MUiBottomDestination.PROFILE
+			else                   -> MUiBottomDestination.HOME
+		}
 	}
 
 	override fun onSaveInstanceState(outState: Bundle) {
@@ -134,6 +154,11 @@ class MainHostFragment : FullScreenFragment() {
 				}
 			}
 		}
+
+	private fun targetScreen(): Screen {
+		val screenId = arguments?.getInt(TARGET_SCREEN, Screen.SCREEN_HOME.ordinal) ?: Screen.SCREEN_HOME.ordinal
+		return Screen.entries[screenId]
+	}
 
 	override fun navigateBack() {
 		if (selected.value == MUiBottomDestination.HOME) {
