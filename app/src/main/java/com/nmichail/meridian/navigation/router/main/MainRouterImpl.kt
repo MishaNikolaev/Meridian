@@ -23,6 +23,6 @@ class MainRouterImpl @Inject constructor(
 	}
 
 	override fun navigateToSplash() {
-		router.newRootScreen(getSplashScreen())
+		router.newRootScreen(getSplashScreen(null))
 	}
 }

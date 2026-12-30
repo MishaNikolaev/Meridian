@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.authorization.splash.presentation
 
+import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.shared.session.domain.usecase.RestoreSessionUseCase
@@ -27,16 +28,16 @@ class SplashViewModelTest {
 	fun `saved session EXPECT home`() = runTest {
 		whenever(restoreSessionUseCase.invoke()) doReturn true
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData)
+		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
 
-		verify(router).navigateToHome()
+		verify(router).navigateToHome(Screen.SCREEN_HOME)
 	}
 
 	@Test
 	fun `missing session EXPECT sign in`() = runTest {
 		whenever(restoreSessionUseCase.invoke()) doReturn false
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData)
+		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
 
 		verify(router).navigateToSignIn()
 	}
@@ -45,7 +46,7 @@ class SplashViewModelTest {
 	fun `restore failure EXPECT sign in`() = runTest {
 		whenever(restoreSessionUseCase.invoke()).doThrowSafe(ioException)
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData)
+		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
 
 		verify(router).navigateToSignIn()
 	}
