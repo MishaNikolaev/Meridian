@@ -13,7 +13,7 @@ class ProfileViewModel @Inject constructor(
 	private val router: ProfileRouter,
 ) : MeridianViewModel() {
 
-	private val store = storeFactory.create()
+	override val store = storeFactory.create()
 
 	val state: StateFlow<ProfileStore.State> = store.stateFlow(viewModelScope)
 
@@ -33,10 +33,5 @@ class ProfileViewModel @Inject constructor(
 
 	fun accept(intent: ProfileStore.Intent) {
 		store.accept(intent)
-	}
-
-	override fun onCleared() {
-		store.dispose()
-		super.onCleared()
 	}
 }

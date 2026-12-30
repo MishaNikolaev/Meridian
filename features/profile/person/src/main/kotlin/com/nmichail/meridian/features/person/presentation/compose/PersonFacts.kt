@@ -30,15 +30,20 @@ import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.person.R
-import com.nmichail.meridian.features.person.presentation.PersonIntent
-import com.nmichail.meridian.features.person.presentation.PersonState
+import com.nmichail.meridian.features.person.presentation.PersonStore
 
 @Composable
-internal fun PersonFacts(card: PersonState.Content, onIntent: (PersonIntent) -> Unit) {
+internal fun PersonFacts(
+	state: PersonStore.State.Content,
+	onIntent: (PersonStore.Intent) -> Unit
+) {
 	Column(
-		modifier = Modifier.padding(top = if (card.corporate) 14.dp else 5.dp),
+		modifier = Modifier.padding(
+			top =
+				if (state.corporate) 14.dp else 5.dp
+		),
 	) {
-		if (card.corporate) {
+		if (state.corporate) {
 			Text(
 				text = stringResource(R.string.person_company),
 				modifier = Modifier.padding(bottom = 14.dp),
@@ -53,86 +58,89 @@ internal fun PersonFacts(card: PersonState.Content, onIntent: (PersonIntent) -> 
 				.clip(RoundedCornerShape(20.dp))
 				.background(palette.surface),
 		) {
-			PersonWork(card, onIntent)
-			PersonContacts(card)
+			PersonWork(state, onIntent)
+			PersonContacts(state)
 		}
 	}
 }
 
 @Composable
-private fun PersonWork(card: PersonState.Content, onIntent: (PersonIntent) -> Unit) {
-	if (card.corporate && card.server.isNotEmpty()) {
+private fun PersonWork(
+	state: PersonStore.State.Content,
+	onIntent: (PersonStore.Intent) -> Unit
+) {
+	if (state.corporate && state.server.isNotEmpty()) {
 		PersonRow(
 			R.drawable.ic_person_server, R.string.person_server,
-			card.server,
+			state.server,
 			link = false,
 			copy = false,
 			onClick = null
 		)
 	}
 
-	if (card.division.isNotEmpty()) {
+	if (state.division.isNotEmpty()) {
 		PersonRow(
 			UiR.drawable.ic_building, R.string.person_division,
-			card.division,
+			state.division,
 			link = false,
 			copy = false,
 			onClick = null
 		)
 	}
 
-	if (card.department.isNotEmpty()) {
+	if (state.department.isNotEmpty()) {
 		PersonRow(
 			UiR.drawable.ic_building, R.string.person_department,
-			card.department,
+			state.department,
 			link = false,
 			copy = false,
 			onClick = null
 		)
 	}
 
-	if (card.office.isNotEmpty()) {
+	if (state.office.isNotEmpty()) {
 		PersonRow(
 			R.drawable.ic_person_office, R.string.person_office,
-			card.office,
+			state.office,
 			link = false,
 			copy = false,
 			onClick = null
 		)
 	}
 
-	if (card.manager.isNotEmpty()) {
+	if (state.manager.isNotEmpty()) {
 		PersonRow(
 			icon = R.drawable.ic_person_user,
 			label = R.string.person_manager,
-			value = card.manager,
-			link = card.managerId.isNotEmpty(),
+			value = state.manager,
+			link = state.managerId.isNotEmpty(),
 			copy = false,
-			onClick = if (card.managerId.isEmpty()) {
+			onClick = if (state.managerId.isEmpty()) {
 				null
 			} else {
-				{ onIntent(PersonIntent.OpenManager) }
+				{ onIntent(PersonStore.Intent.OpenManager) }
 			},
 		)
 	}
 }
 
 @Composable
-private fun PersonContacts(card: PersonState.Content) {
-	if (card.position.isNotEmpty()) {
+private fun PersonContacts(state: PersonStore.State.Content) {
+	if (state.position.isNotEmpty()) {
 		PersonRow(
 			R.drawable.ic_person_case, R.string.person_position,
-			card.position,
+			state.position,
 			link = false,
 			copy = false,
 			onClick = null
 		)
 	}
 
-	if (card.email.isNotEmpty()) {
+	if (state.email.isNotEmpty()) {
 		PersonRow(
 			UiR.drawable.ic_mail, R.string.person_email,
-			card.email,
+			state.email,
 			link = true,
 			copy = false,
 			mail = true,
@@ -140,10 +148,10 @@ private fun PersonContacts(card: PersonState.Content) {
 		)
 	}
 
-	if (card.phone.isNotEmpty()) {
+	if (state.phone.isNotEmpty()) {
 		PersonRow(
 			R.drawable.ic_person_phone, R.string.person_phone,
-			card.phone,
+			state.phone,
 			link = false,
 			copy = true,
 			onClick = null

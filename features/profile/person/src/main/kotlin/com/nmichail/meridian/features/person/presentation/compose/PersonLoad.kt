@@ -6,19 +6,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.nmichail.meridian.features.person.presentation.PersonIntent
+import com.nmichail.meridian.features.person.presentation.PersonStore
 
 @Composable
 internal fun PersonLoad(
 	userId: String,
 	corporate: Boolean,
-	onIntent: (PersonIntent) -> Unit,
+	onIntent: (PersonStore.Intent) -> Unit,
 ) {
 	val lifecycleOwner = LocalLifecycleOwner.current
 
 	LaunchedEffect(userId) {
 		onIntent(
-			PersonIntent.Load(
+			PersonStore.Intent.Load(
 				userId = userId,
 				corporate = corporate,
 			),
@@ -29,7 +29,7 @@ internal fun PersonLoad(
 		val observer = LifecycleEventObserver { _, event ->
 			if (event == Lifecycle.Event.ON_RESUME) {
 				onIntent(
-					PersonIntent.Load(
+					PersonStore.Intent.Load(
 						userId = userId,
 						corporate = corporate,
 					),

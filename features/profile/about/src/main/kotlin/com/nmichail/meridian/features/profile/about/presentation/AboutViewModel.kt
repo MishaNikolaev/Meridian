@@ -11,7 +11,7 @@ class AboutViewModel @Inject constructor(
 	private val router: AboutRouter,
 ) : MeridianViewModel() {
 
-	private val store = storeFactory.create()
+	override val store = storeFactory.create()
 
 	init {
 		viewModelScope.launch {
@@ -26,10 +26,5 @@ class AboutViewModel @Inject constructor(
 
 	fun accept(intent: AboutStore.Intent) {
 		store.accept(intent)
-	}
-
-	override fun onCleared() {
-		store.dispose()
-		super.onCleared()
 	}
 }

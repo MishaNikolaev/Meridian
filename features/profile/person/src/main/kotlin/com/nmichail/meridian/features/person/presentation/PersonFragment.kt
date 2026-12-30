@@ -41,14 +41,13 @@ class PersonFragment : FullScreenFragment() {
 						userId = arguments.getString("userId").orEmpty(),
 						corporate = arguments.getBoolean("corporate"),
 						state = viewModel.state,
-						event = viewModel.event,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(PersonIntent.Back)
+		viewModel.accept(PersonStore.Intent.Back)
 	}
 }
