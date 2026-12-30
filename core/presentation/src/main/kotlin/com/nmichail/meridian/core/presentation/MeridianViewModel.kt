@@ -1,7 +1,7 @@
 package com.nmichail.meridian.core.presentation
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import com.arkivanov.mvikotlin.core.store.Store
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -9,8 +9,7 @@ import kotlinx.coroutines.launch
 
 abstract class MeridianViewModel : ViewModel() {
 
-	protected fun launchSafe(tryBlock: suspend CoroutineScope.() -> Unit): LaunchBuilder =
-		LaunchBuilder(tryBlock, viewModelScope)
+	protected abstract val store: Store<*, *, *>
 
 	class LaunchBuilder(
 		internal val tryBlock: suspend CoroutineScope.() -> Unit,
@@ -27,5 +26,10 @@ abstract class MeridianViewModel : ViewModel() {
 					catchBlock(exception)
 				}
 			}
+	}
+
+	override fun onCleared() {
+		store.dispose()
+		super.onCleared()
 	}
 }

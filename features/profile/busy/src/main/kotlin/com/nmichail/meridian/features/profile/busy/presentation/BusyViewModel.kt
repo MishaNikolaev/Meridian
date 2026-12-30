@@ -13,7 +13,7 @@ class BusyViewModel @Inject constructor(
 	private val router: BusyRouter,
 ) : MeridianViewModel() {
 
-	private val store = storeFactory.create()
+	override val store = storeFactory.create()
 
 	val state: StateFlow<BusyStore.State> = store.stateFlow(viewModelScope)
 
@@ -29,10 +29,5 @@ class BusyViewModel @Inject constructor(
 
 	fun accept(intent: BusyStore.Intent) {
 		store.accept(intent)
-	}
-
-	override fun onCleared() {
-		store.dispose()
-		super.onCleared()
 	}
 }
