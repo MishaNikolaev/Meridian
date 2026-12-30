@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
@@ -123,6 +124,7 @@ private fun ProfileError(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.page)
+			.testTag(ProfileTags.ROOT)
 			.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
 	) {
 		ProfileHeader()
@@ -172,7 +174,11 @@ private fun ProfileBody(
 		onShown = { onIntent(ProfileIntent.DismissPhotoSaved) },
 	)
 
-	Box(modifier = Modifier.fillMaxSize()) {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.testTag(ProfileTags.ROOT),
+	) {
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
@@ -272,7 +278,8 @@ private fun ProfileHeader() {
 		color = palette.textPrimary,
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(vertical = 4.dp),
+			.padding(vertical = 4.dp)
+			.testTag(ProfileTags.TITLE),
 	)
 }
 
@@ -285,6 +292,7 @@ private fun LogoutRow(onIntent: (ProfileIntent) -> Unit) {
 			.fillMaxWidth()
 			.clip(RoundedCornerShape(20.dp))
 			.background(palette.surface)
+			.testTag(ProfileTags.LOGOUT)
 			.clickable { confirm = true }
 			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
 		verticalAlignment = Alignment.CenterVertically,
