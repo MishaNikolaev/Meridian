@@ -50,14 +50,13 @@ import com.nmichail.meridian.component.ui.snackbar.SuccessSnackBarEffect
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.R
-import com.nmichail.meridian.features.profile.presentation.ProfileIntent
-import com.nmichail.meridian.features.profile.presentation.ProfileState
+import com.nmichail.meridian.features.profile.presentation.ProfileStore
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun ProfileScreen(
-	state: StateFlow<ProfileState>,
-	onIntent: (ProfileIntent) -> Unit,
+	state: StateFlow<ProfileStore.State>,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	devEnabled: Boolean,
 	networkModeName: String?,
 ) {
@@ -66,23 +65,23 @@ fun ProfileScreen(
 	ProfileLoad(onIntent = onIntent)
 
 	when (val current = uiState) {
-		is ProfileState.Initial,
-		is ProfileState.Loading,
-		-> ProfileError(
+		is ProfileStore.State.Initial,
+		is ProfileStore.State.Loading,
+									  -> ProfileError(
 			message = null,
 			onIntent = onIntent,
 			devEnabled = devEnabled,
 			networkModeName = networkModeName,
 		)
 
-		is ProfileState.Error -> ProfileError(
+		is ProfileStore.State.Error   -> ProfileError(
 			message = current.message,
 			onIntent = onIntent,
 			devEnabled = devEnabled,
 			networkModeName = networkModeName,
 		)
 
-		is ProfileState.Content -> ProfileBody(
+		is ProfileStore.State.Content -> ProfileBody(
 			content = current,
 			onIntent = onIntent,
 			devEnabled = devEnabled,
@@ -92,17 +91,17 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileLoad(onIntent: (ProfileIntent) -> Unit) {
+private fun ProfileLoad(onIntent: (ProfileStore.Intent) -> Unit) {
 	val lifecycleOwner = LocalLifecycleOwner.current
 
 	LaunchedEffect(Unit) {
-		onIntent(ProfileIntent.LoadInitialData)
+		onIntent(ProfileStore.Intent.LoadInitialData)
 	}
 
 	DisposableEffect(lifecycleOwner) {
 		val observer = LifecycleEventObserver { _, event ->
 			if (event == Lifecycle.Event.ON_RESUME) {
-				onIntent(ProfileIntent.LoadInitialData)
+				onIntent(ProfileStore.Intent.LoadInitialData)
 			}
 		}
 
@@ -116,7 +115,7 @@ private fun ProfileLoad(onIntent: (ProfileIntent) -> Unit) {
 @Composable
 private fun ProfileError(
 	message: Int?,
-	onIntent: (ProfileIntent) -> Unit,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	devEnabled: Boolean,
 	networkModeName: String?,
 ) {
@@ -125,7 +124,12 @@ private fun ProfileError(
 			.fillMaxSize()
 			.background(palette.page)
 			.testTag(ProfileTags.ROOT)
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				top = 8.dp,
+				bottom = 16.dp
+			),
 	) {
 		ProfileHeader()
 
@@ -148,31 +152,30 @@ private fun ProfileError(
 
 		AppearanceBlock(
 			version = appVersion(),
+			content = null,
 			devEnabled = devEnabled,
 			networkModeName = networkModeName,
 			onIntent = onIntent,
-			onPlan = { onIntent(ProfileIntent.OpenPlan) },
-			onAbout = { onIntent(ProfileIntent.OpenAbout) },
-			onNotifications = {},
 		)
 	}
 }
 
 @Composable
 private fun ProfileBody(
-	content: ProfileState.Content,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	devEnabled: Boolean,
 	networkModeName: String?,
 ) {
 	val snackBarHostState = remember { SnackbarHostState() }
-	val saved = stringResource(R.string.profile_photo_saved)
 
 	SuccessSnackBarEffect(
 		show = content.photoSaved,
-		message = saved,
+		message = stringResource(R.string.profile_photo_saved),
 		snackBarHostState = snackBarHostState,
-		onShown = { onIntent(ProfileIntent.DismissPhotoSaved) },
+		onConsumed = {
+			onIntent(ProfileStore.Intent.DismissPhotoSaved)
+		},
 	)
 
 	Box(
@@ -197,15 +200,18 @@ private fun ProfileBody(
 			snackBarHostState = snackBarHostState,
 			modifier = Modifier
 				.align(Alignment.BottomCenter)
-				.padding(horizontal = 16.dp, vertical = 24.dp),
+				.padding(
+					horizontal = 16.dp,
+					vertical = 24.dp
+				),
 		)
 	}
 }
 
 @Composable
 private fun ColumnScope.ProfileList(
-	content: ProfileState.Content,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	devEnabled: Boolean,
 	networkModeName: String?,
 ) {
@@ -214,57 +220,32 @@ private fun ColumnScope.ProfileList(
 			.weight(1f)
 			.fillMaxWidth()
 			.verticalScroll(rememberScrollState())
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				top = 8.dp,
+				bottom = 16.dp
+			),
 		verticalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		ProfileHeader()
 
 		IdentityCard(
-			name = content.name,
-			status = content.status,
-			vacationUntil = content.vacationUntil,
-			online = content.online,
-			lastSeenAt = content.lastSeenAt,
-			draft = content.statusDraft,
-			photo = content.photo,
-			installing = content.installing,
+			content = content,
 			onIntent = onIntent,
 		)
 
 		CorporateFacts(
-			host = content.host,
-			division = content.division,
-			department = content.department,
-			position = content.position,
-			manager = content.manager,
-			managerId = content.managerId,
-			email = content.email,
+			content = content,
 			onIntent = onIntent,
 		)
-
-		var notificationsOpen by remember { mutableStateOf(false) }
 
 		AppearanceBlock(
 			version = appVersion(),
+			content = content,
 			devEnabled = devEnabled,
 			networkModeName = networkModeName,
 			onIntent = onIntent,
-			onPlan = { onIntent(ProfileIntent.OpenPlan) },
-			onAbout = { onIntent(ProfileIntent.OpenAbout) },
-			onNotifications = {
-				if (content.pushSettings.isNotEmpty()) {
-					notificationsOpen = true
-				}
-			},
-		)
-
-		NotificationsDialog(
-			open = notificationsOpen,
-			settings = content.pushSettings,
-			updatingId = content.updatingPushId,
-			locked = content.vacationUntil.isNotEmpty(),
-			onIntent = onIntent,
-			onDismiss = { notificationsOpen = false },
 		)
 
 		LogoutRow(onIntent = onIntent)
@@ -285,7 +266,7 @@ private fun ProfileHeader() {
 }
 
 @Composable
-private fun LogoutRow(onIntent: (ProfileIntent) -> Unit) {
+private fun LogoutRow(onIntent: (ProfileStore.Intent) -> Unit) {
 	var confirm by remember { mutableStateOf(false) }
 
 	Row(
@@ -295,7 +276,12 @@ private fun LogoutRow(onIntent: (ProfileIntent) -> Unit) {
 			.background(palette.surface)
 			.testTag(ProfileTags.LOGOUT)
 			.clickable { confirm = true }
-			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+			.padding(
+				start = 16.dp,
+				end = 14.dp,
+				top = 14.dp,
+				bottom = 14.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Text(
@@ -315,20 +301,16 @@ private fun LogoutRow(onIntent: (ProfileIntent) -> Unit) {
 
 	if (confirm) {
 		LogoutDialog(
+			onIntent = onIntent,
 			onDismiss = { confirm = false },
-			onConfirm = {
-				confirm = false
-
-				onIntent(ProfileIntent.Logout)
-			},
 		)
 	}
 }
 
 @Composable
 private fun LogoutDialog(
+	onIntent: (ProfileStore.Intent) -> Unit,
 	onDismiss: () -> Unit,
-	onConfirm: () -> Unit,
 ) {
 	MUiDialog(
 		model = MUiDialogModel(
@@ -344,7 +326,10 @@ private fun LogoutDialog(
 		),
 		onDismiss = onDismiss,
 		onCancel = onDismiss,
-		onConfirm = onConfirm,
+		onConfirm = {
+			onDismiss()
+			onIntent(ProfileStore.Intent.Logout)
+		},
 		onOptionSelected = {},
 	)
 }

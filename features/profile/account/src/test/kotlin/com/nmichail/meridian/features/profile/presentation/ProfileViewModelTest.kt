@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.profile.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.component.photopicker.domain.usecase.InstallPhotoUseCase
 import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
@@ -42,14 +43,17 @@ class ProfileViewModelTest {
 	private val router: ProfileRouter = mock()
 	private val errorDelegate: ErrorDelegate = mock()
 	private val viewModel = ProfileViewModel(
-		loadProfileUseCase = loadProfileUseCase,
-		installPhotoUseCase = installPhotoUseCase,
-		savePersonPhotoUseCase = savePersonPhotoUseCase,
-		saveStatusUseCase = saveStatusUseCase,
-		logoutUseCase = logoutUseCase,
-		getPushSettingsUseCase = getPushSettingsUseCase,
-		updatePushSettingsUseCase = updatePushSettingsUseCase,
-		errorDelegate = errorDelegate,
+		storeFactory = ProfileStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			loadProfileUseCase = loadProfileUseCase,
+			installPhotoUseCase = installPhotoUseCase,
+			savePersonPhotoUseCase = savePersonPhotoUseCase,
+			saveStatusUseCase = saveStatusUseCase,
+			logoutUseCase = logoutUseCase,
+			getPushSettingsUseCase = getPushSettingsUseCase,
+			updatePushSettingsUseCase = updatePushSettingsUseCase,
+			errorDelegate = errorDelegate,
+		),
 		router = router,
 	)
 	private val account = ProfileAccount(
@@ -74,10 +78,10 @@ class ProfileViewModelTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
 		assertEquals(
-			ProfileState.Content(
+			ProfileStore.State.Content(
 				name = account.name,
 				email = account.email,
 				status = account.status,
@@ -108,15 +112,15 @@ class ProfileViewModelTest {
 	fun `load profile failure EXPECT error`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doThrowSafe IOException()
 		whenever(
-			errorDelegate.processBlockingError(any(), any<ProfileIntent>(), anyOrNull()),
+			errorDelegate.processBlockingError(any(), any<ProfileStore.Intent>(), anyOrNull()),
 		) doReturn BlockingErrorProcessResult.NotHandled(
-			recommended = ErrorReactionOptions.RetryOnly(ProfileIntent.LoadInitialData),
+			recommended = ErrorReactionOptions.RetryOnly(ProfileStore.Intent.LoadInitialData),
 		)
 
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
 		assertEquals(
-			ProfileState.Error(
+			ProfileStore.State.Error(
 				message = NetworkR.string.error_no_connection,
 				loggingOut = false,
 			),
@@ -131,15 +135,15 @@ class ProfileViewModelTest {
 			httpStatus = 500,
 		)
 		whenever(
-			errorDelegate.processBlockingError(any(), any<ProfileIntent>(), anyOrNull()),
+			errorDelegate.processBlockingError(any(), any<ProfileStore.Intent>(), anyOrNull()),
 		) doReturn BlockingErrorProcessResult.NotHandled(
-			recommended = ErrorReactionOptions.RetryOnly(ProfileIntent.LoadInitialData),
+			recommended = ErrorReactionOptions.RetryOnly(ProfileStore.Intent.LoadInitialData),
 		)
 
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
 		assertEquals(
-			ProfileState.Error(
+			ProfileStore.State.Error(
 				message = NetworkR.string.error_server,
 				loggingOut = false,
 			),
@@ -153,11 +157,11 @@ class ProfileViewModelTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doReturn photoId
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		viewModel.applyIntent(ProfileIntent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
+		viewModel.accept(ProfileStore.Intent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
 
-		assertEquals(photoId, (viewModel.state.value as ProfileState.Content).photo)
+		assertEquals(photoId, (viewModel.state.value as ProfileStore.State.Content).photo)
 	}
 
 	@Test
@@ -165,11 +169,11 @@ class ProfileViewModelTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doReturn "photo-1"
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		viewModel.applyIntent(ProfileIntent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
+		viewModel.accept(ProfileStore.Intent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
 
-		assertEquals(true, (viewModel.state.value as ProfileState.Content).photoSaved)
+		assertEquals(true, (viewModel.state.value as ProfileStore.State.Content).photoSaved)
 	}
 
 	@Test
@@ -177,23 +181,23 @@ class ProfileViewModelTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(installPhotoUseCase.invoke(any(), any())) doThrowSafe IOException()
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		viewModel.applyIntent(ProfileIntent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
+		viewModel.accept(ProfileStore.Intent.InstallPhoto(bytes = byteArrayOf(1), type = "image/jpeg"))
 
-		assertEquals("", (viewModel.state.value as ProfileState.Content).photo)
+		assertEquals("", (viewModel.state.value as ProfileStore.State.Content).photo)
 	}
 
 	@Test
 	fun `reload profile EXPECT updated vacation status`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
 		whenever(loadProfileUseCase.invoke()) doReturn account.copy(vacationUntil = "14.01.2027")
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		assertEquals("14.01.2027", (viewModel.state.value as ProfileState.Content).vacationUntil)
+		assertEquals("14.01.2027", (viewModel.state.value as ProfileStore.State.Content).vacationUntil)
 	}
 
 	@Test
@@ -202,32 +206,32 @@ class ProfileViewModelTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
 		whenever(saveStatusUseCase.invoke(status)) doReturn status
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
-		viewModel.applyIntent(ProfileIntent.StartStatus)
-		viewModel.applyIntent(ProfileIntent.ChangeStatus(value = status))
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.StartStatus)
+		viewModel.accept(ProfileStore.Intent.ChangeStatus(value = status))
 
-		viewModel.applyIntent(ProfileIntent.SaveStatus)
+		viewModel.accept(ProfileStore.Intent.SaveStatus)
 
-		assertEquals(status, (viewModel.state.value as ProfileState.Content).status)
+		assertEquals(status, (viewModel.state.value as ProfileStore.State.Content).status)
 	}
 
 	@Test
 	fun `navigate to about EXPECT router method invocation`() = runTest {
-		viewModel.applyIntent(ProfileIntent.OpenAbout)
+		viewModel.accept(ProfileStore.Intent.OpenAbout)
 
 		verify(router).navigateToAbout()
 	}
 
 	@Test
 	fun `navigate to busy EXPECT router method invocation`() = runTest {
-		viewModel.applyIntent(ProfileIntent.OpenPlan)
+		viewModel.accept(ProfileStore.Intent.OpenPlan)
 
 		verify(router).navigateToBusy()
 	}
 
 	@Test
 	fun `open network selection EXPECT network selection screen`() = runTest {
-		viewModel.applyIntent(ProfileIntent.OpenNetworkSelection)
+		viewModel.accept(ProfileStore.Intent.OpenNetworkSelection)
 
 		verify(router).navigateToNetworkSelection()
 	}
@@ -236,9 +240,9 @@ class ProfileViewModelTest {
 	fun `open manager EXPECT person screen`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		viewModel.applyIntent(ProfileIntent.OpenManager)
+		viewModel.accept(ProfileStore.Intent.OpenManager)
 
 		verify(router).navigateToPerson(account.managerId)
 	}
@@ -247,32 +251,32 @@ class ProfileViewModelTest {
 	fun `open manager without id EXPECT stay`() = runTest {
 		whenever(loadProfileUseCase.invoke()) doReturn account.copy(managerId = "")
 		whenever(getPushSettingsUseCase.invoke()) doReturn emptyList()
-		viewModel.applyIntent(ProfileIntent.LoadInitialData)
+		viewModel.accept(ProfileStore.Intent.LoadInitialData)
 
-		viewModel.applyIntent(ProfileIntent.OpenManager)
+		viewModel.accept(ProfileStore.Intent.OpenManager)
 
 		verify(router, never()).navigateToPerson(any())
 	}
 
 	@Test
 	fun `log out EXPECT logout use case invocation`() = runTest {
-		viewModel.applyIntent(ProfileIntent.Logout)
+		viewModel.accept(ProfileStore.Intent.Logout)
 
 		verify(logoutUseCase).invoke()
 	}
 
 	@Test
 	fun `log out EXPECT navigate to workspace`() = runTest {
-		viewModel.applyIntent(ProfileIntent.Logout)
+		viewModel.accept(ProfileStore.Intent.Logout)
 
 		verify(router).navigateToWorkspace()
 	}
 
 	@Test
 	fun `second log out EXPECT single logout`() = runTest {
-		viewModel.applyIntent(ProfileIntent.Logout)
+		viewModel.accept(ProfileStore.Intent.Logout)
 
-		viewModel.applyIntent(ProfileIntent.Logout)
+		viewModel.accept(ProfileStore.Intent.Logout)
 
 		verify(logoutUseCase, times(1)).invoke()
 	}
@@ -281,7 +285,7 @@ class ProfileViewModelTest {
 	fun `log out failure EXPECT navigate to workspace`() = runTest {
 		whenever(logoutUseCase.invoke()) doThrowSafe IOException()
 
-		viewModel.applyIntent(ProfileIntent.Logout)
+		viewModel.accept(ProfileStore.Intent.Logout)
 
 		verify(router).navigateToWorkspace()
 	}

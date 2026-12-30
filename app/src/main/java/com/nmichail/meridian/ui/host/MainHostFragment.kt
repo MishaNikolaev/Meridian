@@ -141,7 +141,7 @@ class MainHostFragment : FullScreenFragment() {
 						profile = {
 							ProfileScreen(
 								state = viewModel.state,
-								onIntent = viewModel::applyIntent,
+								onIntent = viewModel::accept,
 								devEnabled = networkConfig.canSelectMode,
 								networkModeName = when {
 									!networkConfig.canSelectMode -> null
