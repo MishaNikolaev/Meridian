@@ -4,6 +4,7 @@ import com.arkivanov.mvikotlin.core.store.Reducer
 import com.arkivanov.mvikotlin.core.store.SimpleBootstrapper
 import com.arkivanov.mvikotlin.core.store.Store
 import com.arkivanov.mvikotlin.core.store.StoreFactory
+import com.arkivanov.mvikotlin.logging.store.LoggingStoreFactory
 import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.core.network.error.userMessage
@@ -27,7 +28,7 @@ class BusyStoreFactory @Inject constructor(
 ) {
 
 	internal fun create(): BusyStore =
-		object : BusyStore, Store<Intent, State, Label> by storeFactory.create(
+		object : BusyStore, Store<Intent, State, Label> by LoggingStoreFactory(storeFactory).create(
 			name = "BusyStore",
 			initialState = State.Initial,
 			bootstrapper = SimpleBootstrapper(Action.Load),
