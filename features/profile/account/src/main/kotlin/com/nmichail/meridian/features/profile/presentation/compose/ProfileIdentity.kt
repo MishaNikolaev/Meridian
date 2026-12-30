@@ -36,24 +36,17 @@ import com.nmichail.meridian.component.ui.status.statusNote
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.R
-import com.nmichail.meridian.features.profile.presentation.ProfileIntent
+import com.nmichail.meridian.features.profile.presentation.ProfileStore
 
 @Composable
 internal fun IdentityCard(
-	name: String,
-	status: String,
-	vacationUntil: String,
-	online: Boolean,
-	lastSeenAt: String,
-	draft: String?,
-	photo: String,
-	installing: Boolean,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
 	var picking by remember { mutableStateOf(false) }
 
 	val openPicker = {
-		if (!installing) {
+		if (!content.installing) {
 			picking = true
 		}
 	}
@@ -71,38 +64,45 @@ internal fun IdentityCard(
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			PhotoMark(
-				name = name,
-				photoId = photo,
-				enabled = !installing,
+				name = content.name,
+				photoId = content.photo,
+				enabled = !content.installing,
 				onOpen = openPicker,
 			)
 
 			Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
 				Text(
-					text = name,
+					text = content.name,
 					style = MeridianType.titleCard,
 					color = palette.textPrimary,
 					modifier = Modifier.testTag(ProfileTags.NAME),
 				)
 
-				ProfileStatusNote(online = online, lastSeenAt = lastSeenAt)
+				ProfileStatusNote(
+					online = content.online,
+					lastSeenAt = content.lastSeenAt
+				)
 			}
 		}
 
 		StatusEditor(
-			status = status,
-			draft = draft,
+			content = content,
 			onIntent = onIntent,
 		)
 
-		VacationBanner(until = vacationUntil)
+		VacationBanner(until = content.vacationUntil)
 	}
 
 	PhotoPicker(
 		open = picking,
 		onDismiss = { picking = false },
 		onPhoto = { bytes, type ->
-			onIntent(ProfileIntent.InstallPhoto(bytes = bytes, type = type))
+			onIntent(
+				ProfileStore.Intent.InstallPhoto(
+					bytes = bytes,
+					type = type
+				)
+			)
 		},
 	)
 }
@@ -129,21 +129,20 @@ private fun ProfileStatusNote(online: Boolean, lastSeenAt: String) {
 
 @Composable
 private fun StatusEditor(
-	status: String,
-	draft: String?,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
+	val draft = content.statusDraft
+
 	if (draft == null) {
 		StatusButton(
-			text = status.ifEmpty { stringResource(R.string.profile_set_status) },
-			icon = status.isEmpty(),
-			onClick = { onIntent(ProfileIntent.StartStatus) },
+			text = content.status.ifEmpty { stringResource(R.string.profile_set_status) },
+			icon = content.status.isEmpty(),
+			onIntent = onIntent,
 		)
 
 		return
 	}
-
-	val save = { onIntent(ProfileIntent.SaveStatus) }
 
 	Row(
 		verticalAlignment = Alignment.CenterVertically,
@@ -155,24 +154,30 @@ private fun StatusEditor(
 				value = draft,
 				placeholder = stringResource(R.string.profile_set_status),
 			),
-			onValueChange = { value -> onIntent(ProfileIntent.ChangeStatus(value = value)) },
-			onDone = save,
+			onValueChange = { value ->
+				onIntent(ProfileStore.Intent.ChangeStatus(value = value))
+			},
+			onDone = {
+				onIntent(ProfileStore.Intent.SaveStatus)
+			},
 			modifier = Modifier
 				.weight(1f)
 				.testTag(ProfileTags.STATUS_FIELD),
 		)
 
-		StatusCheck(onClick = save)
+		StatusCheck(onIntent = onIntent)
 	}
 }
 
 @Composable
-private fun StatusCheck(onClick: () -> Unit) {
+private fun StatusCheck(onIntent: (ProfileStore.Intent) -> Unit) {
 	Box(
 		modifier = Modifier
 			.size(32.dp)
 			.testTag(ProfileTags.STATUS_SAVE)
-			.clickable(onClick = onClick),
+			.clickable {
+				onIntent(ProfileStore.Intent.SaveStatus)
+			},
 		contentAlignment = Alignment.Center,
 	) {
 		Image(
@@ -188,19 +193,25 @@ private fun StatusCheck(onClick: () -> Unit) {
 private fun StatusButton(
 	text: String,
 	icon: Boolean,
-	onClick: () -> Unit,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable(onClick = onClick)
-			.border(width = 1.dp,
+			.clickable {
+				onIntent(ProfileStore.Intent.StartStatus)
+			}
+			.border(
+				width = 1.dp,
 				color = palette.borderDefault,
 				shape = RoundedCornerShape(14.dp)
 			)
 			.clip(RoundedCornerShape(14.dp))
 			.background(palette.field)
-			.padding(horizontal = 14.dp, vertical = 12.dp),
+			.padding(
+				horizontal = 14.dp,
+				vertical = 12.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {

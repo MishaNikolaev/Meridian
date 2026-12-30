@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.profile.di
 
 import androidx.lifecycle.ViewModel
+import com.arkivanov.mvikotlin.core.store.StoreFactory
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.di.PerFeature
 import com.nmichail.meridian.core.presentation.di.ViewModelKey
 import com.nmichail.meridian.features.profile.data.api.ProfileApi
@@ -23,6 +25,10 @@ abstract class ProfileModule {
 		@PerFeature
 		@JvmStatic
 		fun provideProfileApi(ktorfit: Ktorfit): ProfileApi = ktorfit.createProfileApi()
+
+		@Provides
+		@JvmStatic
+		fun provideStoreFactory(): StoreFactory = DefaultStoreFactory()
 	}
 
 	@Binds

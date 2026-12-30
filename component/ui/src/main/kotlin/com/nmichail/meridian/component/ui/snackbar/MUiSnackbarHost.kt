@@ -62,7 +62,7 @@ fun SuccessSnackBarEffect(
 	show: Boolean,
 	message: String,
 	snackBarHostState: SnackbarHostState,
-	onShown: () -> Unit,
+	onConsumed: () -> Unit,
 ) {
 	val scope = rememberCoroutineScope()
 
@@ -70,7 +70,7 @@ fun SuccessSnackBarEffect(
 		if (show) {
 			scope.showSuccessSnackBar(snackBarHostState = snackBarHostState, message = message)
 
-			onShown()
+			onConsumed()
 		}
 	}
 }

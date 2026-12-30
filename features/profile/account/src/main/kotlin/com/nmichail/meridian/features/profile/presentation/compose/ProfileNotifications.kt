@@ -38,75 +38,44 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.R
-import com.nmichail.meridian.features.profile.presentation.ProfileIntent
+import com.nmichail.meridian.features.profile.presentation.ProfileStore
 import com.nmichail.meridian.shared.push.domain.entity.PushSettings
 
 @Composable
 internal fun NotificationsDialog(
-	open: Boolean,
-	settings: List<PushSettings>,
-	updatingId: Int?,
-	locked: Boolean,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	onDismiss: () -> Unit,
 ) {
-	if (!open || settings.isEmpty()) {
+	if (content.pushSettings.isEmpty()) {
 		return
-	}
-
-	val context = LocalContext.current
-	var pendingToggle by remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
-	val permissionLauncher = rememberLauncherForActivityResult(
-		ActivityResultContracts.RequestPermission(),
-	) { granted ->
-		val pending = pendingToggle
-		pendingToggle = null
-		if (granted && pending != null) {
-			onIntent(ProfileIntent.TogglePushSetting(id = pending.first, enabled = pending.second))
-		}
 	}
 
 	Dialog(onDismissRequest = onDismiss) {
 		NotificationsDialogCard(
-			settings = settings,
-			updatingId = updatingId,
-			locked = locked,
+			content = content,
+			onIntent = onIntent,
 			onDismiss = onDismiss,
-			onToggle = { id, enabled ->
-				if (enabled && !notificationsGranted(context)) {
-					pendingToggle = id to true
-					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-						permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-					} else {
-						onIntent(ProfileIntent.TogglePushSetting(id = id, enabled = true))
-					}
-				} else {
-					onIntent(ProfileIntent.TogglePushSetting(id = id, enabled = enabled))
-				}
-			},
 		)
 	}
 }
 
 @Composable
 private fun NotificationsDialogCard(
-	settings: List<PushSettings>,
-	updatingId: Int?,
-	locked: Boolean,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 	onDismiss: () -> Unit,
-	onToggle: (id: Int, enabled: Boolean) -> Unit,
 ) {
-	val shape = RoundedCornerShape(28.dp)
 	Column(
 		modifier = Modifier
 			.width(312.dp)
 			.shadow(
 				elevation = 6.dp,
-				shape = shape,
+				shape = RoundedCornerShape(28.dp),
 				ambientColor = palette.elevation3,
 				spotColor = palette.elevation3,
 			)
-			.clip(shape)
+			.clip(RoundedCornerShape(28.dp))
 			.background(palette.surface)
 			.padding(24.dp)
 			.fillMaxWidth(),
@@ -119,10 +88,8 @@ private fun NotificationsDialogCard(
 		)
 
 		NotificationsSettingsList(
-			settings = settings,
-			updatingId = updatingId,
-			locked = locked,
-			onToggle = onToggle,
+			content = content,
+			onIntent = onIntent,
 		)
 
 		Row(
@@ -136,7 +103,10 @@ private fun NotificationsDialogCard(
 				modifier = Modifier
 					.clip(RoundedCornerShape(8.dp))
 					.clickable(onClick = onDismiss)
-					.padding(horizontal = 12.dp, vertical = 8.dp),
+					.padding(
+						horizontal = 12.dp,
+						vertical = 8.dp
+					),
 			)
 		}
 	}
@@ -144,17 +114,15 @@ private fun NotificationsDialogCard(
 
 @Composable
 private fun NotificationsSettingsList(
-	settings: List<PushSettings>,
-	updatingId: Int?,
-	locked: Boolean,
-	onToggle: (id: Int, enabled: Boolean) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
 	Column(modifier = Modifier.fillMaxWidth()) {
-		settings.forEach { item ->
+		content.pushSettings.forEach { item ->
 			PushSettingRow(
 				item = item,
-				enabled = updatingId == null && !locked,
-				onToggle = { enabled -> onToggle(item.id, enabled) },
+				enabled = content.updatingPushId == null && content.vacationUntil.isEmpty(),
+				onIntent = onIntent,
 			)
 		}
 	}
@@ -164,8 +132,20 @@ private fun NotificationsSettingsList(
 private fun PushSettingRow(
 	item: PushSettings,
 	enabled: Boolean,
-	onToggle: (Boolean) -> Unit,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
+	val context = LocalContext.current
+	var pendingEnable by remember { mutableStateOf(false) }
+	val permissionLauncher = rememberLauncherForActivityResult(
+		ActivityResultContracts.RequestPermission(),
+	) { granted ->
+		if (granted && pendingEnable) {
+			onIntent(ProfileStore.Intent.TogglePushSetting(id = item.id, enabled = true))
+		}
+
+		pendingEnable = false
+	}
+
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -185,11 +165,21 @@ private fun PushSettingRow(
 			model = MUiSwitchModel(checked = item.enabled),
 			onClick = {
 				if (enabled) {
-					onToggle(!item.enabled)
+					val next = !item.enabled
+					if (next && !notificationsGranted(context)) {
+						pendingEnable = true
+						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+							permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+						} else {
+							onIntent(ProfileStore.Intent.TogglePushSetting(id = item.id, enabled = true))
+						}
+					} else {
+						onIntent(ProfileStore.Intent.TogglePushSetting(id = item.id, enabled = next))
+					}
 				}
 			},
 			compact = true,
-			activeColor = if (dark) Color(color = 0xFFB8BDC6) else palette.textPrimary,
+			activeColor = palette.controlActive,
 			thumbColor = if (dark && item.enabled) Color.Black else palette.controlThumb,
 			modifier = Modifier.scale(scaleX = 0.85f, scaleY = 0.9f),
 		)

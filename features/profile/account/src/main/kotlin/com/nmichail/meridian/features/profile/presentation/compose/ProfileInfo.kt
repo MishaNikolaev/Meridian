@@ -35,36 +35,23 @@ import com.nmichail.meridian.component.ui.theme.label
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.themeChoice
 import com.nmichail.meridian.features.profile.R
-import com.nmichail.meridian.features.profile.presentation.ProfileIntent
+import com.nmichail.meridian.features.profile.presentation.ProfileStore
 
 @Composable
 internal fun CorporateFacts(
-	host: String,
-	division: String,
-	department: String,
-	position: String,
-	manager: String,
-	managerId: String,
-	email: String,
-	onIntent: (ProfileIntent) -> Unit,
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
-	val lines = corporateLines(
-		host = host,
-		division = division,
-		department = department,
-		position = position,
-		manager = manager,
-		managerId = managerId,
-		email = email,
-		onIntent = onIntent,
-	)
-
-	if (lines.isEmpty()) {
+	if (!corporateVisible(content)) {
 		return
 	}
 
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-		SectionTitle(stringResource(R.string.profile_corporate))
+		Text(
+			text = stringResource(R.string.profile_corporate),
+			style = MeridianType.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+			color = palette.textSecondary,
+		)
 
 		Column(
 			modifier = Modifier
@@ -73,73 +60,156 @@ internal fun CorporateFacts(
 				.background(palette.surface)
 				.padding(vertical = 4.dp),
 		) {
-			lines.forEachIndexed { index, line ->
-				InfoLine(line)
-
-				if (index != lines.lastIndex) {
-					BoxDivider(start = 44.dp)
-				}
-			}
+			val workShown = CorporateWork(content)
+			CorporatePerson(
+				content = content,
+				onIntent = onIntent,
+				workShown = workShown,
+			)
 		}
 	}
 }
 
-private fun corporateLines(
-	host: String,
-	division: String,
-	department: String,
-	position: String,
-	manager: String,
-	managerId: String,
-	email: String,
-	onIntent: (ProfileIntent) -> Unit,
-): List<FactLine> = listOfNotNull(
-	host.takeIf { value -> value.isNotBlank() }?.let { value ->
-		FactLine(R.drawable.ic_profile_server, value, R.string.profile_server, tag = ProfileTags.HOST)
-	},
-	division.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_people, value, R.string.profile_division, tag = ProfileTags.DIVISION)
-	},
-	department.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_people, value, R.string.profile_department, tag = ProfileTags.DEPARTMENT)
-	},
-	position.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_work, value, R.string.profile_position, tag = ProfileTags.POSITION)
-	},
-	manager.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(
-			icon = R.drawable.ic_profile_people,
-			value = value,
-			label = R.string.profile_manager,
-			tag = ProfileTags.MANAGER,
-			link = managerId.isNotEmpty(),
-			onClick = if (managerId.isEmpty()) {
-				null
-			} else {
-				{ onIntent(ProfileIntent.OpenManager) }
-			},
-		)
-	},
-	email.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_mail, value, R.string.profile_email, tag = ProfileTags.EMAIL)
-	},
-)
+private fun corporateVisible(content: ProfileStore.State.Content): Boolean {
+	if (content.host.isNotBlank()) {
+		return true
+	}
 
-private data class FactLine(
-	val icon: Int,
-	val value: String,
-	val label: Int,
-	val tag: String? = null,
-	val link: Boolean = false,
-	val onClick: (() -> Unit)? = null,
-)
+	if (content.division.isNotEmpty()) {
+		return true
+	}
+
+	if (content.department.isNotEmpty()) {
+		return true
+	}
+
+	if (content.position.isNotEmpty()) {
+		return true
+	}
+
+	if (content.manager.isNotEmpty()) {
+		return true
+	}
+
+	return content.email.isNotEmpty()
+}
 
 @Composable
-private fun InfoLine(line: FactLine) {
-	val action = if (line.onClick == null) {
+private fun CorporateWork(content: ProfileStore.State.Content): Boolean {
+	var previous = false
+
+	if (content.host.isNotBlank()) {
+		InfoLine(
+			icon = R.drawable.ic_profile_server,
+			value = content.host,
+			label = R.string.profile_server,
+			tag = ProfileTags.HOST,
+		)
+		previous = true
+	}
+
+	if (content.division.isNotEmpty()) {
+		if (previous) {
+			BoxDivider(start = 44.dp)
+		}
+
+		InfoLine(
+			icon = R.drawable.ic_profile_people,
+			value = content.division,
+			label = R.string.profile_division,
+			tag = ProfileTags.DIVISION,
+		)
+		previous = true
+	}
+
+	if (content.department.isNotEmpty()) {
+		if (previous) {
+			BoxDivider(start = 44.dp)
+		}
+
+		InfoLine(
+			icon = R.drawable.ic_profile_people,
+			value = content.department,
+			label = R.string.profile_department,
+			tag = ProfileTags.DEPARTMENT,
+		)
+		previous = true
+	}
+
+	if (content.position.isNotEmpty()) {
+		if (previous) {
+			BoxDivider(start = 44.dp)
+		}
+
+		InfoLine(
+			icon = R.drawable.ic_profile_work,
+			value = content.position,
+			label = R.string.profile_position,
+			tag = ProfileTags.POSITION,
+		)
+		previous = true
+	}
+
+	return previous
+}
+
+@Composable
+private fun CorporatePerson(
+	content: ProfileStore.State.Content,
+	onIntent: (ProfileStore.Intent) -> Unit,
+	workShown: Boolean,
+) {
+	var previous = workShown
+
+	if (content.manager.isNotEmpty()) {
+		if (previous) {
+			BoxDivider(start = 44.dp)
+		}
+
+		InfoLine(
+			icon = R.drawable.ic_profile_people,
+			value = content.manager,
+			label = R.string.profile_manager,
+			tag = ProfileTags.MANAGER,
+			link = content.managerId.isNotEmpty(),
+			onClick = if (content.managerId.isEmpty()) {
+				null
+			} else {
+				{
+					onIntent(ProfileStore.Intent.OpenManager)
+				}
+			},
+		)
+		previous = true
+	}
+
+	if (content.email.isNotEmpty()) {
+		if (previous) {
+			BoxDivider(start = 44.dp)
+		}
+
+		InfoLine(
+			icon = R.drawable.ic_profile_mail,
+			value = content.email,
+			label = R.string.profile_email,
+			tag = ProfileTags.EMAIL,
+		)
+	}
+}
+
+@Composable
+private fun InfoLine(
+	icon: Int,
+	value: String,
+	label: Int,
+	tag: String? = null,
+	link: Boolean = false,
+	onClick: (() -> Unit)? = null,
+) {
+	val action = if (onClick == null) {
 		Modifier
 	} else {
-		Modifier.clickable(onClick = line.onClick)
+		Modifier.clickable(onClick = onClick)
 	}
 
 	Row(
@@ -151,7 +221,7 @@ private fun InfoLine(line: FactLine) {
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 	) {
 		Image(
-			painter = painterResource(line.icon),
+			painter = painterResource(icon),
 			contentDescription = null,
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier.size(20.dp),
@@ -159,14 +229,18 @@ private fun InfoLine(line: FactLine) {
 
 		Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
 			Text(
-				text = line.value,
+				text = value,
 				style = MeridianType.bodyDefault,
-				color = if (line.link) palette.accentPrimary else palette.textPrimary,
-				modifier = Modifier.then(line.tag?.let { Modifier.testTag(it) } ?: Modifier),
+				color = if (link) palette.accentPrimary else palette.textPrimary,
+				modifier = Modifier.then(
+					tag?.let {
+						Modifier.testTag(it)
+					} ?: Modifier
+				),
 			)
 
 			Text(
-				text = stringResource(line.label),
+				text = stringResource(label),
 				style = MeridianType.captionSmall,
 				color = palette.textSecondary,
 			)
@@ -177,111 +251,108 @@ private fun InfoLine(line: FactLine) {
 @Composable
 internal fun AppearanceBlock(
 	version: String,
+	content: ProfileStore.State.Content?,
 	devEnabled: Boolean,
 	networkModeName: String?,
-	onIntent: (ProfileIntent) -> Unit,
-	onPlan: () -> Unit,
-	onAbout: () -> Unit,
-	onNotifications: () -> Unit,
+	onIntent: (ProfileStore.Intent) -> Unit,
 ) {
-	var open by remember { mutableStateOf(false) }
+	var themeOpen by remember { mutableStateOf(false) }
+	var notificationsOpen by remember { mutableStateOf(false) }
 	val choice = themeChoice()
 
-	MoreBlock(
-		version = version,
-		theme = stringResource(choice.label()),
-		onAppearance = { open = true },
-		onNotifications = onNotifications,
-		onPlan = onPlan,
-		onAbout = onAbout,
-		devEnabled = devEnabled,
-		networkModeName = networkModeName,
-		onNetworkSelection = { onIntent(ProfileIntent.OpenNetworkSelection) },
-	)
+	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+		Text(
+			text = stringResource(R.string.profile_more),
+			style = MeridianType.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+			color = palette.textSecondary,
+		)
+
+		MoreLines(
+			version = version,
+			theme = stringResource(choice.label()),
+			content = content,
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
+			onIntent = onIntent,
+			onAppearance = { themeOpen = true },
+			onNotifications = { notificationsOpen = true },
+		)
+	}
 
 	ThemeDialog(
-		open = open,
-		onDismiss = { open = false },
+		open = themeOpen,
+		onDismiss = { themeOpen = false },
 	)
-}
 
-@Composable
-internal fun MoreBlock(
-	version: String,
-	theme: String,
-	onAppearance: () -> Unit,
-	onNotifications: () -> Unit,
-	onPlan: () -> Unit,
-	onAbout: () -> Unit,
-	devEnabled: Boolean,
-	networkModeName: String?,
-	onNetworkSelection: () -> Unit,
-) {
-	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-		SectionTitle(stringResource(R.string.profile_more))
-
-		Column(
-			modifier = Modifier
-				.fillMaxWidth()
-				.clip(RoundedCornerShape(20.dp))
-				.background(palette.surface)
-				.padding(vertical = 4.dp),
-		) {
-			MoreLine(
-				icon = R.drawable.ic_profile_palette,
-				title = R.string.profile_appearance,
-				value = theme,
-				tag = ProfileTags.APPEARANCE,
-				onClick = onAppearance,
-			)
-
-			BoxDivider(start = 58.dp)
-
-			MoreLine(
-				icon = R.drawable.ic_profile_bell,
-				title = R.string.profile_notifications,
-				onClick = onNotifications,
-			)
-
-			BoxDivider(start = 58.dp)
-
-			MoreLine(
-				icon = R.drawable.ic_profile_calendar,
-				title = R.string.profile_plan,
-				tag = ProfileTags.PLAN,
-				onClick = onPlan,
-			)
-
-			BoxDivider(start = 58.dp)
-
-			MoreLine(
-				icon = R.drawable.ic_profile_info,
-				title = R.string.profile_about,
-				value = version,
-				tag = ProfileTags.ABOUT,
-				onClick = onAbout,
-			)
-
-			if (devEnabled) {
-				BoxDivider(start = 58.dp)
-				MoreLine(
-					icon = R.drawable.ic_profile_server,
-					title = UiR.string.build_modes_title,
-					value = networkModeName,
-					onClick = onNetworkSelection,
-				)
-			}
-		}
+	if (notificationsOpen && content != null) {
+		NotificationsDialog(
+			content = content,
+			onIntent = onIntent,
+			onDismiss = { notificationsOpen = false },
+		)
 	}
 }
 
 @Composable
-private fun SectionTitle(title: String) {
-	Text(
-		text = title,
-		style = MeridianType.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-		color = palette.textSecondary,
-	)
+private fun MoreLines(
+	version: String,
+	theme: String,
+	content: ProfileStore.State.Content?,
+	devEnabled: Boolean,
+	networkModeName: String?,
+	onIntent: (ProfileStore.Intent) -> Unit,
+	onAppearance: () -> Unit,
+	onNotifications: () -> Unit,
+) {
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clip(RoundedCornerShape(20.dp))
+			.background(palette.surface)
+			.padding(vertical = 4.dp),
+	) {
+		MoreLine(
+			icon = R.drawable.ic_profile_palette,
+			title = R.string.profile_appearance,
+			value = theme,
+			tag = ProfileTags.APPEARANCE,
+			onClick = onAppearance,
+		)
+		BoxDivider(start = 58.dp)
+		MoreLine(
+			icon = R.drawable.ic_profile_bell,
+			title = R.string.profile_notifications,
+			onClick = {
+				if (content != null && content.pushSettings.isNotEmpty()) {
+					onNotifications()
+				}
+			},
+		)
+		BoxDivider(start = 58.dp)
+		MoreLine(
+			icon = R.drawable.ic_profile_calendar,
+			title = R.string.profile_plan,
+			tag = ProfileTags.PLAN,
+			onClick = { onIntent(ProfileStore.Intent.OpenPlan) },
+		)
+		BoxDivider(start = 58.dp)
+		MoreLine(
+			icon = R.drawable.ic_profile_info,
+			title = R.string.profile_about,
+			value = version,
+			tag = ProfileTags.ABOUT,
+			onClick = { onIntent(ProfileStore.Intent.OpenAbout) },
+		)
+		if (devEnabled) {
+			BoxDivider(start = 58.dp)
+			MoreLine(
+				icon = R.drawable.ic_profile_server,
+				title = UiR.string.build_modes_title,
+				value = networkModeName,
+				onClick = { onIntent(ProfileStore.Intent.OpenNetworkSelection) },
+			)
+		}
+	}
 }
 
 @Composable
@@ -302,8 +373,14 @@ private fun MoreLine(
 		modifier = Modifier
 			.fillMaxWidth()
 			.then(action)
-			.then(tag?.let { Modifier.testTag(it) } ?: Modifier)
-			.padding(horizontal = 12.dp, vertical = 6.dp),
+			.then(tag?.let {
+				Modifier.testTag(it)
+			} ?: Modifier
+			)
+			.padding(
+				horizontal = 12.dp,
+				vertical = 6.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),
 	) {
