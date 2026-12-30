@@ -27,12 +27,15 @@ class BusyFragment : FullScreenFragment() {
 		ComposeView(requireContext()).apply {
 			setContent {
 				Screen {
-					BusyScreen(state = viewModel.state, onIntent = viewModel::applyIntent)
+					BusyScreen(
+						state = viewModel.state,
+						onIntent = viewModel::accept
+					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(BusyIntent.Back)
+		viewModel.accept(BusyStore.Intent.Back)
 	}
 }

@@ -30,6 +30,7 @@ abstract class BaseViewModel<STATE, INTENT, EVENT> : ViewModel() {
 		_event.setValue(event)
 	}
 
+	// TODO: удалить после миграции на MVIKotlin. В Store используем launchSafe.
 	protected fun launchTry(tryBlock: suspend CoroutineScope.() -> Unit): LaunchBuilder =
 		LaunchBuilder(tryBlock, viewModelScope)
 
@@ -51,5 +52,6 @@ abstract class BaseViewModel<STATE, INTENT, EVENT> : ViewModel() {
 	}
 }
 
+// TODO: удалить после миграции на MVIKotlin. В Store используем launchSafe.
 fun CoroutineScope.launchTry(tryBlock: suspend CoroutineScope.() -> Unit): BaseViewModel.LaunchBuilder =
 	BaseViewModel.LaunchBuilder(tryBlock, this)
