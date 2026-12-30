@@ -1,23 +1,24 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
 import com.nmichail.meridian.core.validation.search.ContainsSearchValidator
-import com.nmichail.meridian.features.search.domain.entity.SearchChat
-import com.nmichail.meridian.features.search.domain.entity.SearchPerson
+import com.nmichail.meridian.shared.chat.domain.entity.Chat
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import javax.inject.Inject
 
 class FilterSearchChatsUseCase @Inject constructor() {
 
 	operator fun invoke(
-		chats: List<SearchChat>,
-		persons: List<SearchPerson>,
+		chats: List<Chat>,
+		persons: List<Contact>,
 		query: String,
-	): List<SearchChat> {
+	): List<Chat> {
 		val people = persons.associateBy { person -> person.userId }
 
 		return chats.filter { chat ->
 			val titled = ContainsSearchValidator.contains(query, chat.title)
-			val person = people[chat.personId]
-			val named = chat.personId.isNotEmpty() && person != null &&
+			val personId = chat.personId.orEmpty()
+			val person = people[personId]
+			val named = personId.isNotEmpty() && person != null &&
 				(ContainsSearchValidator.contains(query, person.name) ||
 					ContainsSearchValidator.contains(query, person.subtitle))
 			titled || named

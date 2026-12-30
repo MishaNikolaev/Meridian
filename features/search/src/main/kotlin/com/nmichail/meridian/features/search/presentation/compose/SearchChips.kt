@@ -14,13 +14,13 @@ import com.nmichail.meridian.component.ui.chip.MUiChip
 import com.nmichail.meridian.component.ui.chip.model.MUiChipModel
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.features.search.R
-import com.nmichail.meridian.features.search.presentation.SearchIntent
+import com.nmichail.meridian.features.search.presentation.SearchStore
 import com.nmichail.meridian.features.search.presentation.SearchSection
 
 @Composable
 internal fun SearchChips(
-	section: SearchSection,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State.Content,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
@@ -35,9 +35,11 @@ internal fun SearchChips(
 			MUiChip(
 				model = MUiChipModel(
 					label = stringResource(item.label()),
-					selected = item == section,
+					selected = item == state.section,
 				),
-				onClick = { onIntent(SearchIntent.ChangeSection(section = item)) },
+				onClick = {
+					onIntent(SearchStore.Intent.ChangeSection(section = item))
+				},
 				textStyle = MeridianType.captionDefault.copy(fontWeight = FontWeight.Medium),
 				horizontalPadding = 14.dp,
 				verticalPadding = 8.dp,
@@ -47,9 +49,9 @@ internal fun SearchChips(
 }
 
 private fun SearchSection.label(): Int = when (this) {
-	SearchSection.ALL -> R.string.search_section_all
-	SearchSection.CHATS -> R.string.search_section_chats
+	SearchSection.ALL    -> R.string.search_section_all
+	SearchSection.CHATS  -> R.string.search_section_chats
 	SearchSection.PEOPLE -> R.string.search_section_people
-	SearchSection.TEXT -> R.string.search_section_text
-	SearchSection.FILES -> R.string.search_section_files
+	SearchSection.TEXT   -> R.string.search_section_text
+	SearchSection.FILES  -> R.string.search_section_files
 }

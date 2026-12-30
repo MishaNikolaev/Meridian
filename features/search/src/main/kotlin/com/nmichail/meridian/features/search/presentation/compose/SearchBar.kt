@@ -34,12 +34,12 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.search.R
-import com.nmichail.meridian.features.search.presentation.SearchIntent
+import com.nmichail.meridian.features.search.presentation.SearchStore
 
 @Composable
 internal fun SearchBar(
-	query: String,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State,
+	onIntent: (SearchStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
@@ -58,12 +58,12 @@ internal fun SearchBar(
 			contentDescription = null,
 			modifier = Modifier
 				.size(16.dp)
-				.clickable { onIntent(SearchIntent.NavigateBack) },
+				.clickable { onIntent(SearchStore.Intent.NavigateBack) },
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 		)
 
 		SearchField(
-			query = query,
+			state = state,
 			onIntent = onIntent,
 			modifier = Modifier.weight(1f),
 		)
@@ -72,12 +72,17 @@ internal fun SearchBar(
 
 @Composable
 private fun SearchField(
-	query: String,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State,
+	onIntent: (SearchStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
+	val query = when (state) {
+		is SearchStore.State.Content -> state.query
+		else                         -> ""
+	}
 	val focus = remember { FocusRequester() }
 	val keyboard = LocalSoftwareKeyboardController.current
+
 	LaunchedEffect(Unit) {
 		focus.requestFocus()
 		keyboard?.show()
@@ -85,18 +90,18 @@ private fun SearchField(
 
 	BasicTextField(
 		value = query,
-		onValueChange = { onIntent(SearchIntent.ChangeQuery(query = it)) },
+		onValueChange = { onIntent(SearchStore.Intent.ChangeQuery(query = it)) },
 		modifier = modifier.focusRequester(focus),
 		textStyle = MeridianType.bodyRegular.copy(color = palette.textPrimary),
 		cursorBrush = SolidColor(palette.accentButton),
 		singleLine = true,
 		keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
 		keyboardActions = KeyboardActions(
-			onSearch = { onIntent(SearchIntent.Submit) },
+			onSearch = { onIntent(SearchStore.Intent.Submit) },
 		),
 		decorationBox = { inner ->
 			FieldBox(
-				query = query,
+				state = state,
 				onIntent = onIntent,
 				inner = inner,
 			)
@@ -106,10 +111,15 @@ private fun SearchField(
 
 @Composable
 private fun FieldBox(
-	query: String,
-	onIntent: (SearchIntent) -> Unit,
+	state: SearchStore.State,
+	onIntent: (SearchStore.Intent) -> Unit,
 	inner: @Composable () -> Unit,
 ) {
+	val query = when (state) {
+		is SearchStore.State.Content -> state.query
+		else                         -> ""
+	}
+
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -135,7 +145,7 @@ private fun FieldBox(
 		)
 
 		FieldValue(
-			query = query,
+			state = state,
 			inner = inner,
 			modifier = Modifier.weight(1f),
 		)
@@ -146,7 +156,7 @@ private fun FieldBox(
 				contentDescription = null,
 				modifier = Modifier
 					.size(16.dp)
-					.clickable { onIntent(SearchIntent.ChangeQuery(query = "")) }
+					.clickable { onIntent(SearchStore.Intent.ChangeQuery(query = "")) }
 					.padding(2.dp),
 				colorFilter = ColorFilter.tint(palette.textSecondary),
 			)
@@ -156,10 +166,15 @@ private fun FieldBox(
 
 @Composable
 private fun FieldValue(
-	query: String,
+	state: SearchStore.State,
 	inner: @Composable () -> Unit,
 	modifier: Modifier = Modifier,
 ) {
+	val query = when (state) {
+		is SearchStore.State.Content -> state.query
+		else                         -> ""
+	}
+
 	Box(modifier = modifier) {
 		if (query.isEmpty()) {
 			Text(

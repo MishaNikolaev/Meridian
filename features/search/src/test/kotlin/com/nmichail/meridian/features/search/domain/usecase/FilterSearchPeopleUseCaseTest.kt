@@ -1,19 +1,21 @@
 package com.nmichail.meridian.features.search.domain.usecase
 
-import com.nmichail.meridian.features.search.domain.entity.SearchPerson
+import com.nmichail.meridian.shared.contacts.domain.entity.Contact
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class FilterSearchPeopleUseCaseTest {
 
 	private val useCase = FilterSearchPeopleUseCase()
-	private val person = SearchPerson(
+	private val person = Contact(
 		id = "person",
-		userId = "person",
 		name = "Анна",
-		photo = "",
+		company = "",
+		title = "",
+		userId = "person",
 		subtitle = "макбук",
 		corporate = true,
+		photo = "",
 		phone = "",
 	)
 

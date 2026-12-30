@@ -5,6 +5,10 @@ plugins {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.mvikotlin)
+	implementation(libs.mvikotlin.main)
+	implementation(libs.mvikotlin.logging)
+	implementation(libs.mvikotlin.extensions.coroutines)
 	implementation(libs.androidx.core.ktx)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
@@ -25,7 +29,6 @@ dependencies {
 	implementation(projects.shared.contacts)
 	implementation(projects.shared.organization)
 	implementation(projects.shared.chat)
-	implementation(projects.shared.dateconverter)
 
 	testImplementation(projects.testutils)
 	testImplementation(libs.bundles.test.junit5)
