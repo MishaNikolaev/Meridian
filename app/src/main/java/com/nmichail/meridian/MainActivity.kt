@@ -15,6 +15,7 @@ import com.github.terrakok.cicerone.NavigatorHolder
 import com.nmichail.meridian.core.navigation.di.FullScreen
 import com.nmichail.meridian.core.navigation.navigator.ScreenNavigator
 import com.nmichail.meridian.core.navigation.router.GlobalRouter
+import com.nmichail.meridian.core.navigation.screen.getScreenFromIntent
 import com.nmichail.meridian.core.network.session.SessionEvents
 import com.nmichail.meridian.di.ActivityComponent
 import com.nmichail.meridian.di.ChatSessionHolder
@@ -84,7 +85,7 @@ class MainActivity : AppCompatActivity() {
 		setContentView(R.layout.activity_main)
 
 		if (!sessionOpen || savedInstanceState == null) {
-			router.navigateToSplash()
+			router.navigateToSplash(intent.getScreenFromIntent())
 		}
 		lifecycleScope.launch {
 			sessionEvents.expired.collect {
@@ -101,6 +102,10 @@ class MainActivity : AppCompatActivity() {
 		super.onNewIntent(intent)
 		setIntent(intent)
 		applyIncoming(intent)
+		val targetScreen = intent.getScreenFromIntent()
+		if (targetScreen != null) {
+			router.navigateToHome(targetScreen)
+		}
 	}
 
 	override fun onResume() {
