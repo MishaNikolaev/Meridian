@@ -20,6 +20,7 @@ android {
 		versionCode = Config.CODE
 		versionName = Config.APP_VERSION
 		testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+		testInstrumentationRunnerArguments["clearPackageData"] = "true"
 	}
 
 	compileOptions {
@@ -31,11 +32,16 @@ android {
 	buildFeatures {
 		compose = true
 	}
+
+	testOptions {
+		execution = "ANDROIDX_TEST_ORCHESTRATOR"
+	}
 }
 
 kotlin {
 	compilerOptions {
 		jvmTarget.set(JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+		optIn.add("androidx.compose.ui.test.ExperimentalTestApi")
 	}
 }
 
@@ -61,6 +67,7 @@ dependencies {
 
 	implementation(libs.androidx.core.ktx)
 	implementation(libs.androidx.appcompat)
+	implementation(libs.androidx.drawerlayout)
 	implementation(libs.androidx.startup)
 	implementation(libs.androidx.lifecycle.runtime.ktx)
 	implementation(libs.androidx.lifecycle.runtime.compose)
@@ -115,10 +122,15 @@ dependencies {
 	implementation(projects.features.dev.networkselection)
 
 	testImplementation(libs.junit)
+	androidTestUtil(libs.androidx.test.orchestrator)
+	androidTestImplementation(projects.core.fakenetwork)
 	androidTestImplementation(libs.androidx.junit)
 	androidTestImplementation(libs.androidx.espresso.core)
+	androidTestImplementation(libs.bundles.android.test.core)
 	androidTestImplementation(platform(libs.androidx.compose.bom))
-	androidTestImplementation(libs.androidx.ui.test.junit4)
+	androidTestImplementation(libs.bundles.compose.test.bundle)
+	androidTestImplementation(libs.bundles.kaspresso.bundle)
+	androidTestImplementation(libs.google.material)
 	debugImplementation(libs.androidx.ui.tooling)
 	debugImplementation(libs.androidx.ui.test.manifest)
 }
