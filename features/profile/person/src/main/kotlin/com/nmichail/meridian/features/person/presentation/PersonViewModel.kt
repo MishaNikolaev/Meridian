@@ -1,190 +1,51 @@
 package com.nmichail.meridian.features.person.presentation
 
-import com.nmichail.meridian.component.photopicker.domain.usecase.SavePersonPhotoUseCase
-import com.nmichail.meridian.core.validation.capitalize.CapitalizeUseCase
-import com.nmichail.meridian.core.network.error.presentation.BlockingErrorProcessResult
-import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.core.network.error.userMessage
-import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.features.person.domain.entity.PersonProfile
-import com.nmichail.meridian.features.person.domain.usecase.LoadPersonUseCase
-import com.nmichail.meridian.features.person.domain.usecase.ReadPersonUseCase
-import com.nmichail.meridian.shared.chat.domain.entity.ChatType
-import com.nmichail.meridian.shared.chat.domain.usecase.CreateChatUseCase
-import com.nmichail.meridian.shared.chat.domain.usecase.ReadChatsUseCase
-import com.nmichail.meridian.shared.session.domain.usecase.GetUserIdUseCase
+import androidx.lifecycle.viewModelScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
+import com.nmichail.meridian.core.presentation.MeridianViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class PersonViewModel @Inject constructor(
-	private val loadPersonUseCase: LoadPersonUseCase,
-	private val readPersonUseCase: ReadPersonUseCase,
-	private val savePersonPhotoUseCase: SavePersonPhotoUseCase,
-	private val createChatUseCase: CreateChatUseCase,
-	private val readChatsUseCase: ReadChatsUseCase,
-	private val errorDelegate: ErrorDelegate,
+	storeFactory: PersonStoreFactory,
 	private val router: PersonRouter,
-	private val getUserIdUseCase: GetUserIdUseCase,
-	private val capitalizeUseCase: CapitalizeUseCase,
-) : BaseViewModel<PersonState, PersonIntent, PersonEvent>() {
+) : MeridianViewModel() {
 
-	override fun initState(): PersonState = PersonState.Initial
+	override val store = storeFactory.create()
 
-	override fun applyIntent(intent: PersonIntent) {
-		when (intent) {
-			is PersonIntent.Load        -> handleLoad(intent)
-			is PersonIntent.Back        -> handleBack()
-			is PersonIntent.Write       -> handleOpen(intent.userId, video = null)
-			is PersonIntent.Call        -> handleOpen(intent.userId, video = false)
-			is PersonIntent.Video       -> handleOpen(intent.userId, video = true)
-			is PersonIntent.OpenManager -> handleOpenManager()
-		}
-	}
+	val state: StateFlow<PersonStore.State> = store.stateFlow(viewModelScope)
 
-	private fun handleBack() {
-		router.navigateBack()
-	}
+	init {
+		viewModelScope.launch {
+			store.labels.collect { label ->
+				when (label) {
+					PersonStore.Label.NavigateBack              -> router.navigateBack()
+					is PersonStore.Label.NavigateToPerson       -> router.navigateToPerson(
+						userId = label.userId,
+						corporate = label.corporate,
+					)
 
-	private fun handleOpenManager() {
-		val current = state.value as? PersonState.Content ?: return
+					is PersonStore.Label.NavigateToConversation -> router.navigateToConversation(
+						chatId = label.chatId,
+						title = label.title,
+						corporate = label.corporate,
+						personId = label.personId,
+					)
 
-		if (current.managerId.isEmpty()) {
-			return
-		}
-
-		router.navigateToPerson(
-			userId = current.managerId,
-			corporate = true,
-		)
-	}
-
-	private fun handleOpen(userId: String, video: Boolean?) {
-		val current = state.value as? PersonState.Content ?: return
-
-		if (userId.isEmpty()) {
-			return
-		}
-
-		val currentUserId = getUserIdUseCase().orEmpty()
-		if (userId == currentUserId) {
-			setEvent(if (video == null) PersonEvent.CannotWriteSelf else PersonEvent.CannotCallSelf)
-			return
-		}
-
-		launchTry {
-			val directChat = readChatsUseCase()?.firstOrNull { chat ->
-				chat.personId == userId && chat.type == ChatType.DIRECT
+					is PersonStore.Label.NavigateToCall         -> router.navigateToCall(
+						chatId = label.chatId,
+						title = label.title,
+						personId = label.personId,
+						video = label.video,
+					)
+				}
 			}
-
-			if (directChat != null) {
-				navigateToPersonalChat(
-					directChat.id,
-					directChat.title.ifBlank { current.name },
-					directChat.corporate, userId, video
-				)
-
-				return@launchTry
-			}
-
-			val chat = createChatUseCase(ChatType.DIRECT, "", listOf(userId))
-
-			navigateToPersonalChat(chat.id, chat.title.ifBlank { current.name }, chat.corporate, userId, video)
-		} catch ::handleOpenFailure
+		}
 	}
 
-	private fun navigateToPersonalChat(chatId: String, title: String, corporate: Boolean, userId: String, video: Boolean?) {
-		if (video == null) {
-			router.navigateToConversation(
-				chatId = chatId,
-				title = title,
-				corporate = corporate,
-				personId = userId,
-			)
-			return
-		}
-
-		router.navigateToCall(
-			chatId = chatId,
-			title = title,
-			personId = userId,
-			video = video,
-		)
-	}
-
-	private fun handleLoad(intent: PersonIntent.Load) {
-		val current = state.value
-
-		if (current is PersonState.Loading) {
-			return
-		}
-
-		launchTry {
-			val person = readPersonUseCase(intent.userId)
-
-			if (person == null) {
-				setState(PersonState.Loading)
-			} else {
-				savePersonPhotoUseCase(intent.userId, person.photo)
-				setState(personContent(intent, person))
-			}
-
-			val card = loadPersonUseCase(intent.userId)
-			savePersonPhotoUseCase(intent.userId, card.photo)
-			setState(personContent(intent, card))
-		} catch ::handleOpenFailure
-	}
-
-	private fun personContent(intent: PersonIntent.Load, person: PersonProfile) = PersonState.Content(
-		userId = intent.userId,
-		name = person.name,
-		position = capitalizeUseCase(person.position),
-		department = person.department,
-		division = person.division,
-		office = person.office,
-		server = person.server,
-		status = person.status,
-		vacationUntil = person.vacationUntil,
-		manager = person.manager,
-		managerId = person.managerId,
-		email = person.email,
-		phone = person.phone,
-		photo = person.photo,
-		online = person.online,
-		lastSeenAt = person.lastSeenAt,
-		corporate = corporatePerson(intent.corporate, person),
-	)
-
-	private fun corporatePerson(corporate: Boolean, person: PersonProfile): Boolean =
-		corporate || person.department.isNotEmpty() || person.position.isNotEmpty() || person.division.isNotEmpty()
-
-	private fun handleOpenFailure(error: Exception) {
-		if (state.value is PersonState.Content) {
-			errorDelegate.processBlockingError(
-				exception = error,
-				retryIntent = PersonIntent.Back,
-				backIntent = PersonIntent.Back,
-			)
-
-			return
-		}
-
-		handleLoadFailure(error)
-	}
-
-	private fun handleLoadFailure(error: Exception) {
-		val result = errorDelegate.processBlockingError(
-			exception = error,
-			retryIntent = PersonIntent.Back,
-			backIntent = PersonIntent.Back,
-		)
-
-		if (result is BlockingErrorProcessResult.Handled) {
-			return
-		}
-
-		setState(
-			PersonState.Error(
-				message = error.userMessage()
-			)
-		)
+	fun accept(intent: PersonStore.Intent) {
+		store.accept(intent)
 	}
 }

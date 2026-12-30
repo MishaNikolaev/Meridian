@@ -1,6 +1,8 @@
 package com.nmichail.meridian.features.person.di
 
 import androidx.lifecycle.ViewModel
+import com.arkivanov.mvikotlin.core.store.StoreFactory
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.di.PerFeature
 import com.nmichail.meridian.core.presentation.di.ViewModelKey
 import com.nmichail.meridian.features.person.data.api.PersonApi
@@ -24,6 +26,10 @@ abstract class PersonModule {
 		@PerFeature
 		@JvmStatic
 		fun providePersonApi(ktorfit: Ktorfit): PersonApi = ktorfit.createPersonApi()
+
+		@Provides
+		@JvmStatic
+		fun provideStoreFactory(): StoreFactory = DefaultStoreFactory()
 	}
 
 	@Binds

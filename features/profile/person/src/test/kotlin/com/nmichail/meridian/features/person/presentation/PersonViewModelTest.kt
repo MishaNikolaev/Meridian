@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.person.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.validation.capitalize.CapitalizeUseCase
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
@@ -37,15 +38,18 @@ class PersonViewModelTest {
 	private val getUserIdUseCase: GetUserIdUseCase = mock()
 	private val capitalizeUseCase = CapitalizeUseCase()
 	private val viewModel = PersonViewModel(
-		loadPersonUseCase,
-		readPersonUseCase,
-		savePersonPhotoUseCase,
-		createChatUseCase,
-		readChatsUseCase,
-		mock<ErrorDelegate>(),
-		router,
-		getUserIdUseCase,
-		capitalizeUseCase,
+		storeFactory = PersonStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			loadPersonUseCase = loadPersonUseCase,
+			readPersonUseCase = readPersonUseCase,
+			savePersonPhotoUseCase = savePersonPhotoUseCase,
+			createChatUseCase = createChatUseCase,
+			readChatsUseCase = readChatsUseCase,
+			errorDelegate = mock<ErrorDelegate>(),
+			getUserIdUseCase = getUserIdUseCase,
+			capitalizeUseCase = capitalizeUseCase,
+		),
+		router = router,
 	)
 	private val card = PersonProfile(
 		name = "Волков Сергей Андреевич",
@@ -69,15 +73,15 @@ class PersonViewModelTest {
 	fun `load EXPECT card`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doReturn card
 
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
 		assertEquals(
-			PersonState.Content(
+			PersonStore.State.Content(
 				userId = "chief",
 				name = card.name,
 				position = capitalizeUseCase(card.position),
@@ -95,6 +99,7 @@ class PersonViewModelTest {
 				online = card.online,
 				lastSeenAt = card.lastSeenAt,
 				corporate = true,
+				cannotOpenSelf = null,
 			),
 			viewModel.state.value,
 		)
@@ -105,15 +110,15 @@ class PersonViewModelTest {
 		whenever(readPersonUseCase.invoke("chief")) doReturn card
 		whenever(loadPersonUseCase.invoke("chief")) doThrowSafe IOException("down")
 
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
 		assertEquals(
-			PersonState.Content(
+			PersonStore.State.Content(
 				userId = "chief",
 				name = card.name,
 				position = capitalizeUseCase(card.position),
@@ -131,6 +136,7 @@ class PersonViewModelTest {
 				online = card.online,
 				lastSeenAt = card.lastSeenAt,
 				corporate = true,
+				cannotOpenSelf = null,
 			),
 			viewModel.state.value,
 		)
@@ -140,15 +146,19 @@ class PersonViewModelTest {
 	fun `load failure EXPECT error`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doThrowSafe IOException("down")
 
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
 		assertEquals(
-			PersonState.Error(message = R.string.error_no_connection),
+			PersonStore.State.Error(
+				userId = "chief",
+				corporate = true,
+				message = R.string.error_no_connection,
+			),
 			viewModel.state.value,
 		)
 	}
@@ -156,15 +166,15 @@ class PersonViewModelTest {
 	@Test
 	fun `second load EXPECT refreshed card`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doReturn card
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
@@ -176,23 +186,23 @@ class PersonViewModelTest {
 	@Test
 	fun `load after error EXPECT card`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doThrowSafe IOException("down")
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 		doReturn(card).whenever(loadPersonUseCase).invoke("chief")
 
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
 		assertEquals(
-			PersonState.Content(
+			PersonStore.State.Content(
 				userId = "chief",
 				name = card.name,
 				position = capitalizeUseCase(card.position),
@@ -210,6 +220,7 @@ class PersonViewModelTest {
 				online = card.online,
 				lastSeenAt = card.lastSeenAt,
 				corporate = true,
+				cannotOpenSelf = null,
 			),
 			viewModel.state.value,
 		)
@@ -217,7 +228,7 @@ class PersonViewModelTest {
 
 	@Test
 	fun `back EXPECT router back`() = runTest {
-		viewModel.applyIntent(PersonIntent.Back)
+		viewModel.accept(PersonStore.Intent.Back)
 
 		verify(router).navigateBack()
 	}
@@ -230,14 +241,14 @@ class PersonViewModelTest {
 			title = "Волков Сергей Андреевич",
 			corporate = true,
 		)
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(PersonIntent.Write(userId = "chief"))
+		viewModel.accept(PersonStore.Intent.Write)
 
 		verify(router).navigateToConversation(
 			chatId = "chat-1",
@@ -255,14 +266,14 @@ class PersonViewModelTest {
 			title = "Волков Сергей Андреевич",
 			corporate = true,
 		)
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(PersonIntent.Call(userId = "chief"))
+		viewModel.accept(PersonStore.Intent.Call)
 
 		verify(router).navigateToCall(
 			chatId = "chat-1",
@@ -280,14 +291,14 @@ class PersonViewModelTest {
 			title = "Волков Сергей Андреевич",
 			corporate = true,
 		)
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(PersonIntent.Video(userId = "chief"))
+		viewModel.accept(PersonStore.Intent.Video)
 
 		verify(router).navigateToCall(
 			chatId = "chat-1",
@@ -300,14 +311,14 @@ class PersonViewModelTest {
 	@Test
 	fun `open manager EXPECT person`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doReturn card
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(PersonIntent.OpenManager)
+		viewModel.accept(PersonStore.Intent.OpenManager)
 
 		verify(router).navigateToPerson(
 			userId = card.managerId,
@@ -318,14 +329,14 @@ class PersonViewModelTest {
 	@Test
 	fun `open manager without id EXPECT stay`() = runTest {
 		whenever(loadPersonUseCase.invoke("chief")) doReturn card.copy(managerId = "")
-		viewModel.applyIntent(
-			PersonIntent.Load(
+		viewModel.accept(
+			PersonStore.Intent.Load(
 				userId = "chief",
 				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(PersonIntent.OpenManager)
+		viewModel.accept(PersonStore.Intent.OpenManager)
 
 		verify(router, never()).navigateToPerson(
 			userId = "",

@@ -12,6 +12,10 @@ android {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.mvikotlin)
+	implementation(libs.mvikotlin.main)
+	implementation(libs.mvikotlin.logging)
+	implementation(libs.mvikotlin.extensions.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
 	implementation(libs.ktorfit)

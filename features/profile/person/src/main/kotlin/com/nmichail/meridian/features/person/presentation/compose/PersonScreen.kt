@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -31,11 +32,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.R as UiR
-import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
@@ -44,18 +43,15 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.person.R
-import com.nmichail.meridian.features.person.presentation.PersonEvent
-import com.nmichail.meridian.features.person.presentation.PersonIntent
-import com.nmichail.meridian.features.person.presentation.PersonState
+import com.nmichail.meridian.features.person.presentation.PersonStore
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun PersonScreen(
 	userId: String,
 	corporate: Boolean,
-	state: StateFlow<PersonState>,
-	event: LiveData<PersonEvent>,
-	onIntent: (PersonIntent) -> Unit,
+	state: StateFlow<PersonStore.State>,
+	onIntent: (PersonStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 	val snackBarHostState = remember { SnackbarHostState() }
@@ -63,15 +59,17 @@ fun PersonScreen(
 
 	PersonLoad(userId = userId, corporate = corporate, onIntent = onIntent)
 
-	LiveDataEffect(event) { value ->
-		val message = when (value) {
-			PersonEvent.CannotCallSelf -> R.string.person_call_self
-			PersonEvent.CannotWriteSelf -> R.string.person_write_self
+	LaunchedEffect(uiState.cannotOpenSelf) {
+		val message = when (uiState.cannotOpenSelf) {
+			PersonStore.CannotOpenSelf.Call  -> R.string.person_call_self
+			PersonStore.CannotOpenSelf.Write -> R.string.person_write_self
+			null                             -> return@LaunchedEffect
 		}
 		showErrorSnackBar(
 			snackBarHostState = snackBarHostState,
 			message = context.getString(message),
 		)
+		onIntent(PersonStore.Intent.DismissCannotOpenSelf)
 	}
 
 	Box(
@@ -81,29 +79,30 @@ fun PersonScreen(
 			.testTag(PersonTags.ROOT),
 	) {
 		when (val current = uiState) {
-			PersonState.Initial,
-			PersonState.Loading,
-								   -> Unit
+			is PersonStore.State.Initial,
+			is PersonStore.State.Loading,
+										 -> Unit
 
-			is PersonState.Error   -> MUiErrorInPlace(
+			is PersonStore.State.Error   -> MUiErrorInPlace(
 				message = stringResource(current.message),
 				retry = stringResource(UiR.string.error_retry),
 				back = stringResource(UiR.string.error_back),
 				onRetry = {
 					onIntent(
-						PersonIntent.Load(
+						PersonStore.Intent.Load(
 							userId = userId,
 							corporate = corporate,
 						),
 					)
 				},
-				onBack = { onIntent(PersonIntent.Back) },
+				onBack = {
+					onIntent(PersonStore.Intent.Back)
+				},
 				modifier = Modifier.align(Alignment.Center),
 			)
 
-			is PersonState.Content -> PersonContent(
-				userId = userId,
-				card = current,
+			is PersonStore.State.Content -> PersonContent(
+				state = current,
 				onIntent = onIntent,
 			)
 		}
@@ -116,9 +115,8 @@ fun PersonScreen(
 
 @Composable
 private fun PersonContent(
-	userId: String,
-	card: PersonState.Content,
-	onIntent: (PersonIntent) -> Unit,
+	state: PersonStore.State.Content,
+	onIntent: (PersonStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -134,32 +132,35 @@ private fun PersonContent(
 				bottom = 16.dp
 			),
 		) {
-			PersonIdentity(userId = userId, card = card)
+			PersonIdentity(state)
 
-			PersonActions(userId, onIntent)
+			PersonActions(onIntent)
 
 			val filled = listOf(
-				card.department,
-				card.office,
-				card.manager,
-				card.position,
-				card.email,
-				card.phone,
-			).any { value -> value.isNotEmpty() } || (card.corporate && card.server.isNotEmpty())
+				state.department,
+				state.office,
+				state.manager,
+				state.position,
+				state.email,
+				state.phone,
+			).any { value -> value.isNotEmpty() } || (state.corporate && state.server.isNotEmpty())
 
 			if (filled) {
-				PersonFacts(card, onIntent)
+				PersonFacts(state, onIntent)
 			}
 		}
 	}
 }
 
 @Composable
-private fun PersonToolbar(onIntent: (PersonIntent) -> Unit) {
+private fun PersonToolbar(onIntent: (PersonStore.Intent) -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(horizontal = 8.dp, vertical = 6.dp),
+			.padding(
+				horizontal = 8.dp,
+				vertical = 6.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Box(
@@ -172,45 +173,44 @@ private fun PersonToolbar(onIntent: (PersonIntent) -> Unit) {
 				colorFilter = ColorFilter.tint(palette.textPrimary),
 				modifier = Modifier
 					.size(16.dp)
-					.clickable { onIntent(PersonIntent.Back) },
+					.clickable {
+						onIntent(PersonStore.Intent.Back)
+					},
 			)
 		}
 	}
 }
 
 @Composable
-private fun PersonIdentity(userId: String, card: PersonState.Content) {
+private fun PersonIdentity(state: PersonStore.State.Content) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(4.dp),
 	) {
-		PersonMark(name = card.name, userId = userId, photo = card.photo)
+		PersonMark(state)
 
 		Text(
-			text = card.name,
+			text = state.name,
 			style = MeridianType.titleSection,
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,
 			modifier = Modifier.testTag(PersonTags.NAME),
 		)
 
-		PersonStatusNote(online = card.online, lastSeenAt = card.lastSeenAt)
+		PersonStatusNote(state)
 
-		PersonStatus(
-			status = card.status,
-			corporate = card.corporate,
-		)
+		PersonStatus(state)
 
-		PersonVacationBanner(until = card.vacationUntil)
+		PersonVacationBanner(state)
 	}
 }
 
 @Composable
-private fun PersonMark(name: String, userId: String, photo: String) {
+private fun PersonMark(state: PersonStore.State.Content) {
 	PhotoFace(
-		name = name,
-		photoId = photo,
+		name = state.name,
+		photoId = state.photo,
 		size = 96.dp,
 		style = MeridianType.titleSection.copy(
 			fontWeight = FontWeight.SemiBold,
@@ -221,10 +221,10 @@ private fun PersonMark(name: String, userId: String, photo: String) {
 }
 
 @Composable
-private fun PersonStatusNote(online: Boolean, lastSeenAt: String) {
+private fun PersonStatusNote(state: PersonStore.State.Content) {
 	val text = statusNote(
-		online = online,
-		lastSeenAt = lastSeenAt,
+		online = state.online,
+		lastSeenAt = state.lastSeenAt,
 		onlineShown = true,
 	)
 
@@ -235,14 +235,14 @@ private fun PersonStatusNote(online: Boolean, lastSeenAt: String) {
 	Text(
 		text = text,
 		style = MeridianType.captionDefault,
-		color = if (online) palette.statusOnline else palette.textSecondary,
+		color = if (state.online) palette.statusOnline else palette.textSecondary,
 		textAlign = TextAlign.Center,
 	)
 }
 
 @Composable
-private fun PersonStatus(status: String, corporate: Boolean) {
-	if (status.isEmpty() && corporate) {
+private fun PersonStatus(state: PersonStore.State.Content) {
+	if (state.status.isEmpty() && state.corporate) {
 		return
 	}
 
@@ -250,7 +250,7 @@ private fun PersonStatus(status: String, corporate: Boolean) {
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
-		if (status.isNotEmpty()) {
+		if (state.status.isNotEmpty()) {
 			Row(
 				modifier = Modifier
 					.clip(RoundedCornerShape(14.dp))
@@ -259,14 +259,14 @@ private fun PersonStatus(status: String, corporate: Boolean) {
 				verticalAlignment = Alignment.CenterVertically,
 			) {
 				Text(
-					text = status,
+					text = state.status,
 					style = MeridianType.captionDefault,
 					color = palette.textPrimary,
 				)
 			}
 		}
 
-		if (!corporate) {
+		if (!state.corporate) {
 			Text(
 				text = stringResource(R.string.person_external),
 				style = MeridianType.captionDefault.copy(fontWeight = FontWeight.SemiBold),
@@ -281,7 +281,7 @@ private fun PersonStatus(status: String, corporate: Boolean) {
 }
 
 @Composable
-private fun PersonActions(userId: String, onIntent: (PersonIntent) -> Unit) {
+private fun PersonActions(onIntent: (PersonStore.Intent) -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -292,7 +292,9 @@ private fun PersonActions(userId: String, onIntent: (PersonIntent) -> Unit) {
 			icon = R.drawable.ic_person_forum,
 			label = R.string.person_write,
 			filled = true,
-			onClick = { onIntent(PersonIntent.Write(userId)) },
+			onClick = {
+				onIntent(PersonStore.Intent.Write)
+			},
 			modifier = Modifier.weight(1f),
 		)
 
@@ -300,7 +302,7 @@ private fun PersonActions(userId: String, onIntent: (PersonIntent) -> Unit) {
 			icon = R.drawable.ic_person_phone,
 			label = R.string.person_call,
 			filled = false,
-			onClick = { onIntent(PersonIntent.Call(userId)) },
+			onClick = { onIntent(PersonStore.Intent.Call) },
 			modifier = Modifier.weight(1f),
 		)
 
@@ -308,7 +310,7 @@ private fun PersonActions(userId: String, onIntent: (PersonIntent) -> Unit) {
 			icon = R.drawable.ic_person_video,
 			label = R.string.person_video,
 			filled = false,
-			onClick = { onIntent(PersonIntent.Video(userId)) },
+			onClick = { onIntent(PersonStore.Intent.Video) },
 			modifier = Modifier.weight(1f),
 		)
 	}
@@ -365,13 +367,13 @@ private fun PersonButton(
 }
 
 @Composable
-private fun PersonVacationBanner(until: String) {
-	if (until.isEmpty()) {
+private fun PersonVacationBanner(state: PersonStore.State.Content) {
+	if (state.vacationUntil.isEmpty()) {
 		return
 	}
 
 	Text(
-		text = stringResource(R.string.person_vacation_title, until),
+		text = stringResource(R.string.person_vacation_title, state.vacationUntil),
 		modifier = Modifier
 			.fillMaxWidth()
 			.padding(top = 8.dp),
