@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
@@ -39,7 +40,8 @@ fun AboutScreen(onIntent: (AboutIntent) -> Unit) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(palette.page),
+			.background(palette.page)
+			.testTag(AboutTags.ROOT),
 	) {
 		AboutBar(onIntent)
 
@@ -57,7 +59,9 @@ fun AboutScreen(onIntent: (AboutIntent) -> Unit) {
 				text = stringResource(R.string.about_name),
 				style = MeridianType.titleScreen,
 				color = palette.textPrimary,
-				modifier = Modifier.padding(top = 20.dp),
+				modifier = Modifier
+					.padding(top = 20.dp)
+					.testTag(AboutTags.NAME),
 			)
 
 			Text(
