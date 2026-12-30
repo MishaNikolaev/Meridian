@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
@@ -76,7 +77,8 @@ fun PersonScreen(
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
-			.background(palette.page),
+			.background(palette.page)
+			.testTag(PersonTags.ROOT),
 	) {
 		when (val current = uiState) {
 			PersonState.Initial,
@@ -190,6 +192,7 @@ private fun PersonIdentity(userId: String, card: PersonState.Content) {
 			style = MeridianType.titleSection,
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,
+			modifier = Modifier.testTag(PersonTags.NAME),
 		)
 
 		PersonStatusNote(online = card.online, lastSeenAt = card.lastSeenAt)
