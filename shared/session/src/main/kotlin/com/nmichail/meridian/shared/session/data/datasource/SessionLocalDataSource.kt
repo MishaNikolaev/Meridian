@@ -27,7 +27,7 @@ interface SessionLocalDataSource {
 }
 
 class SessionLocalDataSourceImpl @Inject constructor(
-	@ApplicationContext context: Context,
+	@ApplicationContext private val context: Context,
 	private val secrets: SecretCipher,
 ) : SessionLocalDataSource {
 
@@ -44,7 +44,8 @@ class SessionLocalDataSourceImpl @Inject constructor(
 		const val EXPIRY_SKEW_MILLIS = 30_000L
 	}
 
-	private val preferences = context.getSharedPreferences(SESSION_PREF, Context.MODE_PRIVATE)
+	private val preferences
+		get() = context.getSharedPreferences(SESSION_PREF, Context.MODE_PRIVATE)
 
 	override fun checkSignIn(): Boolean {
 		val expiresAt = preferences.getString(EXPIRES_AT, null)?.toLongOrNull() ?: return false
