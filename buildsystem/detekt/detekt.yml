@@ -79,6 +79,7 @@ complexity:
     ignoredLabels: [ ]
   LargeClass:
     active: true
+    excludes: [ '**/test/**', '**/androidTest/**' ]
     threshold: 600
   LongMethod:
     active: true
