@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
@@ -81,6 +82,7 @@ internal fun IdentityCard(
 					text = name,
 					style = MeridianType.titleCard,
 					color = palette.textPrimary,
+					modifier = Modifier.testTag(ProfileTags.NAME),
 				)
 
 				ProfileStatusNote(online = online, lastSeenAt = lastSeenAt)
@@ -212,6 +214,7 @@ private fun StatusButton(
 			text = text,
 			style = MeridianType.bodyDefault,
 			color = palette.textPrimary,
+			modifier = Modifier.testTag(ProfileTags.STATUS),
 		)
 	}
 }
