@@ -32,13 +32,13 @@ class RegistrationFragment : FullScreenFragment() {
 				Screen(canvas = true) {
 					RegistrationScreen(
 						state = viewModel.state,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(RegistrationIntent.NavigateBack)
+		viewModel.accept(RegistrationStore.Intent.NavigateBack)
 	}
 }
