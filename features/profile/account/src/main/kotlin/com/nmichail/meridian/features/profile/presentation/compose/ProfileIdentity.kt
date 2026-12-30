@@ -157,7 +157,9 @@ private fun StatusEditor(
 			),
 			onValueChange = { value -> onIntent(ProfileIntent.ChangeStatus(value = value)) },
 			onDone = save,
-			modifier = Modifier.weight(1f),
+			modifier = Modifier
+				.weight(1f)
+				.testTag(ProfileTags.STATUS_FIELD),
 		)
 
 		StatusCheck(onClick = save)
@@ -169,6 +171,7 @@ private fun StatusCheck(onClick: () -> Unit) {
 	Box(
 		modifier = Modifier
 			.size(32.dp)
+			.testTag(ProfileTags.STATUS_SAVE)
 			.clickable(onClick = onClick),
 		contentAlignment = Alignment.Center,
 	) {
@@ -227,7 +230,9 @@ private fun VacationBanner(until: String) {
 
 	Text(
 		text = stringResource(R.string.profile_vacation_title, until),
-		modifier = Modifier.fillMaxWidth(),
+		modifier = Modifier
+			.fillMaxWidth()
+			.testTag(ProfileTags.VACATION),
 		style = MeridianType.bodySmall,
 		color = palette.textPrimary,
 		textAlign = TextAlign.Center,
