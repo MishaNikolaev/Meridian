@@ -27,12 +27,12 @@ class AboutFragment : FullScreenFragment() {
 		ComposeView(requireContext()).apply {
 			setContent {
 				Screen {
-					AboutScreen(onIntent = viewModel::applyIntent)
+					AboutScreen(onIntent = viewModel::accept)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(AboutIntent.Back)
+		viewModel.accept(AboutStore.Intent.Back)
 	}
 }

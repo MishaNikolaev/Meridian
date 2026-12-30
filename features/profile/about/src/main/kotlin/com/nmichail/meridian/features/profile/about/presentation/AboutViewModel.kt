@@ -1,18 +1,35 @@
 package com.nmichail.meridian.features.profile.about.presentation
 
-import com.nmichail.meridian.core.presentation.BaseViewModel
+import androidx.lifecycle.viewModelScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.nmichail.meridian.core.presentation.MeridianViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 class AboutViewModel @Inject constructor(
+	storeFactory: AboutStoreFactory,
 	private val router: AboutRouter,
-) : BaseViewModel<Unit, AboutIntent, Nothing>() {
+) : MeridianViewModel() {
 
-	override fun initState(): Unit = Unit
+	private val store = storeFactory.create()
 
-	override fun applyIntent(intent: AboutIntent) {
-		when (intent) {
-			AboutIntent.Back -> router.navigateBack()
-			is AboutIntent.OpenRepository -> router.openLink(intent.url)
+	init {
+		viewModelScope.launch {
+			store.labels.collect { label ->
+				when (label) {
+					is AboutStore.Label.NavigateBack   -> router.navigateBack()
+					is AboutStore.Label.OpenRepository -> router.openLink(label.url)
+				}
+			}
 		}
+	}
+
+	fun accept(intent: AboutStore.Intent) {
+		store.accept(intent)
+	}
+
+	override fun onCleared() {
+		store.dispose()
+		super.onCleared()
 	}
 }

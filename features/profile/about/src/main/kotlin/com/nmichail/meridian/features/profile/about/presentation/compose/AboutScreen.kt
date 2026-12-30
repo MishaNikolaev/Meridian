@@ -33,10 +33,10 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.profile.about.R
-import com.nmichail.meridian.features.profile.about.presentation.AboutIntent
+import com.nmichail.meridian.features.profile.about.presentation.AboutStore
 
 @Composable
-fun AboutScreen(onIntent: (AboutIntent) -> Unit) {
+fun AboutScreen(onIntent: (AboutStore.Intent) -> Unit) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
@@ -91,15 +91,20 @@ fun AboutScreen(onIntent: (AboutIntent) -> Unit) {
 }
 
 @Composable
-private fun AboutBar(onIntent: (AboutIntent) -> Unit) {
+private fun AboutBar(onIntent: (AboutStore.Intent) -> Unit) {
 	Image(
 		painter = painterResource(UiR.drawable.ic_back),
 		contentDescription = null,
 		colorFilter = ColorFilter.tint(palette.textPrimary),
 		modifier = Modifier
-			.padding(start = 16.dp, top = 14.dp)
+			.padding(
+				start = 16.dp,
+				top = 14.dp
+			)
 			.size(16.dp)
-			.clickable { onIntent(AboutIntent.Back) },
+			.clickable {
+				onIntent(AboutStore.Intent.Back)
+			},
 	)
 }
 
