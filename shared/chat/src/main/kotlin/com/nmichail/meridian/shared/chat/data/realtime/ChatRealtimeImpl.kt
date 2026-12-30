@@ -1,5 +1,6 @@
 package com.nmichail.meridian.shared.chat.data.realtime
 
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.session.SessionRefresher
 import com.nmichail.meridian.core.network.session.accessTokenExpired
 import com.nmichail.meridian.shared.calls.domain.entity.CallMedia
@@ -31,13 +32,14 @@ class ChatRealtimeImpl internal constructor(
 	private val socket: ChatSocket,
 	private val getAccessTokenUseCase: GetAccessTokenUseCase,
 	private val refresher: SessionRefresher,
+	private val config: NetworkConfig,
 ) : ChatRealtime {
 	private val json = Json {
 		ignoreUnknownKeys = true
 		classDiscriminator = "type"
 	}
 	private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-	private var readingJob: Job? = null
+	private var listenJob: Job? = null
 	private val updates = MutableSharedFlow<String>(
 		extraBufferCapacity = 16,
 		onBufferOverflow = BufferOverflow.DROP_OLDEST,
@@ -58,24 +60,24 @@ class ChatRealtimeImpl internal constructor(
 	val status: SharedFlow<RealtimeStatus> = statuses.asSharedFlow()
 
 	override fun ensureStarted() {
-		if (readingJob?.isActive == true) {
+		if (config.fakeNetwork || listenJob?.isActive == true) {
 			return
 		}
 
-		readingJob = scope.launch {
+		listenJob = scope.launch {
 			while (isActive) {
-				readSocket()
+				listenIncoming()
 				delay(RECONNECT_MS)
 			}
 		}
 	}
 
 	override fun disconnect() {
-		readingJob?.cancel()
-		readingJob = null
+		listenJob?.cancel()
+		listenJob = null
 	}
 
-	private suspend fun readSocket() {
+	private suspend fun listenIncoming() {
 		val token = loadAccessToken()
 
 		if (token == null) {
@@ -84,14 +86,14 @@ class ChatRealtimeImpl internal constructor(
 		}
 
 		try {
-			socket.read(token) { text ->
+			socket.listenIncoming(token) { text ->
 				val ring = ring(text)
 
 				if (ring != null) {
 					rings.emit(ring)
 				}
 
-				val chatId = chatId(text) ?: return@read
+				val chatId = chatId(text) ?: return@listenIncoming
 
 				updates.emit(chatId)
 			}

@@ -57,6 +57,8 @@ import kotlinx.coroutines.flow.StateFlow
 fun ProfileScreen(
 	state: StateFlow<ProfileState>,
 	onIntent: (ProfileIntent) -> Unit,
+	devEnabled: Boolean,
+	networkModeName: String?,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
@@ -65,13 +67,25 @@ fun ProfileScreen(
 	when (val current = uiState) {
 		is ProfileState.Initial,
 		is ProfileState.Loading,
-		-> Unit
+		-> ProfileError(
+			message = null,
+			onIntent = onIntent,
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
+		)
 
-		is ProfileState.Error -> ProfileError(message = current.message)
+		is ProfileState.Error -> ProfileError(
+			message = current.message,
+			onIntent = onIntent,
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
+		)
 
 		is ProfileState.Content -> ProfileBody(
 			content = current,
 			onIntent = onIntent,
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
 		)
 	}
 }
@@ -99,12 +113,17 @@ private fun ProfileLoad(onIntent: (ProfileIntent) -> Unit) {
 }
 
 @Composable
-private fun ProfileError(message: Int) {
+private fun ProfileError(
+	message: Int?,
+	onIntent: (ProfileIntent) -> Unit,
+	devEnabled: Boolean,
+	networkModeName: String?,
+) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.page)
-			.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+			.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
 	) {
 		ProfileHeader()
 
@@ -114,13 +133,25 @@ private fun ProfileError(message: Int) {
 				.fillMaxWidth(),
 			contentAlignment = Alignment.Center,
 		) {
-			Text(
-				text = stringResource(message),
-				style = MeridianType.bodyDefault,
-				color = palette.textSecondary,
-				textAlign = TextAlign.Center,
-			)
+			if (message != null) {
+				Text(
+					text = stringResource(message),
+					style = MeridianType.bodyDefault,
+					color = palette.textSecondary,
+					textAlign = TextAlign.Center,
+				)
+			}
 		}
+
+		AppearanceBlock(
+			version = appVersion(),
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
+			onIntent = onIntent,
+			onPlan = { onIntent(ProfileIntent.OpenPlan) },
+			onAbout = { onIntent(ProfileIntent.OpenAbout) },
+			onNotifications = {},
+		)
 	}
 }
 
@@ -128,6 +159,8 @@ private fun ProfileError(message: Int) {
 private fun ProfileBody(
 	content: ProfileState.Content,
 	onIntent: (ProfileIntent) -> Unit,
+	devEnabled: Boolean,
+	networkModeName: String?,
 ) {
 	val snackBarHostState = remember { SnackbarHostState() }
 	val saved = stringResource(R.string.profile_photo_saved)
@@ -148,6 +181,8 @@ private fun ProfileBody(
 			ProfileList(
 				content = content,
 				onIntent = onIntent,
+				devEnabled = devEnabled,
+				networkModeName = networkModeName,
 			)
 		}
 
@@ -164,6 +199,8 @@ private fun ProfileBody(
 private fun ColumnScope.ProfileList(
 	content: ProfileState.Content,
 	onIntent: (ProfileIntent) -> Unit,
+	devEnabled: Boolean,
+	networkModeName: String?,
 ) {
 	Column(
 		modifier = Modifier
@@ -202,6 +239,9 @@ private fun ColumnScope.ProfileList(
 
 		AppearanceBlock(
 			version = appVersion(),
+			devEnabled = devEnabled,
+			networkModeName = networkModeName,
+			onIntent = onIntent,
 			onPlan = { onIntent(ProfileIntent.OpenPlan) },
 			onAbout = { onIntent(ProfileIntent.OpenAbout) },
 			onNotifications = {

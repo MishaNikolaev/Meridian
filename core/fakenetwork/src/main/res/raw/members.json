@@ -1,0 +1,74 @@
+[
+	{
+		"userId": "10000000-0000-4000-8000-000000000001",
+		"username": "alex",
+		"displayName": "Алексей Смирнов",
+		"role": "OWNER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000002",
+		"username": "anna",
+		"displayName": "Анна Волкова",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000003",
+		"username": "dmitry",
+		"displayName": "Дмитрий Козлов",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000004",
+		"username": "maria",
+		"displayName": "Мария Лебедева",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000005",
+		"username": "sergey",
+		"displayName": "Сергей Новиков",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000006",
+		"username": "olga",
+		"displayName": "Ольга Соколова",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000007",
+		"username": "pavel",
+		"displayName": "Павел Орлов",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EMPLOYEE"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000010",
+		"username": "ivan.petrov",
+		"displayName": "Иван Петров",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EXTERNAL"
+	},
+	{
+		"userId": "10000000-0000-4000-8000-000000000011",
+		"username": "elena.orlova",
+		"displayName": "Елена Орлова",
+		"role": "MEMBER",
+		"photoId": null,
+		"kind": "EXTERNAL"
+	}
+]

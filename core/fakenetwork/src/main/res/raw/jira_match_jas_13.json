@@ -1,0 +1,19 @@
+[
+	{
+		"key": "JAS-13",
+		"summary": "JAS-0013 Статус списания на экране займа",
+		"status": "К выполнению",
+		"type": "Эпик",
+		"assignee": "Алексей Смирнов",
+		"epicKey": "JAS-13",
+		"epicName": "JAS-0013 Статус списания на экране займа",
+		"start": "2026-12-15",
+		"due": "2026-12-28",
+		"url": "https://meridian-dev.atlassian.net/browse/JAS-13",
+		"blockedBy": [],
+		"avatarUrl": "",
+		"sprint": "Спринт 3",
+		"sprintStart": "2026-12-15",
+		"sprintEnd": "2026-12-28"
+	}
+]

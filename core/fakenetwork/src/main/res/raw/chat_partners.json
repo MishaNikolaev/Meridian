@@ -1,0 +1,64 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000009",
+		"type": "GROUP",
+		"title": "Партнёры",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000072",
+			"chatId": "20000000-0000-4000-8000-000000000009",
+			"senderUserId": "10000000-0000-4000-8000-000000000011",
+			"createdAt": "2026-12-26T10:08:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "G79nkf0fUsm7jja5ODqFvDTrUu/mh7rLbYlbkEr30CnHNms3w/fewTOYhgSNr4wb5MS1hijZ"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": false,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000010",
+			"username": "ivan.petrov",
+			"displayName": "Иван Петров",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EXTERNAL"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000011",
+			"username": "elena.orlova",
+			"displayName": "Елена Орлова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EXTERNAL"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000002",
+			"username": "anna",
+			"displayName": "Анна Волкова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

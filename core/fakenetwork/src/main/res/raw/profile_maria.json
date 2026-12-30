@@ -1,0 +1,16 @@
+{
+	"displayName": "Мария Лебедева",
+	"statusText": "На регрессе",
+	"vacationUntil": null,
+	"position": "QA-инженер",
+	"department": "Качество",
+	"division": "Тестирование",
+	"office": "Москва",
+	"managerName": "Сергей Новиков",
+	"managerUserId": "10000000-0000-4000-8000-000000000005",
+	"email": "maria@example.invalid",
+	"phone": null,
+	"photoId": null,
+	"online": false,
+	"lastSeenAt": "2026-12-29T08:50:00Z"
+}

@@ -43,17 +43,18 @@ class ProfileViewModel @Inject constructor(
 
 	override fun applyIntent(intent: ProfileIntent) {
 		when (intent) {
-			is ProfileIntent.LoadInitialData   -> handleLoadInitialData()
-			is ProfileIntent.OpenAbout         -> handleOpenAbout()
-			is ProfileIntent.Logout            -> handleLogout()
-			is ProfileIntent.InstallPhoto      -> handleInstallPhoto(intent)
-			is ProfileIntent.StartStatus       -> handleStartStatus()
-			is ProfileIntent.ChangeStatus      -> handleChangeStatus(intent.value)
-			is ProfileIntent.SaveStatus        -> handleSaveStatus()
-			is ProfileIntent.DismissPhotoSaved -> handleDismissPhotoSaved()
-			is ProfileIntent.OpenPlan          -> handleOpenPlan()
-			is ProfileIntent.OpenManager       -> handleOpenManager()
-			is ProfileIntent.TogglePushSetting -> handleTogglePushSetting(intent)
+			is ProfileIntent.LoadInitialData      -> handleLoadInitialData()
+			is ProfileIntent.OpenAbout            -> handleOpenAbout()
+			is ProfileIntent.Logout               -> handleLogout()
+			is ProfileIntent.InstallPhoto         -> handleInstallPhoto(intent)
+			is ProfileIntent.StartStatus          -> handleStartStatus()
+			is ProfileIntent.ChangeStatus         -> handleChangeStatus(intent.value)
+			is ProfileIntent.SaveStatus           -> handleSaveStatus()
+			is ProfileIntent.DismissPhotoSaved    -> handleDismissPhotoSaved()
+			is ProfileIntent.OpenPlan             -> handleOpenPlan()
+			is ProfileIntent.OpenManager          -> handleOpenManager()
+			is ProfileIntent.TogglePushSetting    -> handleTogglePushSetting(intent)
+			is ProfileIntent.OpenNetworkSelection -> handleOpenNetworkSelection()
 		}
 	}
 
@@ -266,6 +267,10 @@ class ProfileViewModel @Inject constructor(
 		errorDelegate.processNonBlockingError(error)
 	}
 
+	private fun handleOpenNetworkSelection() {
+		router.navigateToNetworkSelection()
+	}
+
 	private fun handleOpenAbout() {
 		router.navigateToAbout()
 	}
@@ -326,13 +331,13 @@ class ProfileViewModel @Inject constructor(
 		is ProfileState.Initial -> loggingOut
 		is ProfileState.Loading -> loggingOut
 		is ProfileState.Content -> loggingOut
-		is ProfileState.Error -> loggingOut
+		is ProfileState.Error   -> loggingOut
 	}
 
 	private fun ProfileState.withLoggingOut(): ProfileState = when (this) {
 		is ProfileState.Initial -> copy(loggingOut = true)
 		is ProfileState.Loading -> copy(loggingOut = true)
 		is ProfileState.Content -> copy(loggingOut = true)
-		is ProfileState.Error -> copy(loggingOut = true)
+		is ProfileState.Error   -> copy(loggingOut = true)
 	}
 }

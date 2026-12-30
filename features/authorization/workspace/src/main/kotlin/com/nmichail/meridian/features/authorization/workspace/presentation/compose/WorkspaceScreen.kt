@@ -4,14 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.LiveData
@@ -49,6 +54,7 @@ fun WorkspaceScreen(
 	state: StateFlow<WorkspaceState>,
 	onIntent: (WorkspaceIntent) -> Unit,
 	event: LiveData<WorkspaceEvent>,
+	devEnabled: Boolean,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
@@ -82,6 +88,8 @@ fun WorkspaceScreen(
 				is WorkspaceState.Error   -> current.password
 			},
 			onIntent = onIntent,
+			selectingModeEnabled = uiState !is WorkspaceState.Loading,
+			devEnabled = devEnabled,
 		)
 
 		MUiSnackbarHost(
@@ -114,6 +122,8 @@ private fun WorkspaceForm(
 	email: String,
 	password: String,
 	onIntent: (WorkspaceIntent) -> Unit,
+	selectingModeEnabled: Boolean,
+	devEnabled: Boolean,
 ) {
 	BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
 		val formHeight = maxHeight
@@ -131,7 +141,21 @@ private fun WorkspaceForm(
 					.padding(top = 40.dp, bottom = 24.dp),
 				verticalArrangement = Arrangement.spacedBy(16.dp),
 			) {
-				WorkspaceHeading()
+				Row(
+					modifier = Modifier.fillMaxWidth(),
+					verticalAlignment = Alignment.Top,
+				) {
+					Box(modifier = Modifier.weight(1f)) {
+						WorkspaceHeading()
+					}
+
+					if (devEnabled) {
+						WorkspaceBuildModeButton(
+							enabled = selectingModeEnabled,
+							onIntent = onIntent,
+						)
+					}
+				}
 
 				Spacer(modifier = Modifier.height(12.dp))
 
@@ -147,6 +171,26 @@ private fun WorkspaceForm(
 				WorkspaceActions(onIntent = onIntent)
 			}
 		}
+	}
+}
+
+@Composable
+private fun WorkspaceBuildModeButton(
+	enabled: Boolean,
+	onIntent: (WorkspaceIntent) -> Unit,
+) {
+	IconButton(
+		onClick = {
+			onIntent(WorkspaceIntent.OpenNetworkSelection)
+		},
+		enabled = enabled,
+	) {
+		Icon(
+			painter = painterResource(R.drawable.ic_workspace_settings),
+			contentDescription = stringResource(UiR.string.build_modes_title),
+			tint = palette.textSecondary,
+			modifier = Modifier.size(22.dp),
+		)
 	}
 }
 

@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000007",
+		"type": "DIRECT",
+		"title": "Иван Петров",
+		"personId": "10000000-0000-4000-8000-000000000010",
+		"personName": "Иван Петров",
+		"unreadCount": 1,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000052",
+			"chatId": "20000000-0000-4000-8000-000000000007",
+			"senderUserId": "10000000-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-29T08:41:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "e2VkPxa+HjHAEhn3v+4B0a9VYi8dtfX9/v4y33Psu/V1/z8+p0yZEvjhWhSq3+785xCSny/7I09RVQMNm7ZZrMSyoYR650A/Sm4="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": false,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000010",
+			"username": "ivan.petrov",
+			"displayName": "Иван Петров",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EXTERNAL"
+		}
+	]
+}

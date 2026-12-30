@@ -11,6 +11,7 @@ include(
 	":core:presentation",
 	":core:navigation",
 	":core:network",
+	":core:fakenetwork",
 	":core:storage",
 	":core:validation",
 
@@ -39,6 +40,7 @@ include(
 	":features:authorization:workspace",
 	":features:authorization:signin",
 	":features:authorization:splash",
+	":features:dev:networkselection",
 
 	":shared:session",
 	":shared:contacts",

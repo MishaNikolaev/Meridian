@@ -1,0 +1,17 @@
+{
+	"id": "jira",
+	"title": "Atlassian Bot",
+	"subtitle": "Корпоративный бот",
+	"description": "Пишет статусы задач Jira.",
+	"started": true,
+	"repository": "",
+	"commands": [
+		{
+			"command": "/help",
+			"hint": "Список команд"
+		}
+	],
+	"preview": "JAS-0002 Сверстать экран регистрации на Compose",
+	"sentAt": "2026-12-29T07:40:00Z",
+	"unread": 0
+}

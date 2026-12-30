@@ -173,6 +173,9 @@ private fun InfoLine(line: FactLine) {
 @Composable
 internal fun AppearanceBlock(
 	version: String,
+	devEnabled: Boolean,
+	networkModeName: String?,
+	onIntent: (ProfileIntent) -> Unit,
 	onPlan: () -> Unit,
 	onAbout: () -> Unit,
 	onNotifications: () -> Unit,
@@ -187,6 +190,9 @@ internal fun AppearanceBlock(
 		onNotifications = onNotifications,
 		onPlan = onPlan,
 		onAbout = onAbout,
+		devEnabled = devEnabled,
+		networkModeName = networkModeName,
+		onNetworkSelection = { onIntent(ProfileIntent.OpenNetworkSelection) },
 	)
 
 	ThemeDialog(
@@ -203,6 +209,9 @@ internal fun MoreBlock(
 	onNotifications: () -> Unit,
 	onPlan: () -> Unit,
 	onAbout: () -> Unit,
+	devEnabled: Boolean,
+	networkModeName: String?,
+	onNetworkSelection: () -> Unit,
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 		SectionTitle(stringResource(R.string.profile_more))
@@ -245,6 +254,16 @@ internal fun MoreBlock(
 				value = version,
 				onClick = onAbout,
 			)
+
+			if (devEnabled) {
+				BoxDivider(start = 58.dp)
+				MoreLine(
+					icon = R.drawable.ic_profile_server,
+					title = UiR.string.build_modes_title,
+					value = networkModeName,
+					onClick = onNetworkSelection,
+				)
+			}
 		}
 	}
 }

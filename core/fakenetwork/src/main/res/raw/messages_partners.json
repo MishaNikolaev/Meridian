@@ -1,0 +1,36 @@
+{
+	"items": [
+		{
+			"messageId": "50000000-0000-4000-8000-000000000071",
+			"chatId": "20000000-0000-4000-8000-000000000009",
+			"senderUserId": "10000000-0000-4000-8000-000000000010",
+			"createdAt": "2026-12-26T10:00:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "CCM9RNOMb0pAoL95KpPY+fTn84N7ltnUvvgPrnYe0OpaiUBNHmPgcQWEImnpJdf9AHxbxD+heZyPggavvopPdvpe7GT+4aQ+xbGr+pPm9uDnsaDTHuT3Ke0cc9XZEA=="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		{
+			"messageId": "50000000-0000-4000-8000-000000000072",
+			"chatId": "20000000-0000-4000-8000-000000000009",
+			"senderUserId": "10000000-0000-4000-8000-000000000011",
+			"createdAt": "2026-12-26T10:08:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "G79nkf0fUsm7jja5ODqFvDTrUu/mh7rLbYlbkEr30CnHNms3w/fewTOYhgSNr4wb5MS1hijZ"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		}
+	]
+}

@@ -1,0 +1,28 @@
+{
+	"messages": [
+		{
+			"id": "bot-review-1",
+			"mine": false,
+			"title": "Code Review Bot запущен",
+			"text": "Бот следит за репозиторием meridian/android.",
+			"meta": [],
+			"sentAt": "2026-12-28T09:00:00Z",
+			"url": "",
+			"pullNumber": 0,
+			"actions": []
+		},
+		{
+			"id": "bot-review-2",
+			"mine": false,
+			"title": "Новые коммиты в MR !12",
+			"text": "В merge request появились новые коммиты, нужна проверка.",
+			"meta": [
+				"meridian/android"
+			],
+			"sentAt": "2026-12-29T08:00:00Z",
+			"url": "",
+			"pullNumber": 12,
+			"actions": []
+		}
+	]
+}

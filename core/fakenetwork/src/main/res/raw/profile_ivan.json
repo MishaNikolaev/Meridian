@@ -1,0 +1,16 @@
+{
+	"displayName": "Иван Петров",
+	"statusText": "Внешний контакт",
+	"vacationUntil": null,
+	"position": "Менеджер проекта",
+	"department": "Партнёры",
+	"division": "Альфа",
+	"office": null,
+	"managerName": null,
+	"managerUserId": null,
+	"email": "ivan.petrov@example.invalid",
+	"phone": null,
+	"photoId": null,
+	"online": true,
+	"lastSeenAt": null
+}

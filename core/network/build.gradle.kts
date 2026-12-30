@@ -13,16 +13,28 @@ val deviceHost = Properties().apply {
 	}
 }.getProperty("device.host").orEmpty().ifBlank { "meridian.mtc.ru" }
 
+val releaseUrl = providers.gradleProperty("meridian.releaseUrl").orElse("https://meridian.mtc.ru/").get()
+val releaseUrlLiteral = releaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+val fakeNetworkEnabled = providers.gradleProperty("meridian.fakeNetwork").map { it == "true" }.orElse(false)
+
 android {
 	buildFeatures {
 		buildConfig = true
 	}
 	defaultConfig {
+		buildConfigField("boolean", "FAKE_NETWORK", "false")
+		buildConfigField("String", "RELEASE_URL", "\"$releaseUrlLiteral\"")
 		buildConfigField("String", "DEVICE_HOST", "\"$deviceHost\"")
+	}
+	buildTypes {
+		debug {
+			buildConfigField("boolean", "FAKE_NETWORK", fakeNetworkEnabled.get().toString())
+		}
 	}
 }
 
 dependencies {
+	debugApi(projects.core.fakenetwork)
 	implementation(libs.bundles.coroutines)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)

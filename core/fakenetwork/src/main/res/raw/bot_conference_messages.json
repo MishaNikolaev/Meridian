@@ -1,0 +1,15 @@
+{
+	"messages": [
+		{
+			"id": "bot-conference-1",
+			"mine": false,
+			"title": "Конференция создана",
+			"text": "Стендап команды Meridian начнётся сегодня в 10:00.",
+			"meta": [],
+			"sentAt": "2026-12-29T06:30:00Z",
+			"url": "",
+			"pullNumber": 0,
+			"actions": []
+		}
+	]
+}

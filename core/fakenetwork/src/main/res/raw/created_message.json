@@ -1,0 +1,16 @@
+{
+	"messageId": "50000000-0000-4000-8000-000000000003",
+	"chatId": "20000000-0000-4000-8000-000000000001",
+	"senderUserId": "10000000-0000-4000-8000-000000000002",
+	"createdAt": "2026-12-29T08:02:00Z",
+	"deleted": false,
+	"deviceMessages": [
+		{
+			"deviceId": "30000000-0000-4000-8000-000000000001",
+			"body": "dtXewnpfw5p52ZLsJqeCaccHBwMMxF9+Nsvuo8hOFc26f02hv4nwEt9mNpEICvUrmOtJOPG9i0/V6QovCa9NTt/Y+JcySe90N7DbOzhj"
+		}
+	],
+	"reactions": [],
+	"threadRoot": null,
+	"notice": null
+}

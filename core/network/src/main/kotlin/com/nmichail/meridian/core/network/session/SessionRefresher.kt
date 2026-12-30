@@ -2,6 +2,7 @@ package com.nmichail.meridian.core.network.session
 
 import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.device.DeviceIdentityRepository
+import com.nmichail.meridian.core.network.okhttp.NetworkTransport
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -26,11 +27,15 @@ class SessionRefresher @Inject constructor(
 	private val config: NetworkConfig,
 	private val json: Json,
 	private val events: SessionEvents,
+	transport: NetworkTransport,
 ) {
 
 	private val lock = Mutex()
 
 	private val client = HttpClient(OkHttp) {
+		engine {
+			preconfigured = transport.createFakeClient(emptyList())
+		}
 		expectSuccess = false
 		install(ContentNegotiation) {
 			json(json)

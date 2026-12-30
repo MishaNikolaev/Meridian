@@ -1,0 +1,17 @@
+{
+	"id": "recordings",
+	"title": "Recordings Bot",
+	"subtitle": "Корпоративный бот",
+	"description": "Присылает записи встреч.",
+	"started": true,
+	"repository": "",
+	"commands": [
+		{
+			"command": "/help",
+			"hint": "Список команд"
+		}
+	],
+	"preview": "Запись встречи готова",
+	"sentAt": "2026-12-28T17:00:00Z",
+	"unread": 0
+}

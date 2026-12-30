@@ -1,0 +1,16 @@
+{
+	"displayName": "Информационный канал",
+	"statusText": "",
+	"vacationUntil": null,
+	"position": null,
+	"department": null,
+	"division": null,
+	"office": null,
+	"managerName": null,
+	"managerUserId": null,
+	"email": null,
+	"phone": null,
+	"photoId": null,
+	"online": false,
+	"lastSeenAt": null
+}

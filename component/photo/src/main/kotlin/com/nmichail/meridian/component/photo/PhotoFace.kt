@@ -41,7 +41,9 @@ fun PhotoFace(
 	val context = LocalContext.current
 	val pixels = with(LocalDensity.current) { size.roundToPx() }
 	val shape = RoundedCornerShape(corner)
-	val url = photoUri.ifEmpty { photoUrl(photoId) }
+	val url = photoUri.ifEmpty {
+		photoUrl(context, photoId)
+	}
 	val request = if (photoUri.isNotEmpty()) {
 		ImageRequest.Builder(context).data(photoUri).size(pixels).build()
 	} else {

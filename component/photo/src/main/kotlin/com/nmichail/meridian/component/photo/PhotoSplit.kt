@@ -70,7 +70,7 @@ fun PhotoSplit(
 
 @Composable
 private fun FaceCell(name: String, photoId: String, modifier: Modifier) {
-	val url = photoUrl(photoId)
+	val url = photoUrl(LocalContext.current, photoId)
 	Box(
 		modifier = modifier.background(if (url.isEmpty()) markColor(name) else palette.surface),
 		contentAlignment = Alignment.Center,

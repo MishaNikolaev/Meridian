@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "20000000-0000-4000-8000-000000000008",
+		"type": "DIRECT",
+		"title": "Елена Орлова",
+		"personId": "10000000-0000-4000-8000-000000000011",
+		"personName": "Елена Орлова",
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "50000000-0000-4000-8000-000000000062",
+			"chatId": "20000000-0000-4000-8000-000000000008",
+			"senderUserId": "10000000-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-27T16:10:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "LDZAfVelh1omKxQTCEr8eGbZdydajZUBaa6qjA6MNIRWgNyAsjpQos46Y05w4P4mQ/go4j1Egv1bg7eiRpQE9pWo/y2MOSYUh9iqgnE="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": false,
+		"description": "Демонстрационные данные Meridian",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000011",
+			"username": "elena.orlova",
+			"displayName": "Елена Орлова",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EXTERNAL"
+		}
+	]
+}

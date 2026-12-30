@@ -112,6 +112,7 @@ dependencies {
 	implementation(projects.features.authorization.workspace)
 	implementation(projects.features.authorization.signin)
 	implementation(projects.features.authorization.splash)
+	implementation(projects.features.dev.networkselection)
 
 	testImplementation(libs.junit)
 	androidTestImplementation(libs.androidx.junit)

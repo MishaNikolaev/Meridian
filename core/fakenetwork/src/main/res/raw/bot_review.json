@@ -1,0 +1,17 @@
+{
+	"id": "review",
+	"title": "Code Review Bot",
+	"subtitle": "Корпоративный бот",
+	"description": "Следит за merge request и пишет о ревью.",
+	"started": true,
+	"repository": "meridian/android",
+	"commands": [
+		{
+			"command": "/help",
+			"hint": "Список команд"
+		}
+	],
+	"preview": "Новые коммиты в MR !12",
+	"sentAt": "2026-12-29T08:00:00Z",
+	"unread": 1
+}

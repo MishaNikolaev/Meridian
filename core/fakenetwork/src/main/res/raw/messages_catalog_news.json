@@ -1,0 +1,36 @@
+{
+	"items": [
+		{
+			"messageId": "c2000001-0001-4000-8000-000000000002",
+			"chatId": "c1000002-0001-4000-8000-000000000002",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:00:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "tzcLgnVDKCjwNWT6224i2jZyNJYrhEurESSnbZidZyJXbqGpBm98kQDHfTBidvOEyf9Yww12wY2bjFXbjoeIHOqYitpautoQbM0IV+BwH7YPBH2GSZ0B1WrF0vhz/jAdFO9eA2T4RdvATL+HiJiZTG3WVFxAViIAqpTqDaPjDw=="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		{
+			"messageId": "c2000002-0001-4000-8000-000000000002",
+			"chatId": "c1000002-0001-4000-8000-000000000002",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "dYIAqACkw0UGCeAII3eo1naVG10YJf9QKzGGN4+qbZay0OnCcLg5Zoc6wve/Yu+WDwvn15A4Er1EwuL7tGcS9riGiVKGSaoUDSqLsbMCr1KCEH9VOrN3SZ8bebSoFq6p4J890eqzaHHZbbTdgjpB2DV7hwqFAcSsnqAHuAm1KYA="
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		}
+	]
+}

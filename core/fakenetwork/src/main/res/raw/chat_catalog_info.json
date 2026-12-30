@@ -1,0 +1,48 @@
+{
+	"chat": {
+		"chatId": "c1000001-0001-4000-8000-000000000001",
+		"type": "CHANNEL",
+		"title": "Информационный канал",
+		"personId": null,
+		"personName": null,
+		"unreadCount": 0,
+		"lastMessage": {
+			"messageId": "c2000002-0001-4000-8000-000000000001",
+			"chatId": "c1000001-0001-4000-8000-000000000001",
+			"senderUserId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"createdAt": "2026-12-21T08:15:00Z",
+			"deleted": false,
+			"deviceMessages": [
+				{
+					"deviceId": "30000000-0000-4000-8000-000000000001",
+					"body": "Cvo0qcHNEZhgeQHHU+VM5LcjAzrpwJgi9yK8mEwQv+SnMndF5jvkuLPCA2GYAshynSgRTj1AF8+ntclzpdUDOM+CQCc7JRleKg11QFL8P0USP2bK6pYJ3a8pnhXyoG11azu1FxubCQA6F/b7s5UBoOH6AqUOcZHyS1XiruPEqdkt6j/gwjPxpFUnEO1+v06b1ATOHaPl71DJmKEbkeqAQxrZUWucEebDOSZ6"
+				}
+			],
+			"reactions": [],
+			"threadRoot": null,
+			"notice": null
+		},
+		"lastDiscussion": null,
+		"corporate": true,
+		"description": "Объявления про мессенджер и новые функции",
+		"photoId": null
+	},
+	"members": [
+		{
+			"userId": "0c0c0c0c-0000-4000-8000-000000000001",
+			"username": "meridian-channel",
+			"displayName": "Информационный канал",
+			"role": "OWNER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		},
+		{
+			"userId": "10000000-0000-4000-8000-000000000001",
+			"username": "alex",
+			"displayName": "Алексей Смирнов",
+			"role": "MEMBER",
+			"photoId": null,
+			"kind": "EMPLOYEE"
+		}
+	]
+}

@@ -1,0 +1,284 @@
+{
+	"items": [
+		{
+			"chatId": "20000000-0000-4000-8000-000000000001",
+			"type": "DIRECT",
+			"title": "Анна Волкова",
+			"personId": "10000000-0000-4000-8000-000000000002",
+			"personName": "Анна Волкова",
+			"unreadCount": 2,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000003",
+				"chatId": "20000000-0000-4000-8000-000000000001",
+				"senderUserId": "10000000-0000-4000-8000-000000000002",
+				"createdAt": "2026-12-29T08:02:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "dtXewnpfw5p52ZLsJqeCaccHBwMMxF9+Nsvuo8hOFc26f02hv4nwEt9mNpEICvUrmOtJOPG9i0/V6QovCa9NTt/Y+JcySe90N7DbOzhj"
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000002",
+			"type": "GROUP",
+			"title": "JAS-0007 Главный экран со списком платежей",
+			"personId": null,
+			"personName": null,
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000013",
+				"chatId": "20000000-0000-4000-8000-000000000002",
+				"senderUserId": "10000000-0000-4000-8000-000000000001",
+				"createdAt": "2026-12-29T06:50:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "C8vIsN2yQdjARV1IZ/dbEMWBchc7wEXnebDfKKcgSAwAIRoZemiTSLjU2340eG8RmLAO5DSgiJ9MZIePQaqXGgFy1hH6K5PRc25rJPRxvuZKzNAXV8XX53/Ksi/30bfw"
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000004",
+			"type": "DIRECT",
+			"title": "Дмитрий Козлов",
+			"personId": "10000000-0000-4000-8000-000000000003",
+			"personName": "Дмитрий Козлов",
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000022",
+				"chatId": "20000000-0000-4000-8000-000000000004",
+				"senderUserId": "10000000-0000-4000-8000-000000000001",
+				"createdAt": "2026-12-28T15:26:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "ok/DUzBDf1x128S/cCc3ZMJGKZcKa9cbpv0KBOYikZlk6gERLY0uRltZqv+FysfxN9LoLjCXKslUYM+NG/4lq6nJcjxAMREHNg=="
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000005",
+			"type": "DIRECT",
+			"title": "Мария Лебедева",
+			"personId": "10000000-0000-4000-8000-000000000004",
+			"personName": "Мария Лебедева",
+			"unreadCount": 1,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000031",
+				"chatId": "20000000-0000-4000-8000-000000000005",
+				"senderUserId": "10000000-0000-4000-8000-000000000004",
+				"createdAt": "2026-12-29T09:05:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "PH+vk5mec0UQ3ncgMmKay0Jggkcb9E8oihYTYBMlNFVFQ25m2MTHA9D2OkAKTeXh3EF2RDNmYdt02XrdeJQcprawJzbNqmbJ34SS0oWzqFfZ6LkDG5xAGDRI"
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000006",
+			"type": "GROUP",
+			"title": "JAS-0001 Регистрация в мобильном приложении",
+			"personId": null,
+			"personName": null,
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000042",
+				"chatId": "20000000-0000-4000-8000-000000000006",
+				"senderUserId": "10000000-0000-4000-8000-000000000002",
+				"createdAt": "2026-12-28T11:12:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "7NWIymS2N0guMm4onYY4GmgCSlWUNuiuq1KBzI//6673/Rk5QiIevyhi+yuksMlrcTc9YUAZd9zGsbJBk5GV+wi0uwOf2k36JHa8+0+6WvlkGKOoyRniTgtKInM="
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000007",
+			"type": "DIRECT",
+			"title": "Иван Петров",
+			"personId": "10000000-0000-4000-8000-000000000010",
+			"personName": "Иван Петров",
+			"unreadCount": 1,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000052",
+				"chatId": "20000000-0000-4000-8000-000000000007",
+				"senderUserId": "10000000-0000-4000-8000-000000000001",
+				"createdAt": "2026-12-29T08:41:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "e2VkPxa+HjHAEhn3v+4B0a9VYi8dtfX9/v4y33Psu/V1/z8+p0yZEvjhWhSq3+785xCSny/7I09RVQMNm7ZZrMSyoYR650A/Sm4="
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": false,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000008",
+			"type": "DIRECT",
+			"title": "Елена Орлова",
+			"personId": "10000000-0000-4000-8000-000000000011",
+			"personName": "Елена Орлова",
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000062",
+				"chatId": "20000000-0000-4000-8000-000000000008",
+				"senderUserId": "10000000-0000-4000-8000-000000000001",
+				"createdAt": "2026-12-27T16:10:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "LDZAfVelh1omKxQTCEr8eGbZdydajZUBaa6qjA6MNIRWgNyAsjpQos46Y05w4P4mQ/go4j1Egv1bg7eiRpQE9pWo/y2MOSYUh9iqgnE="
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": false,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000009",
+			"type": "GROUP",
+			"title": "Партнёры",
+			"personId": null,
+			"personName": null,
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000072",
+				"chatId": "20000000-0000-4000-8000-000000000009",
+				"senderUserId": "10000000-0000-4000-8000-000000000011",
+				"createdAt": "2026-12-26T10:08:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "G79nkf0fUsm7jja5ODqFvDTrUu/mh7rLbYlbkEr30CnHNms3w/fewTOYhgSNr4wb5MS1hijZ"
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": false,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000012",
+			"type": "GROUP",
+			"title": "JAS-0013 Статус списания на экране займа",
+			"personId": null,
+			"personName": null,
+			"unreadCount": 1,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000082",
+				"chatId": "20000000-0000-4000-8000-000000000012",
+				"senderUserId": "10000000-0000-4000-8000-000000000006",
+				"createdAt": "2026-12-29T09:18:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "Adl1h6rSt4sH3aRn3eLJ3+PAcwceyjJs4KCBuUifAJop028ra1NP+tACoXcHOEGc99yo7wE9f+H3yzGB/poqF/o7c1NagWNqyoHc60ws+6nj7J3T"
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		},
+		{
+			"chatId": "20000000-0000-4000-8000-000000000013",
+			"type": "GROUP",
+			"title": "JAS-0034 Экран оплаты перевода",
+			"personId": null,
+			"personName": null,
+			"unreadCount": 0,
+			"lastMessage": {
+				"messageId": "50000000-0000-4000-8000-000000000092",
+				"chatId": "20000000-0000-4000-8000-000000000013",
+				"senderUserId": "10000000-0000-4000-8000-000000000002",
+				"createdAt": "2026-12-28T16:52:00Z",
+				"deleted": false,
+				"deviceMessages": [
+					{
+						"deviceId": "30000000-0000-4000-8000-000000000001",
+						"body": "3SvILKPQVg1TVD6qGhQJV+ce8u0yLYceenfd1fN3u8mKsDOw45bxMyWw4Pe6VQq+4yGFwclloVRJQpyYqMZE0ZkDmYhgX68RMDm6VcE6ly2BiZX5X30="
+					}
+				],
+				"reactions": [],
+				"threadRoot": null,
+				"notice": null
+			},
+			"lastDiscussion": null,
+			"corporate": true,
+			"description": "Демонстрационные данные Meridian",
+			"photoId": null
+		}
+	]
+}

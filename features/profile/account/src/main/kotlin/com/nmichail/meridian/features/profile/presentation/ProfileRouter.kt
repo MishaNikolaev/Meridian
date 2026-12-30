@@ -8,6 +8,8 @@ interface ProfileRouter {
 
 	fun navigateToBusy()
 
+	fun navigateToNetworkSelection()
+
 	fun navigateToPerson(userId: String)
 
 	fun navigateBack()
