@@ -26,6 +26,7 @@ object ApplicationScope {
 			setMockMode()
 		}
 		application().component.sessionRepository().save(session())
+		application().component.sessionRepository().saveHost("meridian.mtc.ru")
 	}
 
 	fun setUnauthorizedState() {

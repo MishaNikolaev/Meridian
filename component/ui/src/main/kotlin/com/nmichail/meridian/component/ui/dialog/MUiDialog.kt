@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -77,7 +78,8 @@ fun MUiDialogCard(
 			.clip(shape)
 			.background(palette.surface)
 			.padding(24.dp)
-			.fillMaxWidth(),
+			.fillMaxWidth()
+			.testTag(DialogTags.ROOT),
 		verticalArrangement = Arrangement.spacedBy(16.dp),
 	) {
 		MUiDialogIcon(model)
@@ -86,6 +88,7 @@ fun MUiDialogCard(
 			text = model.title,
 			style = MeridianType.titleSection,
 			color = palette.textPrimary,
+			modifier = Modifier.testTag(DialogTags.TITLE),
 		)
 
 		if (model.message.isNotEmpty()) {
@@ -134,12 +137,14 @@ private fun MUiDialogActions(
 			text = cancel,
 			color = palette.accentPrimary,
 			onClick = onCancel,
+			tag = DialogTags.CANCEL,
 		)
 
 		MUiDialogAction(
 			text = confirm,
 			color = confirmColor,
 			onClick = onConfirm,
+			tag = DialogTags.CONFIRM,
 		)
 	}
 }
@@ -179,12 +184,14 @@ private fun MUiDialogAction(
 	text: String,
 	color: Color,
 	onClick: () -> Unit,
+	tag: String,
 ) {
 	Text(
 		text = text,
 		style = MeridianType.labelButton,
 		color = color,
 		modifier = Modifier
+			.testTag(tag)
 			.clickable(onClick = onClick)
 			.padding(horizontal = 12.dp, vertical = 10.dp),
 	)

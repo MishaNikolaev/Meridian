@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,7 +51,8 @@ internal fun BusyScreen(state: StateFlow<BusyState>, onIntent: (BusyIntent) -> U
 
 	Column(modifier = Modifier
 		.fillMaxSize()
-		.background(palette.page)) {
+		.background(palette.page)
+		.testTag(BusyTags.ROOT)) {
 		BusyBar(onBack = { onIntent(BusyIntent.Back) })
 		val day = when (screen) {
 			BusyState.Initial -> return@Column
@@ -96,7 +98,9 @@ private fun BusyBar(onBack: () -> Unit) {
 			text = stringResource(R.string.busy_title),
 			style = MeridianType.titleCard,
 			color = palette.textPrimary,
-			modifier = Modifier.padding(start = 4.dp),
+			modifier = Modifier
+				.padding(start = 4.dp)
+				.testTag(BusyTags.TITLE),
 		)
 	}
 }

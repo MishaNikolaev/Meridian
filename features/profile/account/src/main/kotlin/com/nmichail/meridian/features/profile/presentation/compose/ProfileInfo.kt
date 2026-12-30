@@ -95,13 +95,13 @@ private fun corporateLines(
 	onIntent: (ProfileIntent) -> Unit,
 ): List<FactLine> = listOfNotNull(
 	host.takeIf { value -> value.isNotBlank() }?.let { value ->
-		FactLine(R.drawable.ic_profile_server, value, R.string.profile_server)
+		FactLine(R.drawable.ic_profile_server, value, R.string.profile_server, tag = ProfileTags.HOST)
 	},
 	division.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_people, value, R.string.profile_division)
+		FactLine(R.drawable.ic_profile_people, value, R.string.profile_division, tag = ProfileTags.DIVISION)
 	},
 	department.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_people, value, R.string.profile_department)
+		FactLine(R.drawable.ic_profile_people, value, R.string.profile_department, tag = ProfileTags.DEPARTMENT)
 	},
 	position.takeIf { value -> value.isNotEmpty() }?.let { value ->
 		FactLine(R.drawable.ic_profile_work, value, R.string.profile_position, tag = ProfileTags.POSITION)
@@ -111,6 +111,7 @@ private fun corporateLines(
 			icon = R.drawable.ic_profile_people,
 			value = value,
 			label = R.string.profile_manager,
+			tag = ProfileTags.MANAGER,
 			link = managerId.isNotEmpty(),
 			onClick = if (managerId.isEmpty()) {
 				null
@@ -230,6 +231,7 @@ internal fun MoreBlock(
 				icon = R.drawable.ic_profile_palette,
 				title = R.string.profile_appearance,
 				value = theme,
+				tag = ProfileTags.APPEARANCE,
 				onClick = onAppearance,
 			)
 
@@ -246,6 +248,7 @@ internal fun MoreBlock(
 			MoreLine(
 				icon = R.drawable.ic_profile_calendar,
 				title = R.string.profile_plan,
+				tag = ProfileTags.PLAN,
 				onClick = onPlan,
 			)
 
@@ -255,6 +258,7 @@ internal fun MoreBlock(
 				icon = R.drawable.ic_profile_info,
 				title = R.string.profile_about,
 				value = version,
+				tag = ProfileTags.ABOUT,
 				onClick = onAbout,
 			)
 
@@ -285,6 +289,7 @@ private fun MoreLine(
 	icon: Int,
 	title: Int,
 	value: String? = null,
+	tag: String? = null,
 	onClick: (() -> Unit)? = null,
 ) {
 	val action = if (onClick == null) {
@@ -297,6 +302,7 @@ private fun MoreLine(
 		modifier = Modifier
 			.fillMaxWidth()
 			.then(action)
+			.then(tag?.let { Modifier.testTag(it) } ?: Modifier)
 			.padding(horizontal = 12.dp, vertical = 6.dp),
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(10.dp),

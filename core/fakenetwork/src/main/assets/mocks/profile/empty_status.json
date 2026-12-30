@@ -1,0 +1,14 @@
+{
+	"displayName": "Алексей Смирнов",
+	"statusText": "",
+	"vacationUntil": null,
+	"position": "Разработчик",
+	"department": "Разработка",
+	"division": "Мобильный клиент",
+	"managerName": "Сергей Новиков",
+	"managerUserId": "10000000-0000-4000-8000-000000000005",
+	"email": "alex@example.invalid",
+	"photoId": null,
+	"online": true,
+	"lastSeenAt": null
+}

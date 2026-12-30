@@ -141,6 +141,7 @@ private fun ProfileError(
 					style = MeridianType.bodyDefault,
 					color = palette.textSecondary,
 					textAlign = TextAlign.Center,
+					modifier = Modifier.testTag(ProfileTags.ERROR),
 				)
 			}
 		}

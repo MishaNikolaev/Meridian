@@ -111,10 +111,41 @@ jobs:
           path: app/build/outputs/apk/${{ matrix.variant }}/*.apk
           if-no-files-found: error
 
+  ui-tests:
+    name: UI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-setup
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run UI tests
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          disable-spellchecker: true
+          script: ./gradlew --console=plain :app:connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: reports-ui-tests
+          path: |
+            app/build/reports/androidTests/
+            app/build/outputs/androidTest-results/
+
   repository-check:
     name: repository-check
     if: always()
-    needs: [quality, unit-tests, build]
+    needs: [quality, unit-tests, build, ui-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

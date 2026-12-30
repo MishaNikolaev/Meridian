@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,7 +68,11 @@ fun WorkspaceScreen(
 
 	DismissKeyboardOnDispose()
 
-	Box(modifier = Modifier.fillMaxSize()) {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.testTag(WorkspaceTags.ROOT),
+	) {
 		WorkspaceForm(
 			host = when (val current = uiState) {
 				WorkspaceState.Initial    -> ""
@@ -303,7 +308,8 @@ private fun WorkspaceHeading() {
 
 	Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
 		MUiDisplayAuthText(
-			text = stringResource(R.string.workspace_title)
+			text = stringResource(R.string.workspace_title),
+			modifier = Modifier.testTag(WorkspaceTags.TITLE),
 		)
 
 		MUiBodyRegularText(
