@@ -41,6 +41,20 @@ class FakeServerInterceptor internal constructor(
 
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val request = chain.request()
+		val override = FakeServerResponses.takeNextResponse(
+			method = request.method,
+			path = request.url.encodedPath,
+			query = request.url.encodedQuery,
+		)
+		if (override != null) {
+			return Response.Builder()
+				.request(request)
+				.protocol(Protocol.HTTP_2)
+				.header(CONTENT_TYPE, MEDIA_TYPE_JSON)
+				.create(code = override.code, description = "Мок ${request.method} ${request.url.encodedPath}", body = override.body)
+				.build()
+		}
+
 		val fakeRequest = FakeRequest(request)
 		val result = routes[request.method]
 			?.firstOrNull { route -> route.matches(fakeRequest.path) }
