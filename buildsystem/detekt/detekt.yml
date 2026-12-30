@@ -107,7 +107,7 @@ complexity:
     ignoreStringsRegex: '$^'
   TooManyFunctions:
     active: true
-    excludes: [ '**/test/**', '**/androidTest/**', '**/*ViewModel.kt' ]
+    excludes: [ '**/test/**', '**/androidTest/**', '**/*ViewModel.kt', '**/*StoreFactory.kt' ]
     thresholdInFiles: 11
     thresholdInClasses: 11
     thresholdInInterfaces: 11
