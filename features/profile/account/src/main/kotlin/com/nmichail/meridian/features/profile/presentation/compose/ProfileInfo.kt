@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.painterResource
@@ -103,7 +104,7 @@ private fun corporateLines(
 		FactLine(R.drawable.ic_profile_people, value, R.string.profile_department)
 	},
 	position.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_work, value, R.string.profile_position)
+		FactLine(R.drawable.ic_profile_work, value, R.string.profile_position, tag = ProfileTags.POSITION)
 	},
 	manager.takeIf { value -> value.isNotEmpty() }?.let { value ->
 		FactLine(
@@ -119,7 +120,7 @@ private fun corporateLines(
 		)
 	},
 	email.takeIf { value -> value.isNotEmpty() }?.let { value ->
-		FactLine(R.drawable.ic_profile_mail, value, R.string.profile_email)
+		FactLine(R.drawable.ic_profile_mail, value, R.string.profile_email, tag = ProfileTags.EMAIL)
 	},
 )
 
@@ -127,6 +128,7 @@ private data class FactLine(
 	val icon: Int,
 	val value: String,
 	val label: Int,
+	val tag: String? = null,
 	val link: Boolean = false,
 	val onClick: (() -> Unit)? = null,
 )
@@ -159,6 +161,7 @@ private fun InfoLine(line: FactLine) {
 				text = line.value,
 				style = MeridianType.bodyDefault,
 				color = if (line.link) palette.accentPrimary else palette.textPrimary,
+				modifier = Modifier.then(line.tag?.let { Modifier.testTag(it) } ?: Modifier),
 			)
 
 			Text(
