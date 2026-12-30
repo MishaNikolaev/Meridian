@@ -13,14 +13,15 @@ import com.nmichail.meridian.features.push.di.PushFeatureApi
 import com.nmichail.meridian.features.push.di.PushFeatureHost
 import com.nmichail.meridian.features.push.presentation.ui.PushChannelsInitializer
 import com.nmichail.meridian.shared.push.worker.PushWorkerFactory
+import dagger.Lazy
 import javax.inject.Inject
 
 class MeridianApplication : Application(), Configuration.Provider, PushFeatureHost {
 	lateinit var component: AppComponent
 		private set
 
-	@Inject
-	lateinit var networkConfig: NetworkConfig
+	val networkConfig: NetworkConfig
+		get() = component.networkConfig()
 
 	@Inject
 	lateinit var featureComponents: FeatureComponents
@@ -32,7 +33,7 @@ class MeridianApplication : Application(), Configuration.Provider, PushFeatureHo
 	lateinit var pushChannelsInitializer: PushChannelsInitializer
 
 	@Inject
-	lateinit var pushWorkerFactory: PushWorkerFactory
+	lateinit var pushWorkerFactory: Lazy<PushWorkerFactory>
 
 	override fun onCreate() {
 		super.onCreate()
@@ -44,12 +45,11 @@ class MeridianApplication : Application(), Configuration.Provider, PushFeatureHo
 		featureComponents.install(core = component, push = component)
 		pushChannelsInitializer.createChannels()
 		openSignedInSession()
-		check(networkConfig.baseUrl.isNotBlank())
 	}
 
 	override val workManagerConfiguration: Configuration
 		get() = Configuration.Builder()
-			.setWorkerFactory(pushWorkerFactory)
+			.setWorkerFactory(pushWorkerFactory.get())
 			.build()
 
 	override fun pushFeatureApi(): PushFeatureApi = component

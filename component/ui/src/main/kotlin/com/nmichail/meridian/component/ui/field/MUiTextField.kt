@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -200,6 +201,7 @@ private fun MUiTextFieldInput(
 		keyboardOptions = model.keyboardOptions(done = onDone != null),
 		keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
 		modifier = modifier
+			.testTag(TextInputFieldTags.INPUT)
 			.then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
 			.onFocusChanged { onFocusChange(it.isFocused) },
 		decorationBox = { inner ->

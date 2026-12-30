@@ -1,12 +1,14 @@
 package com.nmichail.meridian.core.fakenetwork
 
 import com.nmichail.meridian.core.fakenetwork.extentions.text
+import com.nmichail.meridian.core.fakenetwork.models.MockResponse
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import com.nmichail.meridian.core.fakenetwork.providers.fakeProvideOkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -19,6 +21,11 @@ class FakeServerInterceptorTest {
 		rawFile(resourceId).readText()
 	}
 	private val client = fakeProvideOkHttpClient(listOf(fakeServer))
+
+	@AfterEach
+	fun tearDown() {
+		FakeServerResponses.clear()
+	}
 
 	@Test
 	fun `load calls with query EXPECT empty next page`() {
@@ -156,6 +163,22 @@ class FakeServerInterceptorTest {
 		}
 
 		assertEquals("Анна Волкова", users.first().jsonObject.text("displayName"))
+	}
+
+	@Test
+	fun `override profile EXPECT registered body`() {
+		FakeServerResponses.replyExact(
+			method = "GET",
+			path = "/api/gateway/profile",
+			responses = listOf(MockResponse(body = """{"displayName":"Тест"}""")),
+		)
+		val request = Request.Builder().url("http://meridian.invalid/api/gateway/profile").build()
+
+		val name = client.newCall(request).execute().use { response ->
+			Json.parseToJsonElement(response.body!!.string()).jsonObject.text("displayName")
+		}
+
+		assertEquals("Тест", name)
 	}
 
 	@Test

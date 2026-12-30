@@ -28,15 +28,17 @@ import com.nmichail.meridian.component.ui.text.MUiBaseText
 import com.nmichail.meridian.component.ui.theme.MeridianSystemBars
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
+import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.features.authorization.splash.R
 import com.nmichail.meridian.features.authorization.splash.presentation.SplashIntent
 
 @Composable
 fun SplashScreen(
+	targetScreen: Screen?,
 	onIntent: (SplashIntent) -> Unit,
 ) {
 	LaunchedEffect(Unit) {
-		onIntent(SplashIntent.LoadInitialData)
+		onIntent(SplashIntent.LoadInitialData(targetScreen = targetScreen))
 	}
 
 	MeridianSystemBars(

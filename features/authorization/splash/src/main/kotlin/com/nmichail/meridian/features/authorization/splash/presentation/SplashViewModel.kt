@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.authorization.splash.presentation
 
+import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.core.presentation.BaseViewModel
 import com.nmichail.meridian.shared.session.domain.usecase.RestoreSessionUseCase
 import javax.inject.Inject
@@ -13,14 +14,14 @@ class SplashViewModel @Inject constructor(
 
 	override fun applyIntent(intent: SplashIntent) {
 		when (intent) {
-			is SplashIntent.LoadInitialData -> handleLoadInitialData()
+			is SplashIntent.LoadInitialData -> handleLoadInitialData(intent.targetScreen)
 		}
 	}
 
-	private fun handleLoadInitialData() {
+	private fun handleLoadInitialData(targetScreen: Screen?) {
 		launchTry {
 			if (restoreSessionUseCase()) {
-				router.navigateToHome()
+				router.navigateToHome(targetScreen ?: Screen.SCREEN_HOME)
 			} else {
 				router.navigateToSignIn()
 			}
