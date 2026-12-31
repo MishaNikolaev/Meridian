@@ -5,9 +5,14 @@ plugins {
 
 dependencies {
 	implementation(libs.bundles.coroutines)
+	implementation(libs.mvikotlin)
+	implementation(libs.mvikotlin.main)
+	implementation(libs.mvikotlin.logging)
+	implementation(libs.mvikotlin.extensions.coroutines)
 	implementation(libs.androidx.core.ktx)
 	implementation(libs.dagger)
 	kapt(libs.dagger.compiler)
+	implementation(libs.androidx.lifecycle.runtime.ktx)
 	implementation(libs.androidx.lifecycle.runtime.compose)
 
 	implementation(platform(libs.androidx.compose.bom))

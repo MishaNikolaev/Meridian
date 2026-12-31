@@ -32,14 +32,18 @@ class BotCardFragment : FullScreenFragment() {
 	}
 
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-		val botId = arguments?.getString("botId").orEmpty()
+		viewModel.accept(
+			BotCardStore.Intent.Load(
+				botId = arguments?.getString("botId").orEmpty(),
+			),
+		)
+
 		return ComposeView(requireContext()).apply {
 			setContent {
 				Screen {
 					BotCardScreen(
 						state = viewModel.state,
-						botId = botId,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
@@ -47,6 +51,6 @@ class BotCardFragment : FullScreenFragment() {
 	}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(BotCardIntent.Back)
+		viewModel.accept(BotCardStore.Intent.Back)
 	}
 }
