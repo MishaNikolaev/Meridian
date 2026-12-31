@@ -19,7 +19,7 @@ include(
 	":features:chat",
 	":features:bots:botchat",
 	":features:bots:botcard",
-	":features:groups",
+	":features:groups:groupedit",
 	":features:groups:info",
 	":features:groups:plan",
 	":features:search",

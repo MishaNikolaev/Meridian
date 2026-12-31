@@ -4,18 +4,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.ComposeView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentFactory
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Observer
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
 import com.nmichail.meridian.component.ui.compose.Screen
 import com.nmichail.meridian.core.navigation.screen.FullScreen
 import com.nmichail.meridian.core.navigation.screen.FullScreenFragment
 import com.nmichail.meridian.features.groups.di.GroupComponentHolder
 import com.nmichail.meridian.features.groups.presentation.compose.GroupScreen
+import kotlinx.coroutines.launch
 
 fun getGroupScreen(): FullScreen = FullScreen(
 	key = GroupFragment::class.java.name,
@@ -52,46 +52,57 @@ class GroupFragment : FullScreenFragment() {
 		GroupComponentHolder.get().viewModelFactory()
 	}
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-		ComposeView(requireContext()).apply {
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		val arguments = arguments
+
+		if (arguments?.getBoolean("editing") == true) {
+			viewModel.accept(
+				GroupStore.Intent.Open(
+					chatId = arguments.getString("chatId").orEmpty(),
+					title = arguments.getString("title").orEmpty(),
+					description = arguments.getString("description").orEmpty(),
+				),
+			)
+		} else {
+			viewModel.accept(GroupStore.Intent.Load)
+		}
+
+		return ComposeView(requireContext()).apply {
 			setContent {
-				val owner = LocalLifecycleOwner.current
-
-				DisposableEffect(owner) {
-					val observer = Observer<GroupEvent> { event ->
-						when (event) {
-							is GroupEvent.Saved -> parentFragmentManager.setFragmentResult(
-								GROUP_EDIT,
-								Bundle().apply {
-									putString("title", event.title)
-
-									putString("description", event.description)
-								},
-							)
-						}
-					}
-
-					viewModel.event.observe(owner, observer)
-
-					onDispose { viewModel.event.removeObserver(observer) }
-				}
-
 				Screen {
-					val arguments = arguments
-
 					GroupScreen(
 						state = viewModel.state,
-						chatId = arguments?.getString("chatId").orEmpty(),
-						title = arguments?.getString("title").orEmpty(),
-						description = arguments?.getString("description").orEmpty(),
-						editing = arguments?.getBoolean("editing") == true,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
+	}
+
+	override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+		super.onViewCreated(view, savedInstanceState)
+
+		viewLifecycleOwner.lifecycleScope.launch {
+			viewModel.store.labels.collect { label ->
+				when (label) {
+					is GroupStore.Label.Saved                  -> parentFragmentManager.setFragmentResult(
+						GROUP_EDIT,
+						Bundle().apply {
+							putString("title", label.title)
+
+							putString("description", label.description)
+						},
+					)
+
+					is GroupStore.Label.NavigateBack,
+					is GroupStore.Label.NavigateToConversation,
+					-> Unit
+				}
+			}
+		}
+	}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(GroupIntent.NavigateBack)
+		viewModel.accept(GroupStore.Intent.NavigateBack)
 	}
 }

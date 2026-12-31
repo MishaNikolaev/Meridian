@@ -32,9 +32,49 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.component.ui.theme.select
 import com.nmichail.meridian.features.groups.R
+import com.nmichail.meridian.features.groups.presentation.GroupStore
 
 @Composable
 internal fun GroupPhoto(
+	state: GroupStore.State.Content,
+	onPhoto: (ByteArray, String) -> Unit,
+) {
+	GroupPhotoPicker(
+		title = state.title.data,
+		photo = state.photo,
+		enabled = true,
+		onPhoto = onPhoto,
+	)
+}
+
+@Composable
+internal fun GroupPhoto(
+	state: GroupStore.State.Loading,
+	onPhoto: (ByteArray, String) -> Unit,
+) {
+	GroupPhotoPicker(
+		title = state.content.title.data,
+		photo = state.content.photo,
+		enabled = false,
+		onPhoto = onPhoto,
+	)
+}
+
+@Composable
+internal fun GroupPhoto(
+	state: GroupStore.State.Error,
+	onPhoto: (ByteArray, String) -> Unit,
+) {
+	GroupPhotoPicker(
+		title = state.content.title.data,
+		photo = "",
+		enabled = true,
+		onPhoto = onPhoto,
+	)
+}
+
+@Composable
+private fun GroupPhotoPicker(
 	title: String,
 	photo: String,
 	enabled: Boolean,
@@ -56,7 +96,10 @@ internal fun GroupPhoto(
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
 		Box(modifier = Modifier.size(96.dp)) {
-			GroupMark(title = title, photo = photo)
+			GroupMark(
+				title = title,
+				photo = photo,
+			)
 
 			GroupBadge(modifier = Modifier.align(Alignment.BottomEnd))
 		}
@@ -71,13 +114,18 @@ internal fun GroupPhoto(
 	PhotoPicker(
 		open = picking,
 		circle = false,
-		onDismiss = { picking = false },
+		onDismiss = {
+			picking = false
+		},
 		onPhoto = onPhoto,
 	)
 }
 
 @Composable
-private fun GroupMark(title: String, photo: String) {
+private fun GroupMark(
+	title: String,
+	photo: String,
+) {
 	if (photo.isNotEmpty()) {
 		PhotoFace(
 			name = title,
@@ -125,7 +173,10 @@ private fun GroupBadge(modifier: Modifier) {
 		modifier = modifier
 			.offset(x = 2.dp, y = 2.dp)
 			.size(32.dp)
-			.border(width = 3.dp, color = palette.page, shape = RoundedCornerShape(16.dp))
+			.border(
+				width = 3.dp, color = palette.page,
+				shape = RoundedCornerShape(16.dp)
+			)
 			.clip(RoundedCornerShape(16.dp))
 			.background(palette.accentButton),
 		contentAlignment = Alignment.Center,

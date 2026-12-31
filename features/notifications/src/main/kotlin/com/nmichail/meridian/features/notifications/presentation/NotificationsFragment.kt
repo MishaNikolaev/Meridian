@@ -29,13 +29,13 @@ class NotificationsFragment : FullScreenFragment() {
 				Screen {
 					NotificationsScreen(
 						state = viewModel.state,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(NotificationsIntent.NavigateBack)
+		viewModel.accept(NotificationsStore.Intent.NavigateBack)
 	}
 }
