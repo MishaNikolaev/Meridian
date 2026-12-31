@@ -1,5 +1,7 @@
 package com.nmichail.meridian.tool
 
+import com.kaspersky.components.composesupport.config.withComposeSupport
+import com.kaspersky.kaspresso.kaspresso.Kaspresso
 import com.kaspersky.kaspresso.testcases.api.testcase.TestCase
 import com.nmichail.meridian.MainActivity
 import com.nmichail.meridian.core.fakenetwork.FakeServerResponses
@@ -9,7 +11,9 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.rules.RuleChain
 
-abstract class MeridianTestCase : TestCase() {
+abstract class MeridianTestCase : TestCase(
+	kaspressoBuilder = Kaspresso.Builder.withComposeSupport(),
+) {
 
 	protected val composeTestRule = provideComposeTestRule<MainActivity>()
 	private val kakaoComposeTestRule = KakaoComposeTestRule(semanticsProvider = composeTestRule)
