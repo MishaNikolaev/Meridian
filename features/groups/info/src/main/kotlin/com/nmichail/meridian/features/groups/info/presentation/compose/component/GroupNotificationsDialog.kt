@@ -24,21 +24,20 @@ import com.nmichail.meridian.component.ui.control.model.MUiSwitchModel
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 
 @Composable
 internal fun GroupNotificationsDialog(
-	open: Boolean,
-	enabled: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
-	if (!open) {
+	if (!state.notificationsDialog) {
 		return
 	}
 
-	Dialog(onDismissRequest = { onIntent(GroupInfoIntent.CloseNotifications) }) {
+	Dialog(onDismissRequest = { onIntent(GroupInfoStore.Intent.CloseNotifications) }) {
 		GroupNotificationsDialogCard(
-			enabled = enabled,
+			state = state,
 			onIntent = onIntent,
 		)
 	}
@@ -46,8 +45,8 @@ internal fun GroupNotificationsDialog(
 
 @Composable
 private fun GroupNotificationsDialogCard(
-	enabled: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val shape = RoundedCornerShape(28.dp)
 	Column(
@@ -77,8 +76,8 @@ private fun GroupNotificationsDialogCard(
 			)
 
 			MUiSwitch(
-				model = MUiSwitchModel(checked = enabled),
-				onClick = { onIntent(GroupInfoIntent.ToggleNotifications(enabled = !enabled)) },
+				model = MUiSwitchModel(checked = state.notificationsEnabled),
+				onClick = { onIntent(GroupInfoStore.Intent.ToggleNotifications(enabled = !state.notificationsEnabled)) },
 				compact = true,
 				activeColor = palette.textPrimary,
 				modifier = Modifier.scale(scaleX = 0.85f, scaleY = 0.9f),
@@ -95,7 +94,7 @@ private fun GroupNotificationsDialogCard(
 				color = palette.textPrimary,
 				modifier = Modifier
 					.clip(RoundedCornerShape(8.dp))
-					.clickable { onIntent(GroupInfoIntent.CloseNotifications) }
+					.clickable { onIntent(GroupInfoStore.Intent.CloseNotifications) }
 					.padding(horizontal = 12.dp, vertical = 8.dp),
 			)
 		}

@@ -28,13 +28,12 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 
 @Composable
 internal fun GroupActions(
-	more: Boolean,
-	canEdit: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier.fillMaxWidth(),
@@ -43,25 +42,24 @@ internal fun GroupActions(
 		ActionTile(
 			icon = UiR.drawable.ic_search,
 			label = R.string.group_search,
-			onClick = { onIntent(GroupInfoIntent.OpenSearch) },
+			onClick = { onIntent(GroupInfoStore.Intent.OpenSearch) },
 			menu = null,
 		)
 
 		ActionTile(
 			icon = R.drawable.ic_group_phone,
 			label = R.string.group_call,
-			onClick = { onIntent(GroupInfoIntent.StartCall) },
+			onClick = { onIntent(GroupInfoStore.Intent.StartCall) },
 			menu = null,
 		)
 
 		ActionTile(
 			icon = R.drawable.ic_group_more,
 			label = R.string.group_more,
-			onClick = { onIntent(GroupInfoIntent.More) },
+			onClick = { onIntent(GroupInfoStore.Intent.More) },
 			menu = {
 				MoreMenu(
-					open = more,
-					canEdit = canEdit,
+					state = state,
 					onIntent = onIntent,
 				)
 			},
@@ -107,22 +105,21 @@ private fun RowScope.ActionTile(
 
 @Composable
 private fun MoreMenu(
-	open: Boolean,
-	canEdit: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	DropdownMenu(
-		expanded = open,
-		onDismissRequest = { onIntent(GroupInfoIntent.Dismiss) },
+		expanded = state.more,
+		onDismissRequest = { onIntent(GroupInfoStore.Intent.Dismiss) },
 		containerColor = palette.surface,
 		shape = RoundedCornerShape(14.dp),
 	) {
-		if (canEdit) {
+		if (state.canEdit) {
 			MoreItem(
 				label = R.string.group_menu_edit,
 				icon = R.drawable.ic_group_edit,
 				color = palette.textPrimary,
-				onClick = { onIntent(GroupInfoIntent.Edit) },
+				onClick = { onIntent(GroupInfoStore.Intent.Edit) },
 			)
 		}
 
@@ -130,7 +127,7 @@ private fun MoreMenu(
 			label = R.string.group_leave,
 			icon = R.drawable.ic_group_leave,
 			color = palette.statusError,
-			onClick = { onIntent(GroupInfoIntent.Leave) },
+			onClick = { onIntent(GroupInfoStore.Intent.Leave) },
 		)
 	}
 }

@@ -39,13 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.launch
 import com.nmichail.meridian.component.photo.PhotoFace
-import com.nmichail.meridian.component.playback.MediaPlayback
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
 import com.nmichail.meridian.component.ui.snackbar.showErrorSnackBar
@@ -55,10 +51,7 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.SelectedTheme
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoEvent
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.AddMembers
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.DetailCard
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupActions
@@ -67,134 +60,99 @@ import com.nmichail.meridian.features.groups.info.presentation.compose.component
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupNotificationsDialog
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupSearch
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.MemberCard
-import com.nmichail.meridian.features.groups.info.presentation.file.openSaved
 
 @Composable
 internal fun GroupInfoScreen(
-	chatId: String,
-	title: String,
-	members: List<String>,
-	corporate: Boolean,
-	state: StateFlow<GroupInfoState>,
-	event: LiveData<GroupInfoEvent>,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: StateFlow<GroupInfoStore.State>,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
-	val context = LocalContext.current
 
-	LiveDataEffect(event) { value ->
-		when (value) {
-			is GroupInfoEvent.Opened     -> launch {
-				context.openSaved(
-					name = value.name,
-					type = value.type,
-					bytes = value.bytes,
-				)
-			}
+	when (val current = uiState) {
+		GroupInfoStore.State.Initial -> return
 
-			is GroupInfoEvent.VoiceReady -> MediaPlayback.play(
-				context,
-				value.fileId,
-				value.bytes, "audio/mp4"
-			)
-		}
-	}
+		is GroupInfoStore.State.Loading -> GroupInfoLoading()
 
-	LaunchedEffect(Unit) {
-		onIntent(
-			GroupInfoIntent.Load(
-				chatId = chatId,
-				title = title,
-				members = members,
-			),
+		is GroupInfoStore.State.Content -> GroupInfoLoaded(
+			state = current,
+			onIntent = onIntent,
+		)
+
+		is GroupInfoStore.State.Error -> GroupInfoError(
+			state = current,
+			onIntent = onIntent,
 		)
 	}
-
-	GroupInfoPages(
-		uiState = uiState,
-		chatId = chatId,
-		title = title,
-		members = members,
-		corporate = corporate,
-		onIntent = onIntent,
-	)
 }
 
 @Composable
-private fun GroupInfoPages(
-	uiState: GroupInfoState,
-	chatId: String,
-	title: String,
-	members: List<String>,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+private fun GroupInfoLoading() {
+	Box(
+		modifier = Modifier.fillMaxSize(),
+		contentAlignment = Alignment.Center,
+	) {
+		CircularProgressIndicator(color = palette.accentPrimary)
+	}
+}
+
+@Composable
+private fun GroupInfoError(
+	state: GroupInfoStore.State.Error,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
-	when (val current = uiState) {
-		GroupInfoState.Initial    -> Unit
-
-		is GroupInfoState.Loading -> Box(
-			modifier = Modifier.fillMaxSize(),
-			contentAlignment = Alignment.Center,
-		) {
-			CircularProgressIndicator(color = palette.accentPrimary)
-		}
-
-		is GroupInfoState.Content -> GroupInfoLoaded(current = current, corporate = corporate, onIntent = onIntent)
-
-		is GroupInfoState.Error   -> Box(modifier = Modifier.fillMaxSize()) {
-			MUiErrorInPlace(
-				message = stringResource(current.message),
-				retry = stringResource(UiR.string.error_retry),
-				back = stringResource(UiR.string.error_back),
-				onRetry = {
-					onIntent(
-						GroupInfoIntent.Load(
-							chatId = chatId,
-							title = title,
-							members = members
-						)
-					)
-				},
-				onBack = { onIntent(GroupInfoIntent.Back) },
-				modifier = Modifier.align(Alignment.Center),
-			)
-		}
+	Box(modifier = Modifier.fillMaxSize()) {
+		MUiErrorInPlace(
+			message = stringResource(state.message),
+			retry = stringResource(UiR.string.error_retry),
+			back = stringResource(UiR.string.error_back),
+			onRetry = {
+				onIntent(
+					GroupInfoStore.Intent.Load(
+						chatId = state.content.chatId,
+						title = state.content.title,
+						members = state.content.mates.filter { mate ->
+							!mate.self
+						}.map { mate -> mate.name },
+						corporate = state.content.corporate,
+					),
+				)
+			},
+			onBack = {
+				onIntent(GroupInfoStore.Intent.Back)
+			},
+			modifier = Modifier.align(Alignment.Center),
+		)
 	}
 }
 
 @Composable
 private fun GroupInfoLoaded(
-	current: GroupInfoState.Content,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Box(modifier = Modifier.fillMaxSize()) {
 		GroupInfoPage(
-			current = current,
-			corporate = corporate,
+			state = state,
 			onIntent = onIntent,
 		)
 
-		GroupAlerts(
-			refused = current.refused,
-			failed = current.failed,
-			denied = current.denied,
-		)
+		GroupAlerts(state = state)
 
 		GroupNotificationsDialog(
-			open = current.notificationsDialog,
-			enabled = current.notificationsEnabled,
+			state = state,
 			onIntent = onIntent,
 		)
 
-		val openedMediaId = current.openedMediaId
+		val openedMediaId = state.openedMediaId
 		if (openedMediaId != null) {
 			GroupGallery(
-				files = current.files,
+				files = state.files,
 				photoId = openedMediaId,
-				onClose = { onIntent(GroupInfoIntent.Back) },
+				onClose = {
+					onIntent(GroupInfoStore.Intent.Back)
+				},
 				onPlay = { file ->
-					onIntent(GroupInfoIntent.PlaySaved(file))
+					onIntent(GroupInfoStore.Intent.PlaySaved(file))
 				},
 			)
 		}
@@ -203,43 +161,32 @@ private fun GroupInfoLoaded(
 
 @Composable
 private fun GroupInfoPage(
-	current: GroupInfoState.Content,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
-	val searchQuery = current.searchQuery
-	if (searchQuery != null) {
+	if (state.searchQuery != null) {
 		GroupSearch(
-			state = current,
-			query = searchQuery,
-			corporate = corporate,
+			state = state,
 			onIntent = onIntent,
 		)
-	} else if (current.adding) {
+	} else if (state.adding) {
 		AddMembers(
-			candidates = current.candidates,
-			query = current.query,
+			state = state,
 			onIntent = onIntent,
 		)
-	} else if (current.media) {
-		GroupMedia(state = current, onIntent = onIntent)
-	} else if (current.channel) {
+	} else if (state.media) {
+		GroupMedia(
+			state = state,
+			onIntent = onIntent
+		)
+	} else if (state.channel) {
 		ChannelCard(
-			card = current,
+			state = state,
 			onIntent = onIntent,
 		)
 	} else {
 		GroupInfoBody(
-			photo = current.photo,
-			title = current.title,
-			description = current.description,
-			mates = current.mates,
-			menu = current.menu,
-			more = current.more,
-			canEdit = current.canEdit,
-			corporate = corporate,
-			notificationsEnabled = current.notificationsEnabled,
-			sprint = current.sprint,
+			state = state,
 			onIntent = onIntent,
 		)
 	}
@@ -247,8 +194,8 @@ private fun GroupInfoPage(
 
 @Composable
 private fun GroupInfoBar(
-	canEdit: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val border = palette.borderDefault
 
@@ -276,19 +223,23 @@ private fun GroupInfoBar(
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier
 				.size(16.dp)
-				.clickable { onIntent(GroupInfoIntent.Back) },
+				.clickable {
+					onIntent(GroupInfoStore.Intent.Back)
+				},
 		)
 
 		Box(modifier = Modifier.weight(1f))
 
-		if (canEdit) {
+		if (state.canEdit) {
 			Image(
 				painter = painterResource(R.drawable.ic_group_edit),
 				contentDescription = null,
 				colorFilter = ColorFilter.tint(palette.textPrimary),
 				modifier = Modifier
 					.size(16.dp)
-					.clickable { onIntent(GroupInfoIntent.Edit) },
+					.clickable {
+						onIntent(GroupInfoStore.Intent.Edit)
+					},
 			)
 		}
 	}
@@ -296,17 +247,8 @@ private fun GroupInfoBar(
 
 @Composable
 private fun GroupInfoBody(
-	photo: String,
-	title: String,
-	description: String,
-	mates: List<GroupMate>,
-	menu: String?,
-	more: Boolean,
-	canEdit: Boolean,
-	corporate: Boolean,
-	notificationsEnabled: Boolean,
-	sprint: String,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -314,7 +256,7 @@ private fun GroupInfoBody(
 			.background(palette.page),
 	) {
 		GroupInfoBar(
-			canEdit = canEdit,
+			state = state,
 			onIntent = onIntent,
 		)
 
@@ -323,35 +265,30 @@ private fun GroupInfoBody(
 				.weight(1f)
 				.fillMaxWidth()
 				.verticalScroll(rememberScrollState())
-				.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
+				.padding(
+					start = 16.dp, top = 20.dp,
+					end = 16.dp, bottom = 16.dp
+				),
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
-			GroupHead(
-				photo = photo,
-				title = title,
-			)
+			GroupHead(state = state)
 
-			if (description.isNotEmpty()) {
-				DescriptionCard(description = description)
+			if (state.description.isNotEmpty()) {
+				DescriptionCard(description = state.description)
 			}
 
 			GroupActions(
-				more = more,
-				canEdit = canEdit,
+				state = state,
 				onIntent = onIntent,
 			)
 
 			DetailCard(
-				notificationsEnabled = notificationsEnabled,
-				corporate = corporate,
-				sprint = sprint,
+				state = state,
 				onIntent = onIntent,
 			)
 
 			MemberCard(
-				mates = mates,
-				menu = menu,
-				corporate = corporate,
+				state = state,
 				onIntent = onIntent,
 			)
 		}
@@ -360,8 +297,7 @@ private fun GroupInfoBody(
 
 @Composable
 private fun GroupHead(
-	photo: String,
-	title: String,
+	state: GroupInfoStore.State.Content,
 ) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
@@ -369,15 +305,15 @@ private fun GroupHead(
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
 		PhotoFace(
-			name = title,
-			photoId = photo,
+			name = state.title,
+			photoId = state.photo,
 			size = 88.dp,
 			corner = 14.dp,
 			style = MeridianType.titleCard,
 		)
 
 		Text(
-			text = title,
+			text = state.title,
 			style = MeridianType.titleCard,
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,
@@ -387,9 +323,7 @@ private fun GroupHead(
 
 @Composable
 private fun BoxScope.GroupAlerts(
-	refused: Boolean,
-	failed: Boolean,
-	denied: Int,
+	state: GroupInfoStore.State.Content,
 ) {
 	val scope = rememberCoroutineScope()
 
@@ -398,21 +332,30 @@ private fun BoxScope.GroupAlerts(
 	val transferMessage = stringResource(R.string.group_transfer_failed)
 	val removeMessage = stringResource(R.string.group_remove_owner)
 
-	LaunchedEffect(refused) {
-		if (refused) {
-			scope.showErrorSnackBar(snackBarHostState = snackBarHostState, message = leaveMessage)
+	LaunchedEffect(state.refused) {
+		if (state.refused) {
+			scope.showErrorSnackBar(
+				snackBarHostState = snackBarHostState,
+				message = leaveMessage
+			)
 		}
 	}
 
-	LaunchedEffect(failed) {
-		if (failed) {
-			scope.showErrorSnackBar(snackBarHostState = snackBarHostState, message = transferMessage)
+	LaunchedEffect(state.failed) {
+		if (state.failed) {
+			scope.showErrorSnackBar(
+				snackBarHostState = snackBarHostState,
+				message = transferMessage
+			)
 		}
 	}
 
-	LaunchedEffect(denied) {
-		if (denied > 0) {
-			scope.showErrorSnackBar(snackBarHostState = snackBarHostState, message = removeMessage)
+	LaunchedEffect(state.denied) {
+		if (state.denied > 0) {
+			scope.showErrorSnackBar(
+				snackBarHostState = snackBarHostState,
+				message = removeMessage
+			)
 		}
 	}
 
@@ -434,7 +377,10 @@ private fun DescriptionCard(description: String) {
 			.fillMaxWidth()
 			.clip(RoundedCornerShape(20.dp))
 			.background(palette.surface)
-			.padding(horizontal = 16.dp, vertical = 14.dp),
+			.padding(
+				horizontal = 16.dp,
+				vertical = 14.dp
+			),
 		linkText = null,
 		textColor = palette.textPrimary,
 		linkColor = if (SelectedTheme.isDarkTheme()) Color.White else palette.accentPrimary,

@@ -35,7 +35,7 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.shared.chat.presentation.savedBytes
 import java.time.Instant
@@ -46,12 +46,12 @@ import java.time.format.DateTimeParseException
 @Composable
 internal fun GroupFileList(
 	files: List<GroupFile>,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	LazyColumn(modifier = modifier) {
 		itemsIndexed(items = files, key = { index, file -> "$index-${file.id}" }) { _, file ->
-			FileRow(file = file, onClick = { onIntent(GroupInfoIntent.OpenSaved(file)) })
+			FileRow(file = file, onClick = { onIntent(GroupInfoStore.Intent.OpenSaved(file)) })
 		}
 	}
 }
