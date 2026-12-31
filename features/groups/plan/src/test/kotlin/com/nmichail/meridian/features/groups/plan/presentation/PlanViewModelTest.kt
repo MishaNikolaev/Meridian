@@ -1,6 +1,7 @@
 package com.nmichail.meridian.features.groups.plan.presentation
 
-import androidx.lifecycle.Observer
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.component.photopicker.domain.entity.PersonPhoto
 import com.nmichail.meridian.component.photopicker.domain.usecase.LoadPhotoUseCase
 import com.nmichail.meridian.core.network.R as NetworkR
@@ -12,10 +13,12 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatPerson
 import com.nmichail.meridian.shared.chat.domain.entity.ChatProfile
 import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.group.domain.usecase.ReadChatProfileUseCase
-import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.testutils.thenNeverAnswer
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -25,7 +28,8 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@ExtendWith(TestCoroutineExtension::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class PlanViewModelTest {
 
 	private val matchGroupEpicUseCase: MatchGroupEpicUseCase = mock()
@@ -33,19 +37,17 @@ class PlanViewModelTest {
 	private val readChatProfileUseCase: ReadChatProfileUseCase = mock()
 	private val loadPhotoUseCase: LoadPhotoUseCase = mock()
 	private val router: PlanRouter = mock()
-	private val eventObserver: Observer<PlanEvent> = mock()
 	private val viewModel = PlanViewModel(
-		matchGroupEpicUseCase,
-		loadEpicPlanUseCase,
-		readChatProfileUseCase,
-		loadPhotoUseCase,
-		router,
+		storeFactory = PlanStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			matchGroupEpicUseCase = matchGroupEpicUseCase,
+			loadEpicPlanUseCase = loadEpicPlanUseCase,
+			readChatProfileUseCase = readChatProfileUseCase,
+			loadPhotoUseCase = loadPhotoUseCase,
+		),
+		router = router,
 	)
-	private val loadPlan = PlanIntent.Load(
-		chatId = "chat",
-		groupTitle = "JAS-0007 Интеграция платежей на главной",
-		corporate = true,
-	)
+	private val groupTitle = "JAS-0007 Интеграция платежей на главной"
 	private val epic = JiraIssue(
 		key = "JAS-7",
 		summary = "JAS-0007 Интеграция платежей на главной",
@@ -88,7 +90,7 @@ class PlanViewModelTest {
 		photoId = "member-photo",
 	)
 	private val emptyProfile = ChatProfile(
-		title = loadPlan.groupTitle,
+		title = groupTitle,
 		description = "",
 		owner = "",
 		members = emptyList(),
@@ -100,97 +102,167 @@ class PlanViewModelTest {
 
 	@Test
 	fun `load EXPECT loading`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)).thenNeverAnswer()
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)).thenNeverAnswer()
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(PlanState.Loading, viewModel.state.value)
+		assertEquals(PlanStore.State.Loading, viewModel.state.value)
 	}
 
 	@Test
 	fun `load payment group EXPECT payments epic key`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals("JAS-7", (viewModel.state.value as PlanState.Content).epicKey)
+		assertEquals("JAS-7", (viewModel.state.value as PlanStore.State.Content).epicKey)
 	}
 
 	@Test
 	fun `load payment group EXPECT child task`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(listOf(task), (viewModel.state.value as PlanState.Content).tasks)
+		assertEquals(listOf(task), (viewModel.state.value as PlanStore.State.Content).tasks)
 	}
 
 	@Test
 	fun `load epic plan EXPECT only epic sprint tasks`() = runTest {
 		val otherSprint = task.copy(key = "JAS-8", sprint = "Спринт 36")
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task, otherSprint)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(listOf(task), (viewModel.state.value as PlanState.Content).tasks)
+		assertEquals(listOf(task), (viewModel.state.value as PlanStore.State.Content).tasks)
 	}
 
 	@Test
 	fun `load payment group EXPECT sprint`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals("Спринт 37", (viewModel.state.value as PlanState.Content).sprint)
+		assertEquals("Спринт 37", (viewModel.state.value as PlanStore.State.Content).sprint)
 	}
 
 	@Test
 	fun `load unknown group EXPECT no epic error`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn null
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn null
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(PlanState.Error(message = R.string.plan_no_epic), viewModel.state.value)
+		assertEquals(
+			PlanStore.State.Error(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+				message = R.string.plan_no_epic,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
 	fun `load failed EXPECT error`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doThrowSafe RuntimeException()
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doThrowSafe RuntimeException()
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(PlanState.Error(message = NetworkR.string.error_unknown), viewModel.state.value)
+		assertEquals(
+			PlanStore.State.Error(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+				message = NetworkR.string.error_unknown,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
 	fun `load without members EXPECT jira assignee`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 		whenever(readChatProfileUseCase.invoke("chat")) doReturn emptyProfile
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(task.assignee, (viewModel.state.value as PlanState.Content).owners.getValue(task.key).name)
+		assertEquals(task.assignee, (viewModel.state.value as PlanStore.State.Content).owners.getValue(task.key))
 	}
 
 	@Test
 	fun `load with member EXPECT member name`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 		whenever(readChatProfileUseCase.invoke("chat")) doReturn memberProfile
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals(member.displayName, (viewModel.state.value as PlanState.Content).owners.getValue(task.key).name)
+		assertEquals(member.displayName, (viewModel.state.value as PlanStore.State.Content).owners.getValue(task.key))
 	}
 
 	@Test
 	fun `load with member EXPECT member photo`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 		whenever(readChatProfileUseCase.invoke("chat")) doReturn memberProfile
 		whenever(loadPhotoUseCase.invoke(member.userId)) doReturn PersonPhoto(
@@ -198,16 +270,22 @@ class PlanViewModelTest {
 			photoId = "profile-photo",
 		)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals("profile-photo", (viewModel.state.value as PlanState.Content).owners.getValue(task.key).photoId)
+		assertEquals("profile-photo", (viewModel.state.value as PlanStore.State.Content).photos.getValue(task.key))
 	}
 
 	@Test
 	fun `load assignee with patronymic EXPECT member photo`() = runTest {
 		val named = task.copy(assignee = "Николаев Михаил")
 		val nikolaev = member.copy(displayName = "Николаев Михаил Юрьевич", username = "nmichail154")
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, named)
 		whenever(readChatProfileUseCase.invoke("chat")) doReturn memberProfile.copy(members = listOf(nikolaev))
 		whenever(loadPhotoUseCase.invoke(nikolaev.userId)) doReturn PersonPhoto(
@@ -215,14 +293,20 @@ class PlanViewModelTest {
 			photoId = "nikolaev-photo",
 		)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals("nikolaev-photo", (viewModel.state.value as PlanState.Content).owners.getValue(named.key).photoId)
+		assertEquals("nikolaev-photo", (viewModel.state.value as PlanStore.State.Content).photos.getValue(named.key))
 	}
 
 	@Test
 	fun `load with member without photo EXPECT loaded photo`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
 		whenever(readChatProfileUseCase.invoke("chat")) doReturn memberProfile.copy(
 			members = listOf(member.copy(photoId = "")),
@@ -232,96 +316,154 @@ class PlanViewModelTest {
 			photoId = "loaded-photo",
 		)
 
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		assertEquals("loaded-photo", (viewModel.state.value as PlanState.Content).owners.getValue(task.key).photoId)
+		assertEquals("loaded-photo", (viewModel.state.value as PlanStore.State.Content).photos.getValue(task.key))
 	}
 
 	@Test
 	fun `scale week EXPECT week`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		viewModel.applyIntent(PlanIntent.Scale(scale = PlanScale.Week))
+		viewModel.accept(PlanStore.Intent.Scale(scale = PlanScale.Week))
 
-		assertEquals(PlanScale.Week, (viewModel.state.value as PlanState.Content).scale)
+		assertEquals(PlanScale.Week, (viewModel.state.value as PlanStore.State.Content).scale)
 	}
 
 	@Test
 	fun `today EXPECT focus`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		viewModel.applyIntent(PlanIntent.Today)
+		viewModel.accept(PlanStore.Intent.Today)
 
-		assertEquals(1, (viewModel.state.value as PlanState.Content).focusToday)
+		assertEquals(1, (viewModel.state.value as PlanStore.State.Content).focusToday)
 	}
 
 	@Test
 	fun `open task EXPECT opened`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		viewModel.applyIntent(PlanIntent.OpenTask(key = task.key))
+		viewModel.accept(PlanStore.Intent.OpenTask(key = task.key))
 
-		assertEquals(task, (viewModel.state.value as PlanState.Content).opened)
+		assertEquals(task, (viewModel.state.value as PlanStore.State.Content).opened)
 	}
 
 	@Test
 	fun `close task EXPECT closed`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
-		viewModel.applyIntent(PlanIntent.OpenTask(key = task.key))
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
+		viewModel.accept(PlanStore.Intent.OpenTask(key = task.key))
 
-		viewModel.applyIntent(PlanIntent.CloseTask)
+		viewModel.accept(PlanStore.Intent.CloseTask)
 
-		assertEquals(null, (viewModel.state.value as PlanState.Content).opened)
+		assertEquals(null, (viewModel.state.value as PlanStore.State.Content).opened)
 	}
 
 	@Test
 	fun `back EXPECT navigation back`() = runTest {
-		viewModel.applyIntent(PlanIntent.Back)
+		viewModel.accept(PlanStore.Intent.Back)
 
 		verify(router).navigateBack()
 	}
 
 	@Test
 	fun `discuss EXPECT conversation`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
 
-		viewModel.applyIntent(PlanIntent.Discuss)
+		viewModel.accept(PlanStore.Intent.Discuss)
 
 		verify(router).navigateToConversation(
-			chatId = loadPlan.chatId,
-			title = loadPlan.groupTitle,
-			corporate = loadPlan.corporate,
+			chatId = "chat",
+			title = groupTitle,
+			corporate = true,
 		)
 	}
 
 	@Test
 	fun `open epic EXPECT jira url`() = runTest {
-		whenever(matchGroupEpicUseCase.invoke(loadPlan.groupTitle)) doReturn epic
+		whenever(matchGroupEpicUseCase.invoke(groupTitle)) doReturn epic
 		whenever(loadEpicPlanUseCase.invoke("JAS-7")) doReturn listOf(epic, task)
-		viewModel.applyIntent(loadPlan)
-		viewModel.event.observeForever(eventObserver)
+		viewModel.accept(
+			PlanStore.Intent.Load(
+				chatId = "chat",
+				groupTitle = groupTitle,
+				corporate = true,
+			),
+		)
+		val labels = mutableListOf<PlanStore.Label>()
+		val job = launch {
+			viewModel.store.labels.collect { label ->
+				labels += label
+			}
+		}
+		runCurrent()
 
-		viewModel.applyIntent(PlanIntent.OpenEpic)
+		viewModel.accept(PlanStore.Intent.OpenEpic)
+		runCurrent()
 
-		verify(eventObserver).onChanged(PlanEvent.OpenUrl(epic.url))
+		assertEquals(listOf(PlanStore.Label.OpenUrl(epic.url)), labels)
+		job.cancel()
 	}
 
 	@Test
 	fun `open issue EXPECT issue url`() = runTest {
-		viewModel.event.observeForever(eventObserver)
+		val labels = mutableListOf<PlanStore.Label>()
+		val job = launch {
+			viewModel.store.labels.collect { label ->
+				labels += label
+			}
+		}
+		runCurrent()
 
-		viewModel.applyIntent(PlanIntent.OpenIssue(url = task.url))
+		viewModel.accept(PlanStore.Intent.OpenIssue(url = task.url))
+		runCurrent()
 
-		verify(eventObserver).onChanged(PlanEvent.OpenUrl(task.url))
+		assertEquals(listOf(PlanStore.Label.OpenUrl(task.url)), labels)
+		job.cancel()
 	}
 }
