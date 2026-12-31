@@ -26,17 +26,31 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.dev.networkselection.R
-import com.nmichail.meridian.features.dev.networkselection.presentation.NetworkSelectionIntent
-import com.nmichail.meridian.features.dev.networkselection.presentation.NetworkSelectionState
+import com.nmichail.meridian.features.dev.networkselection.presentation.NetworkSelectionStore
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun NetworkSelectionScreen(
-	state: StateFlow<NetworkSelectionState>,
-	onIntent: (NetworkSelectionIntent) -> Unit,
+	state: StateFlow<NetworkSelectionStore.State>,
+	onIntent: (NetworkSelectionStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
+	when (val current = uiState) {
+		NetworkSelectionStore.State.Initial    -> return
+
+		is NetworkSelectionStore.State.Content -> NetworkSelectionPage(
+			state = current,
+			onIntent = onIntent,
+		)
+	}
+}
+
+@Composable
+private fun NetworkSelectionPage(
+	state: NetworkSelectionStore.State.Content,
+	onIntent: (NetworkSelectionStore.Intent) -> Unit,
+) {
 	Column(
 		modifier = Modifier
 			.fillMaxSize()
@@ -45,14 +59,14 @@ fun NetworkSelectionScreen(
 		NetworkSelectionBar(onIntent = onIntent)
 
 		NetworkSelectionContent(
-			state = uiState,
+			state = state,
 			onIntent = onIntent,
 		)
 	}
 }
 
 @Composable
-private fun NetworkSelectionBar(onIntent: (NetworkSelectionIntent) -> Unit) {
+private fun NetworkSelectionBar(onIntent: (NetworkSelectionStore.Intent) -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -60,7 +74,7 @@ private fun NetworkSelectionBar(onIntent: (NetworkSelectionIntent) -> Unit) {
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		IconButton(
-			onClick = { onIntent(NetworkSelectionIntent.NavigateBack) },
+			onClick = { onIntent(NetworkSelectionStore.Intent.Back) },
 			modifier = Modifier.size(48.dp),
 		) {
 			Icon(
@@ -82,8 +96,8 @@ private fun NetworkSelectionBar(onIntent: (NetworkSelectionIntent) -> Unit) {
 
 @Composable
 private fun NetworkSelectionContent(
-	state: NetworkSelectionState,
-	onIntent: (NetworkSelectionIntent) -> Unit,
+	state: NetworkSelectionStore.State.Content,
+	onIntent: (NetworkSelectionStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -99,7 +113,7 @@ private fun NetworkSelectionContent(
 			NetworkSelectionRow(
 				title = endpoint.name,
 				selected = selected,
-				onClick = { onIntent(NetworkSelectionIntent.SetEndpoint(endpoint)) },
+				onClick = { onIntent(NetworkSelectionStore.Intent.SetEndpoint(endpoint)) },
 			)
 			Spacer(modifier = Modifier.height(8.dp))
 		}
@@ -107,7 +121,7 @@ private fun NetworkSelectionContent(
 		NetworkSelectionRow(
 			title = stringResource(R.string.mock_name),
 			selected = state.mockState,
-			onClick = { onIntent(NetworkSelectionIntent.SetMock) },
+			onClick = { onIntent(NetworkSelectionStore.Intent.SetMock) },
 		)
 	}
 }

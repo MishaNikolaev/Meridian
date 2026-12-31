@@ -29,13 +29,13 @@ class NetworkSelectionFragment : FullScreenFragment() {
 				Screen {
 					NetworkSelectionScreen(
 						state = viewModel.state,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(NetworkSelectionIntent.NavigateBack)
+		viewModel.accept(NetworkSelectionStore.Intent.Back)
 	}
 }

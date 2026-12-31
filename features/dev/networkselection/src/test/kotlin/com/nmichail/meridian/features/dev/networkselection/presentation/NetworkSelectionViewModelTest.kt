@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.dev.networkselection.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.network.config.Endpoint
 import com.nmichail.meridian.features.dev.networkselection.domain.usecase.GetCurrentEndpointUseCase
 import com.nmichail.meridian.features.dev.networkselection.domain.usecase.GetEndpointsUseCase
@@ -35,20 +36,23 @@ class NetworkSelectionViewModelTest {
 		whenever(getCurrentEndpointUseCase.invoke()) doReturn Endpoint.Debug
 		whenever(isMockUseCase.invoke()) doReturn true
 		viewModel = NetworkSelectionViewModel(
-			getCurrentEndpointUseCase,
-			getEndpointsUseCase,
-			setEndpointUseCase,
-			setMockUseCase,
-			isMockUseCase,
-			logoutUseCase,
-			router,
+			storeFactory = NetworkSelectionStoreFactory(
+				storeFactory = DefaultStoreFactory(),
+				getCurrentEndpointUseCase = getCurrentEndpointUseCase,
+				getEndpointsUseCase = getEndpointsUseCase,
+				setEndpointUseCase = setEndpointUseCase,
+				setMockUseCase = setMockUseCase,
+				isMockUseCase = isMockUseCase,
+				logoutUseCase = logoutUseCase,
+			),
+			router = router,
 		)
 	}
 
 	@Test
-	fun `open network selection EXPECT init state with data`() {
+	fun `open network selection EXPECT content with data`() {
 		assertEquals(
-			NetworkSelectionState(
+			NetworkSelectionStore.State.Content(
 				endpoints = endpoints,
 				currentEndpoint = Endpoint.Debug,
 				mockState = true,
@@ -59,24 +63,24 @@ class NetworkSelectionViewModelTest {
 
 	@Test
 	fun `set endpoint EXPECT set endpoint use case invoke`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetEndpoint(Endpoint.Release))
+		viewModel.accept(NetworkSelectionStore.Intent.SetEndpoint(Endpoint.Release))
 
 		verify(setEndpointUseCase).invoke(Endpoint.Release)
 	}
 
 	@Test
 	fun `set endpoint EXPECT set mock use case invoke`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetEndpoint(Endpoint.Release))
+		viewModel.accept(NetworkSelectionStore.Intent.SetEndpoint(Endpoint.Release))
 
 		verify(setMockUseCase).invoke(false)
 	}
 
 	@Test
 	fun `set endpoint EXPECT state with new endpoint`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetEndpoint(Endpoint.Release))
+		viewModel.accept(NetworkSelectionStore.Intent.SetEndpoint(Endpoint.Release))
 
 		assertEquals(
-			NetworkSelectionState(
+			NetworkSelectionStore.State.Content(
 				endpoints = endpoints,
 				currentEndpoint = Endpoint.Release,
 				mockState = false,
@@ -87,35 +91,35 @@ class NetworkSelectionViewModelTest {
 
 	@Test
 	fun `set mock EXPECT set mock use case invoke`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetMock)
+		viewModel.accept(NetworkSelectionStore.Intent.SetMock)
 
 		verify(setMockUseCase).invoke(true)
 	}
 
 	@Test
 	fun `set mock EXPECT state with mock`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetMock)
+		viewModel.accept(NetworkSelectionStore.Intent.SetMock)
 
-		assertEquals(true, viewModel.state.value.mockState)
+		assertEquals(true, (viewModel.state.value as NetworkSelectionStore.State.Content).mockState)
 	}
 
 	@Test
-	fun `navigate back EXPECT previous screen`() {
-		viewModel.applyIntent(NetworkSelectionIntent.NavigateBack)
+	fun `navigate back EXPECT previous screen`() = runTest {
+		viewModel.accept(NetworkSelectionStore.Intent.Back)
 
 		verify(router).navigateBack()
 	}
 
 	@Test
 	fun `set endpoint EXPECT logout`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetEndpoint(Endpoint.Release))
+		viewModel.accept(NetworkSelectionStore.Intent.SetEndpoint(Endpoint.Release))
 
 		verify(logoutUseCase).invoke()
 	}
 
 	@Test
 	fun `set mock EXPECT restart app`() = runTest {
-		viewModel.applyIntent(NetworkSelectionIntent.SetMock)
+		viewModel.accept(NetworkSelectionStore.Intent.SetMock)
 
 		verify(router).restartApp()
 	}
