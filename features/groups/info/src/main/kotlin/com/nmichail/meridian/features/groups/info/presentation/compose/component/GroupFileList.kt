@@ -34,7 +34,7 @@ import com.nmichail.meridian.component.photopicker.photoRequest
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import com.nmichail.meridian.shared.chat.presentation.savedBytes

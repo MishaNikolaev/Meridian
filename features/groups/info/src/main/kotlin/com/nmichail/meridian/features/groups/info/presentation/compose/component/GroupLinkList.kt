@@ -30,7 +30,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.core.validation.link.webLinkLabel
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.domain.entity.GroupLinkPreview
-import com.nmichail.meridian.features.groups.info.presentation.GroupLink
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupLink
 
 @Composable
 internal fun GroupLinkList(

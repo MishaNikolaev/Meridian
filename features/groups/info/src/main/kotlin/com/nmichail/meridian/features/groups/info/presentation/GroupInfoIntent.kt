@@ -1,5 +1,7 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupTab
 sealed interface GroupInfoIntent {
 	data class Load(
 		val chatId: String,

@@ -30,8 +30,8 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupMate
-import com.nmichail.meridian.features.groups.info.presentation.canManageMembers
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.file.canManageMembers
 
 @Composable
 internal fun DetailCard(

@@ -40,7 +40,7 @@ import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.component.ui.R as UiR
 

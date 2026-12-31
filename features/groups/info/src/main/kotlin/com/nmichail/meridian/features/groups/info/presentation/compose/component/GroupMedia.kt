@@ -56,11 +56,11 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.GroupTab
-import com.nmichail.meridian.features.groups.info.presentation.groupTabForFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupTab
+import com.nmichail.meridian.features.groups.info.presentation.file.groupTabForFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import kotlinx.coroutines.launch
 

@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.info.presentation.file
 
 import android.content.ActivityNotFoundException
 import android.content.Context

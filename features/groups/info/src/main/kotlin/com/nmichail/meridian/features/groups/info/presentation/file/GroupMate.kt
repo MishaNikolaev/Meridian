@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.info.presentation.file
 
 data class GroupMate(
 	val name: String,

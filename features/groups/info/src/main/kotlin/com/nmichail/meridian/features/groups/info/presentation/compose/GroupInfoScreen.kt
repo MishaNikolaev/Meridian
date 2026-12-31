@@ -58,7 +58,7 @@ import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoEvent
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
 import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.AddMembers
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.DetailCard
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupActions
@@ -67,7 +67,7 @@ import com.nmichail.meridian.features.groups.info.presentation.compose.component
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupNotificationsDialog
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.GroupSearch
 import com.nmichail.meridian.features.groups.info.presentation.compose.component.MemberCard
-import com.nmichail.meridian.features.groups.info.presentation.openSaved
+import com.nmichail.meridian.features.groups.info.presentation.file.openSaved
 
 @Composable
 internal fun GroupInfoScreen(

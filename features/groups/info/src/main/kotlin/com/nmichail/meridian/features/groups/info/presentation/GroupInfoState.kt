@@ -1,5 +1,9 @@
 package com.nmichail.meridian.features.groups.info.presentation
 
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupLink
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupTab
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
 import com.nmichail.meridian.features.groups.info.domain.entity.GroupLinkPreview
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
