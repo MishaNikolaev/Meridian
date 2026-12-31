@@ -56,25 +56,24 @@ import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupFile
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.GroupTab
-import com.nmichail.meridian.features.groups.info.presentation.groupTabForFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupTab
+import com.nmichail.meridian.features.groups.info.presentation.file.groupTabForFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun GroupMedia(
-	state: GroupInfoState.Content,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val pager = rememberPagerState(initialPage = state.tab.ordinal) { GroupTab.entries.size }
 	val scope = rememberCoroutineScope()
 	val dispatch by rememberUpdatedState(onIntent)
 	LaunchedEffect(pager) {
 		snapshotFlow { pager.settledPage }.collect { index ->
-			dispatch(GroupInfoIntent.ChooseTab(GroupTab.entries[index]))
+			dispatch(GroupInfoStore.Intent.ChooseTab(GroupTab.entries[index]))
 		}
 	}
 
@@ -84,7 +83,7 @@ internal fun GroupMedia(
 			.background(palette.page)
 	) {
 		MediaHeader(title = state.title, photoId = state.photo, onBack = {
-			onIntent(GroupInfoIntent.CloseMedia)
+			onIntent(GroupInfoStore.Intent.CloseMedia)
 		}
 
 		)
@@ -99,7 +98,7 @@ internal fun GroupMedia(
 }
 
 @Composable
-private fun MediaPage(state: GroupInfoState.Content, tab: GroupTab, onIntent: (GroupInfoIntent) -> Unit) {
+private fun MediaPage(state: GroupInfoStore.State.Content, tab: GroupTab, onIntent: (GroupInfoStore.Intent) -> Unit) {
 	val tabFiles = state.files.filter { file -> groupTabForFile(file.type) == tab }
 	val modifier = Modifier.fillMaxSize()
 	when {
@@ -228,7 +227,7 @@ private fun MediaTab(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 private fun MediaGrid(
 	files: List<GroupFile>,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val context = LocalContext.current
@@ -243,7 +242,7 @@ private fun MediaGrid(
 		itemsIndexed(items = files, key = { index, file -> "$index-${file.id}" }) { _, file ->
 			val mime = file.type.mediaType()
 			if (mime.startsWith("video/")) {
-				VideoTile(onClick = { onIntent(GroupInfoIntent.OpenSaved(file)) })
+				VideoTile(onClick = { onIntent(GroupInfoStore.Intent.OpenSaved(file)) })
 			} else {
 				AsyncImage(
 					model = photoRequest(context, file.id, pixels),
@@ -251,7 +250,7 @@ private fun MediaGrid(
 					contentScale = ContentScale.Crop,
 					modifier = Modifier
 						.aspectRatio(1f)
-						.clickable { onIntent(GroupInfoIntent.OpenSaved(file)) },
+						.clickable { onIntent(GroupInfoStore.Intent.OpenSaved(file)) },
 				)
 			}
 		}

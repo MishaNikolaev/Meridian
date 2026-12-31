@@ -1,8 +1,5 @@
 package com.nmichail.meridian.features.groups.plan.presentation.compose
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,104 +30,128 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.R as UiR
-import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.error.MUiErrorInPlace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.plan.R
-import com.nmichail.meridian.features.groups.plan.presentation.PlanEvent
-import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
 import com.nmichail.meridian.features.groups.plan.presentation.PlanScale
-import com.nmichail.meridian.features.groups.plan.presentation.PlanState
-import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
+import com.nmichail.meridian.features.groups.plan.presentation.PlanStore
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 internal fun PlanScreen(
-	chatId: String,
-	title: String,
-	corporate: Boolean,
-	state: StateFlow<PlanState>,
-	event: LiveData<PlanEvent>,
-	onIntent: (PlanIntent) -> Unit,
+	state: StateFlow<PlanStore.State>,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
-	val context = LocalContext.current
 
-	LaunchedEffect(chatId, title, corporate) {
-		onIntent(PlanIntent.Load(chatId = chatId, groupTitle = title, corporate = corporate))
+	when (val current = uiState) {
+		PlanStore.State.Initial    -> return
+
+		PlanStore.State.Loading    -> PlanLoading()
+
+		is PlanStore.State.Error   -> PlanError(
+			state = current,
+			onIntent = onIntent,
+		)
+
+		is PlanStore.State.Content -> PlanContent(
+			state = current,
+			onIntent = onIntent,
+		)
 	}
+}
 
-	LiveDataEffect(event) { value ->
-		when (value) {
-			is PlanEvent.OpenUrl -> try {
-				context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(value.url)))
-			} catch (_: ActivityNotFoundException) {
-			}
-		}
+@Composable
+private fun PlanLoading() {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page),
+		contentAlignment = Alignment.Center,
+	) {
+		CircularProgressIndicator()
 	}
+}
 
+@Composable
+private fun PlanError(
+	state: PlanStore.State.Error,
+	onIntent: (PlanStore.Intent) -> Unit,
+) {
 	Box(
 		modifier = Modifier
 			.fillMaxSize()
 			.background(palette.page),
 	) {
-		when (val current = uiState) {
-			PlanState.Initial,
-			PlanState.Loading,
-			-> CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-
-			is PlanState.Error -> MUiErrorInPlace(
-				message = stringResource(current.message),
-				retry = stringResource(UiR.string.error_retry),
-				back = stringResource(UiR.string.error_back),
-				onRetry = { onIntent(PlanIntent.Load(chatId = chatId, groupTitle = title, corporate = corporate)) },
-				onBack = { onIntent(PlanIntent.Back) },
-				modifier = Modifier.align(Alignment.Center),
-			)
-
-			is PlanState.Content -> PlanContent(plan = current, onIntent = onIntent)
-		}
+		MUiErrorInPlace(
+			message = stringResource(state.message),
+			retry = stringResource(UiR.string.error_retry),
+			back = stringResource(UiR.string.error_back),
+			onRetry = {
+				onIntent(
+					PlanStore.Intent.Load(
+						chatId = state.chatId,
+						groupTitle = state.groupTitle,
+						corporate = state.corporate,
+					),
+				)
+			},
+			onBack = {
+				onIntent(PlanStore.Intent.Back)
+			},
+			modifier = Modifier.align(Alignment.Center),
+		)
 	}
 }
 
 @Composable
 private fun PlanContent(
-	plan: PlanState.Content,
-	onIntent: (PlanIntent) -> Unit,
+	state: PlanStore.State.Content,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
-	Box(modifier = Modifier.fillMaxSize()) {
+	Box(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page),
+	) {
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
 				.verticalScroll(rememberScrollState()),
 		) {
-			PlanHeader(plan = plan, onIntent = onIntent)
-			PlanToolbar(scale = plan.scale, onIntent = onIntent)
-			PlanGantt(plan = plan, onIntent = onIntent)
-			PlanLegend(tasks = plan.tasks)
+			PlanHeader(
+				state = state,
+				onIntent = onIntent,
+			)
+			PlanToolbar(
+				state = state,
+				onIntent = onIntent,
+			)
+			PlanGantt(
+				state = state,
+				onIntent = onIntent,
+			)
+			PlanLegend(state = state)
 			Spacer(modifier = Modifier.height(72.dp))
 		}
 		PlanJiraButton(
-			onClick = { onIntent(PlanIntent.OpenEpic) },
+			onClick = {
+				onIntent(PlanStore.Intent.OpenEpic)
+			},
 			modifier = Modifier
 				.align(Alignment.BottomCenter)
 				.padding(horizontal = 16.dp, vertical = 16.dp),
 		)
-		plan.opened?.let { task ->
+		if (state.opened != null) {
 			PlanSheet(
-				task = task,
-				tasks = plan.tasks,
-				sprint = plan.sprint,
-				owner = plan.owners[task.key],
+				state = state,
 				onIntent = onIntent,
 			)
 		}
@@ -140,8 +160,8 @@ private fun PlanContent(
 
 @Composable
 private fun PlanHeader(
-	plan: PlanState.Content,
-	onIntent: (PlanIntent) -> Unit,
+	state: PlanStore.State.Content,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	val border = palette.borderDefault
 	Row(
@@ -150,7 +170,11 @@ private fun PlanHeader(
 			.background(palette.bar)
 			.drawBehind {
 				val stroke = 1.dp.toPx()
-				drawLine(border, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+				drawLine(
+					border,
+					Offset(0f, size.height),
+					Offset(size.width, size.height), stroke
+				)
 			}
 			.padding(horizontal = 12.dp, vertical = 10.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -162,13 +186,18 @@ private fun PlanHeader(
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier
 				.size(24.dp)
-				.clickable { onIntent(PlanIntent.Back) }
+				.clickable {
+					onIntent(PlanStore.Intent.Back)
+				}
 				.padding(4.dp),
 		)
 
 		Column(modifier = Modifier.weight(1f)) {
 			Text(
-				text = stringResource(R.string.plan_title, plan.sprint),
+				text = stringResource(
+					R.string.plan_title,
+					state.sprint
+				),
 				style = MeridianType.bodyDefault,
 				color = palette.textPrimary,
 				maxLines = 1,
@@ -176,7 +205,7 @@ private fun PlanHeader(
 			)
 
 			Text(
-				text = plan.epicName,
+				text = state.epicName,
 				style = MeridianType.captionSmall,
 				color = palette.textSecondary,
 				maxLines = 1,
@@ -188,8 +217,8 @@ private fun PlanHeader(
 
 @Composable
 private fun PlanToolbar(
-	scale: PlanScale,
-	onIntent: (PlanIntent) -> Unit,
+	state: PlanStore.State.Content,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
@@ -198,16 +227,25 @@ private fun PlanToolbar(
 		verticalAlignment = Alignment.CenterVertically,
 		horizontalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		PlanChip(text = stringResource(R.string.plan_week), selected = scale == PlanScale.Week) {
-			onIntent(PlanIntent.Scale(PlanScale.Week))
+		PlanChip(
+			text = stringResource(R.string.plan_week),
+			selected = state.scale == PlanScale.Week
+		) {
+			onIntent(PlanStore.Intent.Scale(PlanScale.Week))
 		}
 
-		PlanChip(text = stringResource(R.string.plan_sprint), selected = scale == PlanScale.Sprint) {
-			onIntent(PlanIntent.Scale(PlanScale.Sprint))
+		PlanChip(
+			text = stringResource(R.string.plan_sprint),
+			selected = state.scale == PlanScale.Sprint
+		) {
+			onIntent(PlanStore.Intent.Scale(PlanScale.Sprint))
 		}
 
-		PlanChip(text = stringResource(R.string.plan_month), selected = scale == PlanScale.Month) {
-			onIntent(PlanIntent.Scale(PlanScale.Month))
+		PlanChip(
+			text = stringResource(R.string.plan_month),
+			selected = state.scale == PlanScale.Month
+		) {
+			onIntent(PlanStore.Intent.Scale(PlanScale.Month))
 		}
 
 		Spacer(modifier = Modifier.weight(1f))
@@ -219,7 +257,9 @@ private fun PlanToolbar(
 			modifier = Modifier
 				.clip(RoundedCornerShape(14.dp))
 				.background(palette.field)
-				.clickable { onIntent(PlanIntent.Today) }
+				.clickable {
+					onIntent(PlanStore.Intent.Today)
+				}
 				.padding(horizontal = 12.dp, vertical = 7.dp),
 		)
 	}
@@ -245,13 +285,18 @@ private fun PlanChip(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PlanLegend(tasks: List<JiraIssue>) {
+private fun PlanLegend(state: PlanStore.State.Content) {
 	FlowRow(
-		modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+		modifier = Modifier.padding(
+			horizontal = 16.dp,
+			vertical = 8.dp
+		),
 		horizontalArrangement = Arrangement.spacedBy(6.dp),
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
-		tasks.map { it.status }.distinct().filter { it.isNotBlank() }.forEach { status ->
+		state.tasks.map { it.status }.distinct().filter {
+			it.isNotBlank()
+		}.forEach { status ->
 			LegendPill(text = status, color = statusColor(status))
 		}
 	}
@@ -274,12 +319,19 @@ private fun LegendPill(text: String, color: Color) {
 				.background(color),
 		)
 
-		Text(text = text, style = MeridianType.labelOverline, color = color)
+		Text(
+			text = text,
+			style = MeridianType.labelOverline,
+			color = color
+		)
 	}
 }
 
 @Composable
-private fun PlanJiraButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PlanJiraButton(
+	onClick: () -> Unit,
+	modifier: Modifier = Modifier
+) {
 	Row(
 		modifier = modifier
 			.fillMaxWidth()

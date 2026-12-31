@@ -33,7 +33,7 @@ import com.nmichail.meridian.component.playback.MediaPlayback
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.shared.voice.presentation.formatVoiceDuration
 import com.nmichail.meridian.shared.voice.presentation.voiceSeconds
@@ -45,7 +45,7 @@ import java.time.format.DateTimeParseException
 @Composable
 internal fun GroupVoiceList(
 	voices: List<ChatLine>,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	val context = LocalContext.current
@@ -58,7 +58,7 @@ internal fun GroupVoiceList(
 				when {
 					playing -> MediaPlayback.pause(context)
 					active -> MediaPlayback.resume(context)
-					else -> onIntent(GroupInfoIntent.PlayVoice(voice.fileId))
+					else -> onIntent(GroupInfoStore.Intent.PlayVoice(voice.fileId))
 				}
 			}
 		}

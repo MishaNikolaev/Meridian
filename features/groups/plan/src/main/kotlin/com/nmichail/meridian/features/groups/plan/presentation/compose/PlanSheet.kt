@@ -28,8 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.plan.R
-import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
-import com.nmichail.meridian.features.groups.plan.presentation.PlanOwner
+import com.nmichail.meridian.features.groups.plan.presentation.PlanStore
 import com.nmichail.meridian.features.groups.plan.presentation.dayCount
 import com.nmichail.meridian.features.groups.plan.presentation.formatRange
 import com.nmichail.meridian.features.groups.plan.presentation.parseDay
@@ -38,35 +37,31 @@ import com.nmichail.meridian.shared.bots.atlassian.domain.entity.JiraIssue
 
 @Composable
 internal fun PlanSheet(
-	task: JiraIssue,
-	tasks: List<JiraIssue>,
-	sprint: String,
-	owner: PlanOwner?,
-	onIntent: (PlanIntent) -> Unit,
+	state: PlanStore.State.Content,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
-	Box(
-		modifier = Modifier
-			.fillMaxSize()
-			.background(Color(color = 0x66000000))
-			.clickable { onIntent(PlanIntent.CloseTask) },
-	) {
-		PlanSheetBody(
-			task = task,
-			tasks = tasks,
-			sprint = sprint,
-			owner = owner,
-			onIntent = onIntent
-		)
+	val task = state.opened
+	if (task != null) {
+		Box(
+			modifier = Modifier
+				.fillMaxSize()
+				.background(Color(color = 0x66000000))
+				.clickable { onIntent(PlanStore.Intent.CloseTask) },
+		) {
+			PlanSheetBody(
+				state = state,
+				task = task,
+				onIntent = onIntent
+			)
+		}
 	}
 }
 
 @Composable
 private fun BoxScope.PlanSheetBody(
+	state: PlanStore.State.Content,
 	task: JiraIssue,
-	tasks: List<JiraIssue>,
-	sprint: String,
-	owner: PlanOwner?,
-	onIntent: (PlanIntent) -> Unit,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -95,7 +90,10 @@ private fun BoxScope.PlanSheetBody(
 			color = palette.textPrimary
 		)
 
-		SheetPerson(task = task, owner = owner)
+		SheetPerson(
+			state = state,
+			task = task,
+		)
 
 		SheetLine(
 			icon = R.drawable.ic_group_calendar,
@@ -106,26 +104,26 @@ private fun BoxScope.PlanSheetBody(
 		SheetLine(
 			icon = R.drawable.ic_group_calendar,
 			label = stringResource(R.string.plan_sprint_label),
-			value = sprintValue(task, sprint),
+			value = sprintValue(task, state.sprint),
 		)
 
 		SheetLine(
 			icon = R.drawable.ic_group_link,
 			label = stringResource(R.string.plan_blocked_by),
-			value = blockedValue(task, tasks),
+			value = blockedValue(task, state.tasks),
 		)
 
 		SheetButton(
 			text = stringResource(R.string.plan_open_task),
 			dark = true,
-			onClick = { onIntent(PlanIntent.OpenIssue(task.url)) },
+			onClick = { onIntent(PlanStore.Intent.OpenIssue(task.url)) },
 		)
 
 		SheetButton(
 			text = stringResource(R.string.plan_discuss),
 			dark = false,
 			onClick = {
-				onIntent(PlanIntent.Discuss)
+				onIntent(PlanStore.Intent.Discuss)
 			},
 		)
 	}
@@ -156,12 +154,18 @@ private fun SheetStatus(task: JiraIssue) {
 }
 
 @Composable
-private fun SheetPerson(task: JiraIssue, owner: PlanOwner?) {
+private fun SheetPerson(
+	state: PlanStore.State.Content,
+	task: JiraIssue,
+) {
 	Row(
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically
 	) {
-		PlanFace(task = task, owner = owner)
+		PlanFace(
+			state = state,
+			task = task,
+		)
 
 		Column {
 			Text(
@@ -171,9 +175,7 @@ private fun SheetPerson(task: JiraIssue, owner: PlanOwner?) {
 			)
 
 			Text(
-				text = owner?.name?.ifBlank {
-					task.assignee
-				}.orEmpty().ifBlank {
+				text = state.owners[task.key].orEmpty().ifBlank {
 					task.assignee
 				}.ifBlank {
 					stringResource(R.string.plan_unassigned)

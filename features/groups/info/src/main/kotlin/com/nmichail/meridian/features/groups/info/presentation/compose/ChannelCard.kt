@@ -28,13 +28,12 @@ import com.nmichail.meridian.component.ui.catalog.CatalogAvatar
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 
 @Composable
 internal fun ChannelCard(
-	card: GroupInfoState.Content,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -45,14 +44,18 @@ internal fun ChannelCard(
 		ChannelCardToolbar(onIntent)
 
 		Column(
-			modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+			modifier = Modifier.padding(
+				start = 16.dp,
+				end = 16.dp,
+				bottom = 16.dp
+			),
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
-			ChannelIdentity(card)
-			if (card.description.isNotEmpty()) {
+			ChannelIdentity(state)
+			if (state.description.isNotEmpty()) {
 				ChannelInfoCard(
 					label = stringResource(R.string.group_channel_description),
-					text = card.description,
+					text = state.description,
 				)
 			}
 		}
@@ -60,7 +63,7 @@ internal fun ChannelCard(
 }
 
 @Composable
-private fun ChannelCardToolbar(onIntent: (GroupInfoIntent) -> Unit) {
+private fun ChannelCardToolbar(onIntent: (GroupInfoStore.Intent) -> Unit) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
@@ -73,27 +76,27 @@ private fun ChannelCardToolbar(onIntent: (GroupInfoIntent) -> Unit) {
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier
 				.size(24.dp)
-				.clickable { onIntent(GroupInfoIntent.Back) }
+				.clickable { onIntent(GroupInfoStore.Intent.Back) }
 				.padding(4.dp),
 		)
 	}
 }
 
 @Composable
-private fun ChannelIdentity(card: GroupInfoState.Content) {
+private fun ChannelIdentity(state: GroupInfoStore.State.Content) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalAlignment = Alignment.CenterHorizontally,
 		verticalArrangement = Arrangement.spacedBy(6.dp),
 	) {
 		CatalogAvatar(
-			chatId = card.chatId,
+			chatId = state.chatId,
 			size = 88.dp,
 			style = MeridianType.titleSection,
 		)
 
 		Text(
-			text = card.title,
+			text = state.title,
 			style = MeridianType.titleSection,
 			color = palette.textPrimary,
 			textAlign = TextAlign.Center,

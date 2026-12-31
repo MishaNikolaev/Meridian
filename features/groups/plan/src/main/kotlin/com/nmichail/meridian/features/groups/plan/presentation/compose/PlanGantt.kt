@@ -34,10 +34,8 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.plan.R
 import com.nmichail.meridian.component.photo.PhotoFace
-import com.nmichail.meridian.features.groups.plan.presentation.PlanIntent
-import com.nmichail.meridian.features.groups.plan.presentation.PlanOwner
 import com.nmichail.meridian.features.groups.plan.presentation.PlanScale
-import com.nmichail.meridian.features.groups.plan.presentation.PlanState
+import com.nmichail.meridian.features.groups.plan.presentation.PlanStore
 import com.nmichail.meridian.features.groups.plan.presentation.planDays
 import com.nmichail.meridian.features.groups.plan.presentation.taskEnd
 import com.nmichail.meridian.features.groups.plan.presentation.taskStart
@@ -47,19 +45,19 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 internal fun PlanGantt(
-	plan: PlanState.Content,
-	onIntent: (PlanIntent) -> Unit,
+	state: PlanStore.State.Content,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	val today = LocalDate.now()
-	val days = planDays(plan.tasks, plan.scale, today)
-	val dayWidth = when (plan.scale) {
+	val days = planDays(state.tasks, state.scale, today)
+	val dayWidth = when (state.scale) {
 		PlanScale.Week -> 36.dp
 		PlanScale.Sprint -> 22.dp
 		PlanScale.Month -> 16.dp
 	}
 	val scroll = rememberScrollState()
-	LaunchedEffect(plan.focusToday, plan.scale) {
-		if (plan.focusToday == 0) {
+	LaunchedEffect(state.focusToday, state.scale) {
+		if (state.focusToday == 0) {
 			scroll.scrollTo(0)
 			return@LaunchedEffect
 		}
@@ -71,7 +69,7 @@ internal fun PlanGantt(
 	Row(modifier = Modifier.fillMaxWidth()) {
 		Column(modifier = Modifier.width(180.dp)) {
 			PlanMonth(days = days)
-			plan.tasks.forEach { task ->
+			state.tasks.forEach { task ->
 				PlanLabel(task = task, onIntent = onIntent)
 			}
 		}
@@ -81,10 +79,10 @@ internal fun PlanGantt(
 				.horizontalScroll(scroll),
 		) {
 			PlanDays(days = days, today = today, dayWidth = dayWidth)
-			plan.tasks.forEach { task ->
+			state.tasks.forEach { task ->
 				PlanBarRow(
+					state = state,
 					task = task,
-					owner = plan.owners[task.key],
 					days = days,
 					dayWidth = dayWidth,
 					today = today,
@@ -155,12 +153,12 @@ private fun PlanDays(
 }
 
 @Composable
-private fun PlanLabel(task: JiraIssue, onIntent: (PlanIntent) -> Unit) {
+private fun PlanLabel(task: JiraIssue, onIntent: (PlanStore.Intent) -> Unit) {
 	Column(
 		modifier = Modifier
 			.height(64.dp)
 			.fillMaxWidth()
-			.clickable { onIntent(PlanIntent.OpenTask(task.key)) }
+			.clickable { onIntent(PlanStore.Intent.OpenTask(task.key)) }
 			.padding(start = 12.dp, end = 8.dp, top = 6.dp),
 	) {
 		Row(verticalAlignment = Alignment.CenterVertically) {
@@ -191,12 +189,12 @@ private fun PlanLabel(task: JiraIssue, onIntent: (PlanIntent) -> Unit) {
 
 @Composable
 private fun PlanBarRow(
+	state: PlanStore.State.Content,
 	task: JiraIssue,
-	owner: PlanOwner?,
 	days: List<LocalDate>,
 	dayWidth: Dp,
 	today: LocalDate,
-	onIntent: (PlanIntent) -> Unit,
+	onIntent: (PlanStore.Intent) -> Unit,
 ) {
 	val start = days.firstOrNull() ?: today
 	val from = taskStart(task, start)
@@ -227,32 +225,47 @@ private fun PlanBarRow(
 				.align(Alignment.CenterStart)
 				.clip(RoundedCornerShape(8.dp))
 				.background(statusColor(task.status))
-				.clickable { onIntent(PlanIntent.OpenTask(task.key)) }
+				.clickable { onIntent(PlanStore.Intent.OpenTask(task.key)) }
 				.padding(start = 2.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			PlanFace(task = task, owner = owner)
+			PlanFace(state = state, task = task)
 		}
 	}
 }
 
 @Composable
-internal fun PlanFace(task: JiraIssue, owner: PlanOwner?) {
-	val name = owner?.name?.ifBlank { task.assignee } ?: task.assignee
+internal fun PlanFace(
+	state: PlanStore.State.Content,
+	task: JiraIssue,
+) {
+	val name = state.owners[task.key].orEmpty().ifBlank {
+		task.assignee
+	}
 	PhotoFace(
-		name = name.ifBlank { stringResource(R.string.plan_unassigned) },
+		name = name.ifBlank {
+			stringResource(R.string.plan_unassigned)
+		},
 		size = 20.dp,
-		photoId = owner?.photoId.orEmpty(),
-		photoUri = owner?.photoUri.orEmpty(),
+		photoId = state.photos[task.key].orEmpty(),
+		photoUri = "",
 	)
 }
 
 @Composable
 internal fun statusColor(status: String): Color = when {
 	status.contains("Готово", ignoreCase = true) || status.contains("Done", ignoreCase = true) -> palette.statusSuccess
-	status.contains("провер", ignoreCase = true) || status.contains("Review", ignoreCase = true) -> palette.accentExternal
-	status.contains("работе", ignoreCase = true) || status.contains("Testing", ignoreCase = true) || status.contains("Тестир", ignoreCase = true) -> palette.accentPrimary
-	else -> palette.textTertiary
+	status.contains("провер", ignoreCase = true) || status.contains(
+		"Review",
+		ignoreCase = true
+	)                                                                                          -> palette.accentExternal
+
+	status.contains("работе", ignoreCase = true) || status.contains("Testing", ignoreCase = true) || status.contains(
+		"Тестир",
+		ignoreCase = true
+	)                                                                                          -> palette.accentPrimary
+
+	else                                                                                       -> palette.textTertiary
 }
 
 internal fun planKey(key: String): String {

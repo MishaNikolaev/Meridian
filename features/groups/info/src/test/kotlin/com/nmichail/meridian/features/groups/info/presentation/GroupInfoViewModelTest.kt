@@ -30,13 +30,16 @@ import com.nmichail.meridian.features.groups.info.domain.usecase.LoadGroupLinkPr
 import com.nmichail.meridian.shared.push.domain.usecase.IsChatNotificationsEnabledUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.ObserveChatNotificationsEnabledUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.SetChatNotificationsEnabledUseCase
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupLink
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -46,6 +49,7 @@ import org.mockito.kotlin.whenever
 @ExtendWith(TestCoroutineExtension::class)
 @Suppress("LargeClass")
 class GroupInfoViewModelTest {
+
 	private val readChatProfileUseCase: ReadChatProfileUseCase = mock()
 	private val findPersonUseCase: FindPersonUseCase = mock()
 	private val addChatMemberUseCase: AddChatMemberUseCase = mock()
@@ -70,33 +74,40 @@ class GroupInfoViewModelTest {
 	private val loadGroupLinkPreviewUseCase: LoadGroupLinkPreviewUseCase = mock()
 	private val router: GroupInfoRouter = mock()
 	private val viewModel = GroupInfoViewModel(
-		readChatProfileUseCase,
-		findPersonUseCase,
-		addChatMemberUseCase,
-		removeChatMemberUseCase,
-		transferChatUseCase,
-		promoteChatUseCase,
-		leaveChatUseCase,
-		validateUsernameUseCase,
-		loadPhotoUseCase,
-		readChatPhotoUseCase,
-		saveChatPhotoUseCase,
-		savePersonPhotoUseCase,
-		readOrganizationMembersUseCase,
-		searchPeopleUseCase,
-		loadMessagesUseCase,
-		readCachedMessagesUseCase,
-		downloadPhotoUseCase,
-		MatchGroupMembersUseCase(),
-		isChatNotificationsEnabledUseCase,
-		observeChatNotificationsEnabledUseCase,
-		setChatNotificationsEnabledUseCase,
-		matchGroupEpicUseCase,
-		loadGroupLinkPreviewUseCase,
-		router,
+		storeFactory = GroupInfoStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			readChatProfileUseCase = readChatProfileUseCase,
+			findPersonUseCase = findPersonUseCase,
+			addChatMemberUseCase = addChatMemberUseCase,
+			removeChatMemberUseCase = removeChatMemberUseCase,
+			transferChatUseCase = transferChatUseCase,
+			promoteChatUseCase = promoteChatUseCase,
+			leaveChatUseCase = leaveChatUseCase,
+			validateUsernameUseCase = validateUsernameUseCase,
+			loadPhotoUseCase = loadPhotoUseCase,
+			readChatPhotoUseCase = readChatPhotoUseCase,
+			saveChatPhotoUseCase = saveChatPhotoUseCase,
+			savePersonPhotoUseCase = savePersonPhotoUseCase,
+			readOrganizationMembersUseCase = readOrganizationMembersUseCase,
+			searchPeopleUseCase = searchPeopleUseCase,
+			loadMessagesUseCase = loadMessagesUseCase,
+			readCachedMessagesUseCase = readCachedMessagesUseCase,
+			downloadPhotoUseCase = downloadPhotoUseCase,
+			matchGroupMembersUseCase = MatchGroupMembersUseCase(),
+			isChatNotificationsEnabledUseCase = isChatNotificationsEnabledUseCase,
+			observeChatNotificationsEnabledUseCase = observeChatNotificationsEnabledUseCase,
+			setChatNotificationsEnabledUseCase = setChatNotificationsEnabledUseCase,
+			matchGroupEpicUseCase = matchGroupEpicUseCase,
+			loadGroupLinkPreviewUseCase = loadGroupLinkPreviewUseCase,
+		),
+		router = router,
 	)
 
-	private val mediaFile = GroupFile(id = "media-photo", name = "image.jpg", type = "image/jpeg")
+	private val mediaFile = GroupFile(
+		id = "media-photo",
+		name = "image.jpg",
+		type = "image/jpeg"
+	)
 	private val searchProfile = ChatProfile(
 		title = "Платформа",
 		description = "",
@@ -106,9 +117,10 @@ class GroupInfoViewModelTest {
 		photoId = "",
 		type = ChatType.GROUP,
 	)
-	private val loadGroup = GroupInfoIntent.Load(chatId = "1", title = searchProfile.title, members = emptyList())
-	private val loadDraft = GroupInfoIntent.Load(chatId = "", title = searchProfile.title, members = listOf("Волков Сергей"))
-	private val photoProfile = searchProfile.copy(selfId = "", photoId = "group-photo")
+	private val photoProfile = searchProfile.copy(
+		selfId = "",
+		photoId = "group-photo"
+	)
 
 	private val currentMember = GroupMate(
 		name = "",
@@ -118,7 +130,10 @@ class GroupInfoViewModelTest {
 		owner = false,
 		photoId = "",
 	)
-	private val invitedMember = currentMember.copy(name = "Волков Сергей", self = false)
+	private val invitedMember = currentMember.copy(
+		name = "Волков Сергей",
+		self = false
+	)
 
 	private val profileWithOwnerName = ChatProfile(
 		title = "Платформа",
@@ -135,8 +150,19 @@ class GroupInfoViewModelTest {
 		description = "",
 		owner = "Я",
 		members = listOf(
-			ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
-			ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "MEMBER", photoId = ""),
+			ChatPerson(
+				userId = "me", username = "me",
+				displayName = "Я",
+				role = "OWNER",
+				photoId = ""
+			),
+			ChatPerson(
+				userId = "2",
+				username = "volkov",
+				displayName = "Волков Сергей",
+				role = "MEMBER",
+				photoId = ""
+			),
 		),
 		selfId = "me",
 		photoId = "",
@@ -148,8 +174,20 @@ class GroupInfoViewModelTest {
 		description = "",
 		owner = "Волков Сергей",
 		members = listOf(
-			ChatPerson(userId = "me", username = "me", displayName = "Я", role = "ADMIN", photoId = ""),
-			ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
+			ChatPerson(
+				userId = "me",
+				username = "me",
+				displayName = "Я",
+				role = "ADMIN",
+				photoId = ""
+			),
+			ChatPerson(
+				userId = "2",
+				username = "volkov",
+				displayName = "Волков Сергей",
+				role = "OWNER",
+				photoId = ""
+			),
 		),
 		selfId = "me",
 		photoId = "",
@@ -161,8 +199,20 @@ class GroupInfoViewModelTest {
 		description = "",
 		owner = "Волков Сергей",
 		members = listOf(
-			ChatPerson(userId = "me", username = "me", displayName = "Я", role = "MEMBER", photoId = ""),
-			ChatPerson(userId = "2", username = "volkov", displayName = "Волков Сергей", role = "OWNER", photoId = ""),
+			ChatPerson(
+				userId = "me",
+				username = "me",
+				displayName = "Я",
+				role = "MEMBER",
+				photoId = ""
+			),
+			ChatPerson(
+				userId = "2",
+				username = "volkov",
+				displayName = "Волков Сергей",
+				role = "OWNER",
+				photoId = ""
+			),
 		),
 		selfId = "me",
 		photoId = "",
@@ -174,7 +224,13 @@ class GroupInfoViewModelTest {
 		description = "",
 		owner = "",
 		members = listOf(
-			ChatPerson(userId = "me", username = "me", displayName = "Я", role = "OWNER", photoId = ""),
+			ChatPerson(
+				userId = "me",
+				username = "me",
+				displayName = "Я",
+				role = "OWNER",
+				photoId = ""
+			),
 		),
 		selfId = "me",
 		photoId = "",
@@ -254,22 +310,24 @@ class GroupInfoViewModelTest {
 		photoId = "",
 		type = ChatType.CHANNEL,
 	)
-	private val loadChannel = GroupInfoIntent.Load(
-		chatId = channelId,
-		title = channelProfile.title,
-		members = emptyList(),
-	)
 
 	@Test
 	fun `open media EXPECT only visible voice messages`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn searchProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(loadMessagesUseCase.invoke("1")) doReturn voiceThread
-		viewModel.applyIntent(loadGroup)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		viewModel.applyIntent(GroupInfoIntent.OpenMedia)
+		viewModel.accept(GroupInfoStore.Intent.OpenMedia)
 
-		val content = viewModel.state.value as GroupInfoState.Content
+		val content = viewModel.state.value as GroupInfoStore.State.Content
 		assertEquals(listOf(voice), content.voices)
 	}
 
@@ -278,11 +336,18 @@ class GroupInfoViewModelTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn searchProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(loadMessagesUseCase.invoke("1")) doReturn attachmentThread
-		viewModel.applyIntent(loadGroup)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		viewModel.applyIntent(GroupInfoIntent.OpenMedia)
+		viewModel.accept(GroupInfoStore.Intent.OpenMedia)
 
-		val content = viewModel.state.value as GroupInfoState.Content
+		val content = viewModel.state.value as GroupInfoStore.State.Content
 		assertEquals(listOf(attachmentUrl), content.links.map(GroupLink::url))
 	}
 
@@ -292,12 +357,19 @@ class GroupInfoViewModelTest {
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(loadMessagesUseCase.invoke("1")) doReturn searchThread
 		whenever(readCachedMessagesUseCase.invoke("1")) doReturn searchThread
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSearch)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSearch)
 
-		viewModel.applyIntent(GroupInfoIntent.ChangeSearchQuery(query = "ОТЧЕТ"))
+		viewModel.accept(GroupInfoStore.Intent.ChangeSearchQuery(query = "ОТЧЕТ"))
 
-		val content = viewModel.state.value as GroupInfoState.Content
+		val content = viewModel.state.value as GroupInfoStore.State.Content
 		assertEquals(listOf(foundLine), content.searchResults)
 	}
 
@@ -307,11 +379,18 @@ class GroupInfoViewModelTest {
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(loadMessagesUseCase.invoke("1")) doReturn discussionThread
 		whenever(readCachedMessagesUseCase.invoke("1")) doReturn discussionThread
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSearch)
-		viewModel.applyIntent(GroupInfoIntent.ChangeSearchQuery(query = "отчёт"))
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = true,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSearch)
+		viewModel.accept(GroupInfoStore.Intent.ChangeSearchQuery(query = "отчёт"))
 
-		viewModel.applyIntent(GroupInfoIntent.OpenMessage(messageId = comment.id, corporate = true))
+		viewModel.accept(GroupInfoStore.Intent.OpenMessage(messageId = comment.id))
 
 		verify(router).navigateToMessage(
 			chatId = "1",
@@ -326,9 +405,16 @@ class GroupInfoViewModelTest {
 	fun `load draft EXPECT initial members`() = runTest {
 		val expected = listOf(currentMember, invitedMember)
 
-		viewModel.applyIntent(loadDraft)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "",
+				title = "Платформа",
+				members = listOf("Волков Сергей"),
+				corporate = false,
+			),
+		)
 
-		assertEquals(expected, (viewModel.state.value as GroupInfoState.Content).mates)
+		assertEquals(expected, (viewModel.state.value as GroupInfoStore.State.Content).mates)
 	}
 
 	@Test
@@ -336,49 +422,71 @@ class GroupInfoViewModelTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn profileWithOwnerName
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = listOf("Волков Сергей"),
+				corporate = false,
 			),
 		)
 
 		assertEquals(
 			"Волков Сергей Андреевич",
-			(viewModel.state.value as GroupInfoState.Content).mates.first().name,
+			(viewModel.state.value as GroupInfoStore.State.Content).mates.first().name,
 		)
 	}
 
 	@Test
 	fun `back with open gallery EXPECT gallery closed`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn photoProfile
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSaved(mediaFile))
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSaved(mediaFile))
 
-		viewModel.applyIntent(GroupInfoIntent.Back)
+		viewModel.accept(GroupInfoStore.Intent.Back)
 
-		assertEquals(null, (viewModel.state.value as GroupInfoState.Content).openedMediaId)
+		assertEquals(null, (viewModel.state.value as GroupInfoStore.State.Content).openedMediaId)
 	}
 
 	@Test
 	fun `back with open gallery EXPECT group photo retained`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn photoProfile
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSaved(mediaFile))
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSaved(mediaFile))
 
-		viewModel.applyIntent(GroupInfoIntent.Back)
+		viewModel.accept(GroupInfoStore.Intent.Back)
 
-		assertEquals(photoProfile.photoId, (viewModel.state.value as GroupInfoState.Content).photo)
+		assertEquals(photoProfile.photoId, (viewModel.state.value as GroupInfoStore.State.Content).photo)
 	}
 
 	@Test
 	fun `back with open gallery EXPECT group stays open`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn photoProfile
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSaved(mediaFile))
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSaved(mediaFile))
 
-		viewModel.applyIntent(GroupInfoIntent.Back)
+		viewModel.accept(GroupInfoStore.Intent.Back)
 
 		verify(router, never()).navigateBack()
 	}
@@ -386,30 +494,38 @@ class GroupInfoViewModelTest {
 	@Test
 	fun `back after closing gallery EXPECT navigation back`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn photoProfile
-		viewModel.applyIntent(loadGroup)
-		viewModel.applyIntent(GroupInfoIntent.OpenSaved(mediaFile))
-		viewModel.applyIntent(GroupInfoIntent.Back)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
+		viewModel.accept(GroupInfoStore.Intent.OpenSaved(mediaFile))
+		viewModel.accept(GroupInfoStore.Intent.Back)
 
-		viewModel.applyIntent(GroupInfoIntent.Back)
+		viewModel.accept(GroupInfoStore.Intent.Back)
 
 		verify(router).navigateBack()
 	}
 
 	@Test
 	fun `make admin EXPECT admin`() = runTest {
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "",
 				title = "Платформа",
 				members = listOf("Волков Сергей"),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.MakeAdmin(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.MakeAdmin(name = "Волков Сергей"))
 
 		assertEquals(
 			true,
-			(viewModel.state.value as GroupInfoState.Content).mates.last().admin,
+			(viewModel.state.value as GroupInfoStore.State.Content).mates.last().admin,
 		)
 	}
 
@@ -417,15 +533,16 @@ class GroupInfoViewModelTest {
 	fun `promote EXPECT use case`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.MakeAdmin(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.MakeAdmin(name = "Волков Сергей"))
 
 		verify(promoteChatUseCase).invoke("1", "2")
 	}
@@ -434,33 +551,35 @@ class GroupInfoViewModelTest {
 	fun `promote EXPECT admin stored`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.MakeAdmin(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.MakeAdmin(name = "Волков Сергей"))
 
 		assertEquals(
 			true,
-			(viewModel.state.value as GroupInfoState.Content).mates.first { mate -> mate.userId == "2" }.admin,
+			(viewModel.state.value as GroupInfoStore.State.Content).mates.first { mate -> mate.userId == "2" }.admin,
 		)
 	}
 
 	@Test
 	fun `edit EXPECT editor`() = runTest {
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Edit)
+		viewModel.accept(GroupInfoStore.Intent.Edit)
 
 		verify(router).navigateToEdit(
 			chatId = "",
@@ -473,15 +592,16 @@ class GroupInfoViewModelTest {
 	fun `profile EXPECT person`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = true,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Profile(name = "Волков Сергей", corporate = true))
+		viewModel.accept(GroupInfoStore.Intent.Profile(name = "Волков Сергей"))
 
 		verify(router).navigateToPerson(userId = "2", corporate = true)
 	}
@@ -490,15 +610,16 @@ class GroupInfoViewModelTest {
 	fun `transfer EXPECT use case`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Transfer(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Transfer(name = "Волков Сергей"))
 
 		verify(transferChatUseCase).invoke("1", "2")
 	}
@@ -507,17 +628,18 @@ class GroupInfoViewModelTest {
 	fun `transfer EXPECT self is not owner`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Transfer(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Transfer(name = "Волков Сергей"))
 
-		val mates = (viewModel.state.value as GroupInfoState.Content).mates
+		val mates = (viewModel.state.value as GroupInfoStore.State.Content).mates
 		assertEquals(false, mates.first { mate -> mate.self }.owner)
 	}
 
@@ -525,17 +647,18 @@ class GroupInfoViewModelTest {
 	fun `transfer EXPECT self stays admin`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Transfer(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Transfer(name = "Волков Сергей"))
 
-		val mates = (viewModel.state.value as GroupInfoState.Content).mates
+		val mates = (viewModel.state.value as GroupInfoStore.State.Content).mates
 		assertEquals(true, mates.first { mate -> mate.self }.admin)
 	}
 
@@ -543,17 +666,18 @@ class GroupInfoViewModelTest {
 	fun `transfer EXPECT member becomes owner`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Transfer(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Transfer(name = "Волков Сергей"))
 
-		val mates = (viewModel.state.value as GroupInfoState.Content).mates
+		val mates = (viewModel.state.value as GroupInfoStore.State.Content).mates
 		assertEquals(true, mates.first { mate -> mate.userId == "2" }.owner)
 	}
 
@@ -561,15 +685,16 @@ class GroupInfoViewModelTest {
 	fun `remove EXPECT no call`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn adminProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Remove(name = "Волков Сергей"))
 
 		verify(removeChatMemberUseCase, never()).invoke("1", "2")
 	}
@@ -578,34 +703,36 @@ class GroupInfoViewModelTest {
 	fun `remove EXPECT denied`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn adminProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Remove(name = "Волков Сергей"))
 
-		assertEquals(1, (viewModel.state.value as GroupInfoState.Content).denied)
+		assertEquals(1, (viewModel.state.value as GroupInfoStore.State.Content).denied)
 	}
 
 	@Test
 	fun `remove EXPECT owner stays`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn adminProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Remove(name = "Волков Сергей"))
 
-		val currentState = viewModel.state.value as GroupInfoState.Content
+		val currentState = viewModel.state.value as GroupInfoStore.State.Content
 		assertEquals(true, currentState.mates.any { mate -> mate.userId == "2" })
 	}
 
@@ -613,15 +740,16 @@ class GroupInfoViewModelTest {
 	fun `remove EXPECT member cannot`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn memberProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Remove(name = "Волков Сергей"))
+		viewModel.accept(GroupInfoStore.Intent.Remove(name = "Волков Сергей"))
 
 		verify(removeChatMemberUseCase, never()).invoke("1", "2")
 	}
@@ -630,45 +758,48 @@ class GroupInfoViewModelTest {
 	fun `start add EXPECT member cannot`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn memberProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.StartAdd)
+		viewModel.accept(GroupInfoStore.Intent.StartAdd)
 
-		assertEquals(false, (viewModel.state.value as GroupInfoState.Content).adding)
+		assertEquals(false, (viewModel.state.value as GroupInfoStore.State.Content).adding)
 	}
 
 	@Test
 	fun `leave EXPECT leave call`() = runTest {
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Leave)
+		viewModel.accept(GroupInfoStore.Intent.Leave)
 
 		verify(leaveChatUseCase).invoke("1")
 	}
 
 	@Test
 	fun `leave EXPECT chat closed`() = runTest {
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Leave)
+		viewModel.accept(GroupInfoStore.Intent.Leave)
 
 		verify(router).exitChat()
 	}
@@ -676,15 +807,16 @@ class GroupInfoViewModelTest {
 	@Test
 	fun `leave EXPECT no close`() = runTest {
 		whenever(leaveChatUseCase.invoke("1")) doThrowSafe ForbiddenException(httpStatus = 403)
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Leave)
+		viewModel.accept(GroupInfoStore.Intent.Leave)
 
 		verify(router, never()).exitChat()
 	}
@@ -694,30 +826,44 @@ class GroupInfoViewModelTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerOnlyProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
 		whenever(leaveChatUseCase.invoke("1")) doThrowSafe ForbiddenException(httpStatus = 403)
-		viewModel.applyIntent(
-			GroupInfoIntent.Load(
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
 				chatId = "1",
 				title = "Платформа",
 				members = emptyList(),
+				corporate = false,
 			),
 		)
 
-		viewModel.applyIntent(GroupInfoIntent.Leave)
+		viewModel.accept(GroupInfoStore.Intent.Leave)
 
-		assertEquals(true, (viewModel.state.value as GroupInfoState.Content).refused)
+		assertEquals(true, (viewModel.state.value as GroupInfoStore.State.Content).refused)
 	}
 
 	@Test
 	fun `load EXPECT member photo`() = runTest {
 		whenever(readChatProfileUseCase.invoke("1")) doReturn ownerProfile
 		whenever(readChatPhotoUseCase.invoke("1")) doReturn ""
-		whenever(loadPhotoUseCase.invoke("2")) doReturn PersonPhoto(name = "Волков Сергей", photoId = "volkov-photo")
+		whenever(loadPhotoUseCase.invoke("2")) doReturn PersonPhoto(
+			name = "Волков Сергей",
+			photoId = "volkov-photo"
+		)
 
-		viewModel.applyIntent(loadGroup)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = "1",
+				title = "Платформа",
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
 		assertEquals(
 			"volkov-photo",
-			(viewModel.state.value as GroupInfoState.Content).mates.first { mate -> mate.userId == "2" }.photoId,
+			(viewModel.state.value as GroupInfoStore.State.Content)
+				.mates.first { mate ->
+					mate.userId == "2"
+				}.photoId,
 		)
 	}
 
@@ -726,9 +872,16 @@ class GroupInfoViewModelTest {
 		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
 		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
 
-		viewModel.applyIntent(loadChannel)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = channelId,
+				title = channelProfile.title,
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		assertEquals(false, (viewModel.state.value as GroupInfoState.Content).canEdit)
+		assertEquals(false, (viewModel.state.value as GroupInfoStore.State.Content).canEdit)
 	}
 
 	@Test
@@ -736,30 +889,62 @@ class GroupInfoViewModelTest {
 		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
 		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
 
-		viewModel.applyIntent(loadChannel)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = channelId,
+				title = channelProfile.title,
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		assertEquals(true, (viewModel.state.value as GroupInfoState.Content).channel)
+		assertEquals(
+			true,
+			(viewModel.state.value as GroupInfoStore.State.Content).channel
+		)
 	}
 
 	@Test
 	fun `channel call EXPECT no call`() = runTest {
 		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
 		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
-		viewModel.applyIntent(loadChannel)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = channelId,
+				title = channelProfile.title,
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		viewModel.applyIntent(GroupInfoIntent.StartCall)
+		viewModel.accept(GroupInfoStore.Intent.StartCall)
 
-		verify(router, never()).navigateToCall(chatId = channelId, title = channelProfile.title, video = false)
+		verify(router, never()).navigateToCall(
+			chatId = channelId,
+			title = channelProfile.title, video = false
+		)
 	}
 
 	@Test
 	fun `channel plan EXPECT no plan`() = runTest {
 		whenever(readChatProfileUseCase.invoke(channelId)) doReturn channelProfile
 		whenever(readChatPhotoUseCase.invoke(channelId)) doReturn ""
-		viewModel.applyIntent(loadChannel)
+		viewModel.accept(
+			GroupInfoStore.Intent.Load(
+				chatId = channelId,
+				title = channelProfile.title,
+				members = emptyList(),
+				corporate = false,
+			),
+		)
 
-		viewModel.applyIntent(GroupInfoIntent.OpenPlan(corporate = true))
+		viewModel.accept(GroupInfoStore.Intent.OpenPlan)
 
-		verify(router, never()).navigateToPlan(channelId, channelProfile.title, true)
+		verify(router, never())
+			.navigateToPlan(
+				channelId,
+				channelProfile.title,
+				true
+			)
 	}
 }

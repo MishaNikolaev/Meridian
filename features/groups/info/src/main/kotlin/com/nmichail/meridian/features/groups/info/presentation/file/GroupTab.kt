@@ -1,4 +1,4 @@
-package com.nmichail.meridian.features.groups.info.presentation
+package com.nmichail.meridian.features.groups.info.presentation.file
 
 import com.nmichail.meridian.shared.chat.presentation.asFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType

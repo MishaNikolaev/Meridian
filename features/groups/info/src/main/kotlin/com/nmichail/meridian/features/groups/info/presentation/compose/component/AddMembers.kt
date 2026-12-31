@@ -31,13 +31,12 @@ import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
 import com.nmichail.meridian.shared.organization.domain.entity.OrganizationMember
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
 
 @Composable
 internal fun AddMembers(
-	candidates: List<OrganizationMember>,
-	query: String,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 
 	Column(
@@ -58,7 +57,7 @@ internal fun AddMembers(
 				colorFilter = ColorFilter.tint(palette.textPrimary),
 				modifier = Modifier
 					.size(16.dp)
-					.clickable { onIntent(GroupInfoIntent.CancelAdd) },
+					.clickable { onIntent(GroupInfoStore.Intent.CancelAdd) },
 			)
 			Text(
 				text = stringResource(R.string.group_add_title),
@@ -72,17 +71,17 @@ internal fun AddMembers(
 		MUiTextField(
 			model = MUiTextFieldModel(
 				icon = MUiFieldIcon.Search,
-				value = query,
+				value = state.query,
 				placeholder = stringResource(R.string.group_add_search),
 			),
-			onValueChange = { onIntent(GroupInfoIntent.ChangeQuery(query = it)) },
+			onValueChange = { onIntent(GroupInfoStore.Intent.ChangeQuery(query = it)) },
 			container = palette.field,
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(horizontal = 16.dp),
 		)
 
-		if (candidates.isEmpty()) {
+		if (state.candidates.isEmpty()) {
 			Text(
 				text = stringResource(R.string.group_add_empty),
 				style = MeridianType.bodyDefault,
@@ -91,7 +90,7 @@ internal fun AddMembers(
 			)
 		} else {
 			LazyColumn(modifier = Modifier.fillMaxWidth()) {
-				items(items = candidates, key = { person -> person.userId }) { person ->
+				items(items = state.candidates, key = { person -> person.userId }) { person ->
 					MemberLine(person = person, onIntent = onIntent)
 				}
 			}
@@ -102,12 +101,12 @@ internal fun AddMembers(
 @Composable
 private fun MemberLine(
 	person: OrganizationMember,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable { onIntent(GroupInfoIntent.Pick(userId = person.userId)) }
+			.clickable { onIntent(GroupInfoStore.Intent.Pick(userId = person.userId)) }
 			.padding(horizontal = 16.dp, vertical = 8.dp),
 		horizontalArrangement = Arrangement.spacedBy(12.dp),
 		verticalAlignment = Alignment.CenterVertically,

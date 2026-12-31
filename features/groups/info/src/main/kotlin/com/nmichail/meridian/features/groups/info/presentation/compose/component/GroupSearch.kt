@@ -38,24 +38,22 @@ import com.nmichail.meridian.component.ui.text.highlightSearchMatch
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoState
-import com.nmichail.meridian.features.groups.info.presentation.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
 import com.nmichail.meridian.shared.chat.domain.entity.ChatLine
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
 internal fun GroupSearch(
-	state: GroupInfoState.Content,
-	query: String,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val members = remember(state.mates) { state.mates.associateBy(GroupMate::userId) }
 	val error = state.searchError
+	val query = state.searchQuery.orEmpty()
 
 	Column(modifier = Modifier.fillMaxSize().background(palette.page)) {
-		GroupSearchBar(query = query, onIntent = onIntent)
+		GroupSearchBar(state = state, onIntent = onIntent)
 
 		when {
 			state.searchLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -66,7 +64,7 @@ internal fun GroupSearch(
 				MUiErrorInPlace(
 					message = stringResource(error),
 					retry = stringResource(UiR.string.error_retry),
-					onRetry = { onIntent(GroupInfoIntent.OpenSearch) },
+					onRetry = { onIntent(GroupInfoStore.Intent.OpenSearch) },
 				)
 			}
 
@@ -90,7 +88,7 @@ internal fun GroupSearch(
 						query = query,
 						groupName = state.title,
 						groupPhotoId = state.photo,
-						onClick = { onIntent(GroupInfoIntent.OpenMessage(line.id, corporate)) },
+						onClick = { onIntent(GroupInfoStore.Intent.OpenMessage(line.id)) },
 					)
 				}
 			}
@@ -99,7 +97,10 @@ internal fun GroupSearch(
 }
 
 @Composable
-private fun GroupSearchBar(query: String, onIntent: (GroupInfoIntent) -> Unit) {
+private fun GroupSearchBar(
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
+) {
 	val focus = remember { FocusRequester() }
 	val keyboard = LocalSoftwareKeyboardController.current
 
@@ -116,17 +117,17 @@ private fun GroupSearchBar(query: String, onIntent: (GroupInfoIntent) -> Unit) {
 		Image(
 			painter = painterResource(UiR.drawable.ic_back),
 			contentDescription = stringResource(UiR.string.error_back),
-			modifier = Modifier.size(16.dp).clickable { onIntent(GroupInfoIntent.Back) },
+			modifier = Modifier.size(16.dp).clickable { onIntent(GroupInfoStore.Intent.Back) },
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 		)
 
 		MUiTextField(
 			model = MUiTextFieldModel(
 				icon = MUiFieldIcon.Search,
-				value = query,
+				value = state.searchQuery.orEmpty(),
 				placeholder = stringResource(R.string.group_search_placeholder),
 			),
-			onValueChange = { value -> onIntent(GroupInfoIntent.ChangeSearchQuery(value)) },
+			onValueChange = { value -> onIntent(GroupInfoStore.Intent.ChangeSearchQuery(value)) },
 			container = palette.field,
 			focusRequester = focus,
 			modifier = Modifier.weight(1f),

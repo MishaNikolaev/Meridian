@@ -29,16 +29,14 @@ import com.nmichail.meridian.component.photo.PhotoFace
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
 import com.nmichail.meridian.features.groups.info.R
-import com.nmichail.meridian.features.groups.info.presentation.GroupInfoIntent
-import com.nmichail.meridian.features.groups.info.presentation.GroupMate
-import com.nmichail.meridian.features.groups.info.presentation.canManageMembers
+import com.nmichail.meridian.features.groups.info.presentation.GroupInfoStore
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupMate
+import com.nmichail.meridian.features.groups.info.presentation.file.canManageMembers
 
 @Composable
 internal fun DetailCard(
-	notificationsEnabled: Boolean,
-	corporate: Boolean,
-	sprint: String,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -50,27 +48,27 @@ internal fun DetailCard(
 			icon = R.drawable.ic_group_camera,
 			title = stringResource(R.string.group_media),
 			value = "",
-			onClick = { onIntent(GroupInfoIntent.OpenMedia) },
+			onClick = { onIntent(GroupInfoStore.Intent.OpenMedia) },
 		)
 
 		DetailRow(
 			icon = R.drawable.ic_group_bell,
 			title = stringResource(R.string.group_notifications),
 			value = stringResource(
-				if (notificationsEnabled) {
+				if (state.notificationsEnabled) {
 					R.string.group_notifications_on
 				} else {
 					R.string.group_notifications_off
 				},
 			),
-			onClick = { onIntent(GroupInfoIntent.OpenNotifications) },
+			onClick = { onIntent(GroupInfoStore.Intent.OpenNotifications) },
 		)
 
 		DetailRow(
 			icon = R.drawable.ic_group_calendar,
 			title = stringResource(R.string.group_sprint),
-			value = sprint,
-			onClick = { onIntent(GroupInfoIntent.OpenPlan(corporate)) },
+			value = state.sprint,
+			onClick = { onIntent(GroupInfoStore.Intent.OpenPlan) },
 		)
 	}
 }
@@ -123,11 +121,10 @@ private fun DetailRow(
 
 @Composable
 internal fun MemberCard(
-	mates: List<GroupMate>,
-	menu: String?,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	state: GroupInfoStore.State.Content,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
+	val mates = state.mates
 	val hasOwner = mates.any { mate -> mate.owner }
 	val me = mates.find { mate -> mate.self }
 	val canTransfer = me != null && (me.owner || !hasOwner)
@@ -149,11 +146,10 @@ internal fun MemberCard(
 		mates.forEach { mate ->
 			MemberLine(
 				mate = mate,
-				open = menu == mate.name && mate.name.isNotEmpty(),
+				open = state.menu == mate.name && mate.name.isNotEmpty(),
 				hasOwner = hasOwner,
 				canTransfer = canTransfer && mate.userId.isNotEmpty(),
 				canManage = canManage,
-				corporate = corporate,
 				onIntent = onIntent,
 			)
 		}
@@ -166,12 +162,12 @@ internal fun MemberCard(
 
 @Composable
 private fun AddMember(
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	Row(
 		modifier = Modifier
 			.fillMaxWidth()
-			.clickable { onIntent(GroupInfoIntent.StartAdd) }
+			.clickable { onIntent(GroupInfoStore.Intent.StartAdd) }
 			.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
 		horizontalArrangement = Arrangement.spacedBy(14.dp),
 		verticalAlignment = Alignment.CenterVertically,
@@ -198,8 +194,7 @@ private fun MemberLine(
 	hasOwner: Boolean,
 	canTransfer: Boolean,
 	canManage: Boolean,
-	corporate: Boolean,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	val name = mate.name
 
@@ -212,7 +207,7 @@ private fun MemberLine(
 						Modifier
 					} else {
 						Modifier.clickable(interactionSource = null, indication = null) {
-							onIntent(GroupInfoIntent.Member(name = name))
+							onIntent(GroupInfoStore.Intent.Member(name = name))
 						}
 					},
 				)
@@ -250,7 +245,6 @@ private fun MemberLine(
 				canTransfer = canTransfer,
 				canManage = canManage,
 				profile = mate.userId.isNotEmpty(),
-				corporate = corporate,
 				onIntent = onIntent,
 				name = mate.name,
 			)
@@ -275,13 +269,12 @@ private fun MemberMenu(
 	canTransfer: Boolean,
 	canManage: Boolean,
 	profile: Boolean,
-	corporate: Boolean,
 	name: String,
-	onIntent: (GroupInfoIntent) -> Unit,
+	onIntent: (GroupInfoStore.Intent) -> Unit,
 ) {
 	DropdownMenu(
 		expanded = open,
-		onDismissRequest = { onIntent(GroupInfoIntent.Dismiss) },
+		onDismissRequest = { onIntent(GroupInfoStore.Intent.Dismiss) },
 		containerColor = palette.surface,
 		shape = RoundedCornerShape(14.dp),
 	) {
@@ -294,7 +287,7 @@ private fun MemberMenu(
 						color = palette.textPrimary,
 					)
 				},
-				onClick = { onIntent(GroupInfoIntent.Profile(name = name, corporate = corporate)) },
+				onClick = { onIntent(GroupInfoStore.Intent.Profile(name = name)) },
 			)
 		}
 
@@ -307,7 +300,7 @@ private fun MemberMenu(
 						color = palette.textPrimary,
 					)
 				},
-				onClick = { onIntent(GroupInfoIntent.MakeAdmin(name = name)) },
+				onClick = { onIntent(GroupInfoStore.Intent.MakeAdmin(name = name)) },
 			)
 		}
 
@@ -320,7 +313,7 @@ private fun MemberMenu(
 						color = palette.textPrimary,
 					)
 				},
-				onClick = { onIntent(GroupInfoIntent.Transfer(name = name)) },
+				onClick = { onIntent(GroupInfoStore.Intent.Transfer(name = name)) },
 			)
 		}
 
@@ -333,7 +326,7 @@ private fun MemberMenu(
 						color = palette.statusError,
 					)
 				},
-				onClick = { onIntent(GroupInfoIntent.Remove(name = name)) },
+				onClick = { onIntent(GroupInfoStore.Intent.Remove(name = name)) },
 			)
 		}
 	}

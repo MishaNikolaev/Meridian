@@ -3,7 +3,7 @@ package com.nmichail.meridian.features.groups.info.presentation.compose.componen
 import androidx.compose.runtime.Composable
 import com.nmichail.meridian.component.photo.MediaItem
 import com.nmichail.meridian.component.photo.MediaPager
-import com.nmichail.meridian.features.groups.info.presentation.GroupFile
+import com.nmichail.meridian.features.groups.info.presentation.file.GroupFile
 import com.nmichail.meridian.shared.chat.presentation.asFile
 import com.nmichail.meridian.shared.chat.presentation.mediaType
 
