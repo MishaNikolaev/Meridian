@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.notifications.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
 import com.nmichail.meridian.shared.calls.domain.entity.PlacedCall
 import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
@@ -8,7 +9,6 @@ import com.nmichail.meridian.shared.push.domain.entity.NotificationKind
 import com.nmichail.meridian.shared.push.domain.usecase.MarkAllNotificationsReadUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.MarkNotificationReadUseCase
 import com.nmichail.meridian.shared.push.domain.usecase.ObserveNotificationFeedUseCase
-import com.nmichail.meridian.testutils.InstantExecutorExtension
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
@@ -20,31 +20,27 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@ExtendWith(TestCoroutineExtension::class)
 class NotificationsViewModelTest {
 
-	private val feed = MutableStateFlow(
-		listOf(
-			NotificationEvent(
-				id = "1",
-				kind = NotificationKind.MESSAGE,
-				title = "Анна",
-				body = "привет",
-				chatId = "chat",
-				messageId = "m1",
-				threadRoot = "root",
-				callId = "",
-				personId = "p1",
-				chatTitle = "Анна",
-				corporate = false,
-				video = false,
-				photoId = "",
-				createdAt = 1L,
-				read = false,
-			),
-		),
+	private val message = NotificationEvent(
+		id = "1",
+		kind = NotificationKind.MESSAGE,
+		title = "Анна",
+		body = "привет",
+		chatId = "chat",
+		messageId = "m1",
+		threadRoot = "root",
+		callId = "",
+		personId = "p1",
+		chatTitle = "Анна",
+		corporate = false,
+		video = false,
+		photoId = "",
+		createdAt = 1L,
+		read = false,
 	)
-
+	private val feed = MutableStateFlow(listOf(message))
 	private val callEvent = NotificationEvent(
 		id = "2",
 		kind = NotificationKind.CALL,
@@ -62,7 +58,6 @@ class NotificationsViewModelTest {
 		createdAt = 1L,
 		read = true,
 	)
-
 	private val placed = PlacedCall(
 		callId = "call-1",
 		chatId = "chat",
@@ -76,32 +71,43 @@ class NotificationsViewModelTest {
 	private val loadCallUseCase: LoadCallUseCase = mock()
 	private val router: NotificationsRouter = mock()
 	private val viewModel = NotificationsViewModel(
-		observeNotificationFeedUseCase,
-		markNotificationReadUseCase,
-		markAllNotificationsReadUseCase,
-		loadCallUseCase,
-		router,
+		storeFactory = NotificationsStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			observeNotificationFeedUseCase = observeNotificationFeedUseCase,
+			markNotificationReadUseCase = markNotificationReadUseCase,
+			markAllNotificationsReadUseCase = markAllNotificationsReadUseCase,
+			loadCallUseCase = loadCallUseCase,
+		),
+		router = router,
 	)
 
 	@Test
-	fun `load EXPECT content and mark all read`() = runTest {
+	fun `load EXPECT content`() = runTest {
 		whenever(observeNotificationFeedUseCase.invoke()) doReturn feed
 
-		viewModel.applyIntent(NotificationsIntent.Load)
+		viewModel.accept(NotificationsStore.Intent.Load)
 
-		val content = viewModel.state.value as NotificationsState.Content
-		assertEquals(1, content.items.size)
-		assertEquals("Анна", content.items.single().event.title)
+		assertEquals(
+			NotificationsStore.State.Content(events = listOf(message)),
+			viewModel.state.value,
+		)
+	}
+
+	@Test
+	fun `load EXPECT mark all read`() = runTest {
+		whenever(observeNotificationFeedUseCase.invoke()) doReturn feed
+
+		viewModel.accept(NotificationsStore.Intent.Load)
+
 		verify(markAllNotificationsReadUseCase).invoke()
 	}
 
 	@Test
 	fun `open message EXPECT conversation`() = runTest {
 		whenever(observeNotificationFeedUseCase.invoke()) doReturn feed
-		viewModel.applyIntent(NotificationsIntent.Load)
-		val item = (viewModel.state.value as NotificationsState.Content).items.single()
+		viewModel.accept(NotificationsStore.Intent.Load)
 
-		viewModel.applyIntent(NotificationsIntent.Open(item.event))
+		viewModel.accept(NotificationsStore.Intent.Open(event = message))
 
 		verify(router).openConversation(
 			chatId = "chat",
@@ -117,10 +123,9 @@ class NotificationsViewModelTest {
 	fun `open ringing call EXPECT incoming`() = runTest {
 		whenever(observeNotificationFeedUseCase.invoke()) doReturn MutableStateFlow(listOf(callEvent))
 		whenever(loadCallUseCase.invoke("call-1")) doReturn placed
-		viewModel.applyIntent(NotificationsIntent.Load)
-		val item = (viewModel.state.value as NotificationsState.Content).items.single()
+		viewModel.accept(NotificationsStore.Intent.Load)
 
-		viewModel.applyIntent(NotificationsIntent.Open(item.event))
+		viewModel.accept(NotificationsStore.Intent.Open(event = callEvent))
 
 		verify(router).openIncomingCall(
 			chatId = "chat",
@@ -135,10 +140,9 @@ class NotificationsViewModelTest {
 	fun `open finished call EXPECT conversation`() = runTest {
 		whenever(observeNotificationFeedUseCase.invoke()) doReturn MutableStateFlow(listOf(callEvent))
 		whenever(loadCallUseCase.invoke("call-1")) doReturn placed.copy(state = CallPhase.ENDED)
-		viewModel.applyIntent(NotificationsIntent.Load)
-		val item = (viewModel.state.value as NotificationsState.Content).items.single()
+		viewModel.accept(NotificationsStore.Intent.Load)
 
-		viewModel.applyIntent(NotificationsIntent.Open(item.event))
+		viewModel.accept(NotificationsStore.Intent.Open(event = callEvent))
 
 		verify(router).openConversation(
 			chatId = "chat",

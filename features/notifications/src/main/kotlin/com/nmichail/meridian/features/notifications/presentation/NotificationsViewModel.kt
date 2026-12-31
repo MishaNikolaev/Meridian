@@ -1,128 +1,49 @@
 package com.nmichail.meridian.features.notifications.presentation
 
-import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.shared.calls.domain.entity.CallPhase
-import com.nmichail.meridian.shared.calls.domain.usecase.LoadCallUseCase
-import com.nmichail.meridian.shared.push.domain.entity.NotificationEvent
-import com.nmichail.meridian.shared.push.domain.entity.NotificationKind
-import com.nmichail.meridian.shared.push.domain.usecase.MarkAllNotificationsReadUseCase
-import com.nmichail.meridian.shared.push.domain.usecase.MarkNotificationReadUseCase
-import com.nmichail.meridian.shared.push.domain.usecase.ObserveNotificationFeedUseCase
-import com.nmichail.meridian.component.ui.R as UiR
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
+import androidx.lifecycle.viewModelScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.arkivanov.mvikotlin.extensions.coroutines.stateFlow
+import com.nmichail.meridian.core.presentation.MeridianViewModel
 import javax.inject.Inject
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 class NotificationsViewModel @Inject constructor(
-	private val observeNotificationFeedUseCase: ObserveNotificationFeedUseCase,
-	private val markNotificationReadUseCase: MarkNotificationReadUseCase,
-	private val markAllNotificationsReadUseCase: MarkAllNotificationsReadUseCase,
-	private val loadCallUseCase: LoadCallUseCase,
+	storeFactory: NotificationsStoreFactory,
 	private val router: NotificationsRouter,
-) : BaseViewModel<NotificationsState, NotificationsIntent, Nothing>() {
+) : MeridianViewModel() {
 
-	private var feedJob: Job? = null
+	override val store = storeFactory.create()
 
-	override fun initState(): NotificationsState = NotificationsState.Initial
+	val state: StateFlow<NotificationsStore.State> = store.stateFlow(viewModelScope)
 
-	override fun applyIntent(intent: NotificationsIntent) {
-		when (intent) {
-			is NotificationsIntent.Load         -> handleLoad()
-			is NotificationsIntent.NavigateBack -> handleNavigateBack()
-			is NotificationsIntent.Open         -> handleOpen(intent.event)
-		}
-	}
+	init {
+		viewModelScope.launch {
+			store.labels.collect { label ->
+				when (label) {
+					is NotificationsStore.Label.NavigateBack           -> router.navigateBack()
+					is NotificationsStore.Label.NavigateToConversation -> router.openConversation(
+						chatId = label.chatId,
+						title = label.title,
+						corporate = label.corporate,
+						personId = label.personId,
+						rootMessageId = label.rootMessageId,
+						focusedMessageId = label.focusedMessageId,
+					)
 
-	private fun handleLoad() {
-		if (feedJob?.isActive == true) {
-			return
-		}
-		setState(NotificationsState.Loading)
-		feedJob = launchTry {
-			markAllNotificationsReadUseCase()
-			observeNotificationFeedUseCase().collectLatest { events ->
-				setState(
-					NotificationsState.Content(
-						items = events.map { event ->
-							NotificationItem(event = event, timeLabel = formatTime(event.createdAt))
-						},
-					),
-				)
+					is NotificationsStore.Label.NavigateToIncomingCall -> router.openIncomingCall(
+						chatId = label.chatId,
+						title = label.title,
+						personId = label.personId,
+						callId = label.callId,
+						video = label.video,
+					)
+				}
 			}
-		} catch { _ ->
-			feedJob = null
-			setState(NotificationsState.Error(message = UiR.string.error_title))
 		}
 	}
 
-	private fun handleNavigateBack() {
-		router.navigateBack()
-	}
-
-	private fun handleOpen(event: NotificationEvent) {
-		launchTry {
-			markNotificationReadUseCase(event.id)
-		} catch { _ ->
-			// ignored
-		}
-		when (event.kind) {
-			NotificationKind.MESSAGE -> router.openConversation(
-				chatId = event.chatId,
-				title = event.chatTitle.ifBlank { event.title },
-				corporate = event.corporate,
-				personId = event.personId,
-				rootMessageId = event.threadRoot.ifBlank { null },
-				focusedMessageId = event.messageId.ifBlank { null },
-			)
-
-			NotificationKind.CALL -> handleOpenCall(event)
-
-			NotificationKind.MISSED -> handleOpenConversation(event)
-		}
-	}
-
-	private fun handleOpenCall(event: NotificationEvent) {
-		launchTry {
-			val ringing = event.callId.isNotBlank() &&
-				loadCallUseCase(event.callId).state == CallPhase.RINGING
-			if (ringing) {
-				router.openIncomingCall(
-					chatId = event.chatId,
-					title = event.chatTitle.ifBlank { event.title },
-					personId = event.personId,
-					callId = event.callId,
-					video = event.video,
-				)
-			} else {
-				handleOpenConversation(event)
-			}
-		} catch { _ ->
-			handleOpenConversation(event)
-		}
-	}
-
-	private fun handleOpenConversation(event: NotificationEvent) {
-		router.openConversation(
-			chatId = event.chatId,
-			title = event.chatTitle.ifBlank { event.title },
-			corporate = event.corporate,
-			personId = event.personId,
-			rootMessageId = null,
-			focusedMessageId = null,
-		)
-	}
-
-	private fun formatTime(millis: Long): String {
-		val date = Date(millis)
-		val today = Calendar.getInstance()
-		val value = Calendar.getInstance().apply { time = date }
-		val sameDay = today.get(Calendar.YEAR) == value.get(Calendar.YEAR) &&
-			today.get(Calendar.DAY_OF_YEAR) == value.get(Calendar.DAY_OF_YEAR)
-		val pattern = if (sameDay) "HH:mm" else "dd.MM HH:mm"
-		return SimpleDateFormat(pattern, Locale.getDefault()).format(date)
+	fun accept(intent: NotificationsStore.Intent) {
+		store.accept(intent)
 	}
 }
