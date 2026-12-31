@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,59 +33,40 @@ import com.nmichail.meridian.component.ui.field.model.MUiFieldIcon
 import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
 import com.nmichail.meridian.component.ui.text.MUiCaptionDefaultText
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.core.validation.displayName.DisplayNameValidationItem
 import com.nmichail.meridian.features.groups.R
-import com.nmichail.meridian.features.groups.presentation.GroupIntent
-import com.nmichail.meridian.features.groups.presentation.GroupState
+import com.nmichail.meridian.features.groups.presentation.GroupStore
 import com.nmichail.meridian.component.ui.R as UiR
 
 @Composable
 internal fun GroupScreen(
-	state: StateFlow<GroupState>,
-	chatId: String,
-	title: String,
-	description: String,
-	editing: Boolean,
-	onIntent: (GroupIntent) -> Unit,
+	state: StateFlow<GroupStore.State>,
+	onIntent: (GroupStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
-	LaunchedEffect(editing) {
-		if (editing) {
-			onIntent(
-				GroupIntent.Open(
-					chatId = chatId,
-					title = title,
-					description = description,
-				),
-			)
-		} else {
-			onIntent(GroupIntent.Load)
-		}
-	}
+	when (val current = uiState) {
+		GroupStore.State.Initial -> return
 
-	val current = uiState
-	val content = when (current) {
-		GroupState.Initial -> return
-		is GroupState.Content -> current
-		is GroupState.Loading -> current.content
-		is GroupState.Error -> current.content
-	}
-	val error = current as? GroupState.Error
+		is GroupStore.State.Loading -> GroupLoading(
+			state = current,
+			onIntent = onIntent,
+		)
 
-	GroupBody(
-		title = content.title,
-		description = content.description,
-		photo = if (error == null) content.photo else "",
-		enabled = current !is GroupState.Loading,
-		message = error?.message,
-		onIntent = onIntent,
-	)
+		is GroupStore.State.Content -> GroupContent(
+			state = current,
+			onIntent = onIntent,
+		)
+
+		is GroupStore.State.Error -> GroupError(
+			state = current,
+			onIntent = onIntent,
+		)
+	}
 }
 
 @Composable
 private fun GroupBar(
-	onIntent: (GroupIntent) -> Unit,
+	onIntent: (GroupStore.Intent) -> Unit,
 ) {
 	val border = palette.borderDefault
 
@@ -99,12 +79,21 @@ private fun GroupBar(
 
 				drawLine(
 					border,
-					Offset(0f, size.height),
-					Offset(size.width, size.height),
+					Offset(
+						0f,
+						size.height
+					),
+					Offset(
+						size.width,
+						size.height
+					),
 					stroke,
 				)
 			}
-			.padding(horizontal = 16.dp, vertical = 14.dp),
+			.padding(
+				horizontal = 16.dp,
+				vertical = 14.dp
+			),
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Image(
@@ -113,19 +102,17 @@ private fun GroupBar(
 			colorFilter = ColorFilter.tint(palette.textPrimary),
 			modifier = Modifier
 				.size(16.dp)
-				.clickable { onIntent(GroupIntent.NavigateBack) },
+				.clickable {
+					onIntent(GroupStore.Intent.NavigateBack)
+				},
 		)
 	}
 }
 
 @Composable
-private fun GroupBody(
-	title: DisplayNameValidationItem,
-	description: String,
-	photo: String,
-	enabled: Boolean,
-	message: Int?,
-	onIntent: (GroupIntent) -> Unit,
+private fun GroupLoading(
+	state: GroupStore.State.Loading,
+	onIntent: (GroupStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -139,27 +126,128 @@ private fun GroupBody(
 				.weight(1f)
 				.fillMaxWidth()
 				.verticalScroll(rememberScrollState())
-				.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
+				.padding(
+					start = 16.dp,
+					end = 16.dp,
+					top = 24.dp,
+					bottom = 16.dp
+				),
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			GroupPhoto(
-				title = title.data,
-				photo = photo,
-				enabled = enabled,
+				state = state,
 				onPhoto = { bytes, type ->
-					onIntent(GroupIntent.InstallPhoto(bytes = bytes, type = type))
+					onIntent(
+						GroupStore.Intent.InstallPhoto(
+							bytes = bytes,
+							type = type
+						)
+					)
 				},
 			)
 
 			GroupFields(
-				title = title,
-				description = description,
+				state = state.content,
+				onIntent = onIntent,
+			)
+		}
+
+		GroupSubmit(onIntent = onIntent)
+	}
+}
+
+@Composable
+private fun GroupContent(
+	state: GroupStore.State.Content,
+	onIntent: (GroupStore.Intent) -> Unit,
+) {
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page),
+	) {
+		GroupBar(onIntent = onIntent)
+
+		Column(
+			modifier = Modifier
+				.weight(1f)
+				.fillMaxWidth()
+				.verticalScroll(rememberScrollState())
+				.padding(
+					start = 16.dp,
+					end = 16.dp,
+					top = 24.dp,
+					bottom = 16.dp
+				),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			GroupPhoto(
+				state = state,
+				onPhoto = { bytes, type ->
+					onIntent(
+						GroupStore.Intent.InstallPhoto(
+							bytes = bytes,
+							type = type
+						)
+					)
+				},
+			)
+
+			GroupFields(
+				state = state,
+				onIntent = onIntent,
+			)
+		}
+
+		GroupSubmit(onIntent = onIntent)
+	}
+}
+
+@Composable
+private fun GroupError(
+	state: GroupStore.State.Error,
+	onIntent: (GroupStore.Intent) -> Unit,
+) {
+	Column(
+		modifier = Modifier
+			.fillMaxSize()
+			.background(palette.page),
+	) {
+		GroupBar(onIntent = onIntent)
+
+		Column(
+			modifier = Modifier
+				.weight(1f)
+				.fillMaxWidth()
+				.verticalScroll(rememberScrollState())
+				.padding(
+					start = 16.dp,
+					end = 16.dp,
+					top = 24.dp,
+					bottom = 16.dp
+				),
+			verticalArrangement = Arrangement.spacedBy(12.dp),
+		) {
+			GroupPhoto(
+				state = state,
+				onPhoto = { bytes, type ->
+					onIntent(
+						GroupStore.Intent.InstallPhoto(
+							bytes = bytes,
+							type = type
+						)
+					)
+				},
+			)
+
+			GroupFields(
+				state = state.content,
 				onIntent = onIntent,
 			)
 		}
 
 		GroupSubmit(
-			message = message,
+			state = state,
 			onIntent = onIntent,
 		)
 	}
@@ -167,19 +255,24 @@ private fun GroupBody(
 
 @Composable
 private fun GroupFields(
-	title: DisplayNameValidationItem,
-	description: String,
-	onIntent: (GroupIntent) -> Unit,
+	state: GroupStore.State.Content,
+	onIntent: (GroupStore.Intent) -> Unit,
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 		MUiTextField(
 			model = MUiTextFieldModel(
 				icon = MUiFieldIcon.None,
-				value = title.data,
+				value = state.title.data,
 				label = stringResource(R.string.group_field_name),
-				error = stringResource(id = displayNameErrorMessage(state = title.validationState)),
+				error = stringResource(
+					id = displayNameErrorMessage(
+						state = state.title.validationState
+					)
+				),
 			),
-			onValueChange = { onIntent(GroupIntent.ChangeTitle(title = it)) },
+			onValueChange = {
+				onIntent(GroupStore.Intent.ChangeTitle(title = it))
+			},
 			container = palette.surface,
 			stroke = palette.borderDefault,
 		)
@@ -187,10 +280,12 @@ private fun GroupFields(
 		MUiTextField(
 			model = MUiTextFieldModel(
 				icon = MUiFieldIcon.None,
-				value = description,
+				value = state.description,
 				label = stringResource(R.string.group_field_description),
 			),
-			onValueChange = { onIntent(GroupIntent.ChangeDescription(description = it)) },
+			onValueChange = {
+				onIntent(GroupStore.Intent.ChangeDescription(description = it))
+			},
 			container = palette.surface,
 			stroke = palette.borderDefault,
 		)
@@ -199,28 +294,58 @@ private fun GroupFields(
 
 @Composable
 private fun GroupSubmit(
-	message: Int?,
-	onIntent: (GroupIntent) -> Unit,
+	onIntent: (GroupStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
 			.fillMaxWidth()
-			.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				bottom = 16.dp
+			),
+	) {
+		MUiButton(
+			model = MUiButtonModel(
+				style = MUiButtonStyle.Primary,
+				label = stringResource(R.string.group_save),
+			),
+			onClick = {
+				onIntent(GroupStore.Intent.Submit)
+			},
+			modifier = Modifier.fillMaxWidth(),
+		)
+	}
+}
+
+@Composable
+private fun GroupSubmit(
+	state: GroupStore.State.Error,
+	onIntent: (GroupStore.Intent) -> Unit,
+) {
+	Column(
+		modifier = Modifier
+			.fillMaxWidth()
+			.padding(
+				start = 16.dp,
+				end = 16.dp,
+				bottom = 16.dp
+			),
 		verticalArrangement = Arrangement.spacedBy(8.dp),
 	) {
-		if (message != null) {
-			MUiCaptionDefaultText(
-				text = stringResource(message),
-				color = palette.statusError,
-			)
-		}
+		MUiCaptionDefaultText(
+			text = stringResource(state.message),
+			color = palette.statusError,
+		)
 
 		MUiButton(
 			model = MUiButtonModel(
 				style = MUiButtonStyle.Primary,
 				label = stringResource(R.string.group_save),
 			),
-			onClick = { onIntent(GroupIntent.Submit) },
+			onClick = {
+				onIntent(GroupStore.Intent.Submit)
+			},
 			modifier = Modifier.fillMaxWidth(),
 		)
 	}

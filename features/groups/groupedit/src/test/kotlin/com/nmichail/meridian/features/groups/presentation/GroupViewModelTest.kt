@@ -1,9 +1,11 @@
 package com.nmichail.meridian.features.groups.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
+import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
-import com.nmichail.meridian.testutils.TestCoroutineExtension
-import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.core.validation.DefaultValidationState
 import com.nmichail.meridian.core.validation.displayName.DisplayNameInvalidState
 import com.nmichail.meridian.core.validation.displayName.DisplayNameValidationItem
@@ -16,10 +18,9 @@ import com.nmichail.meridian.shared.chat.domain.entity.ChatType
 import com.nmichail.meridian.shared.chat.domain.entity.CreatedChat
 import com.nmichail.meridian.shared.chat.domain.usecase.CreateChatUseCase
 import com.nmichail.meridian.shared.chat.domain.usecase.FindPersonUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.ReadChatPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.SaveChatPhotoUseCase
-import com.nmichail.meridian.component.photopicker.domain.usecase.UploadPhotoUseCase
 import com.nmichail.meridian.shared.group.domain.usecase.UpdateChatUseCase
+import com.nmichail.meridian.testutils.TestCoroutineExtension
+import com.nmichail.meridian.testutils.doThrowSafe
 import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -44,16 +45,19 @@ class GroupViewModelTest {
 	private val validateDisplayNameUseCase: ValidateDisplayNameUseCase = mock()
 	private val router: GroupRouter = mock()
 	private val viewModel = GroupViewModel(
-		findPersonUseCase,
-		createChatUseCase,
-		updateChatUseCase,
-		uploadPhotoUseCase,
-		readChatPhotoUseCase,
-		saveChatPhotoUseCase,
-		validateUsernameUseCase,
-		validateDisplayNameUseCase,
-		mock<ErrorDelegate>(),
-		router,
+		storeFactory = GroupStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			findPersonUseCase = findPersonUseCase,
+			createChatUseCase = createChatUseCase,
+			updateChatUseCase = updateChatUseCase,
+			uploadPhotoUseCase = uploadPhotoUseCase,
+			readChatPhotoUseCase = readChatPhotoUseCase,
+			saveChatPhotoUseCase = saveChatPhotoUseCase,
+			validateUsernameUseCase = validateUsernameUseCase,
+			validateDisplayNameUseCase = validateDisplayNameUseCase,
+			errorDelegate = mock<ErrorDelegate>(),
+		),
+		router = router,
 	)
 	private val title = DisplayNameValidationItem(
 		data = "Платформа",
@@ -85,10 +89,10 @@ class GroupViewModelTest {
 
 	@Test
 	fun `load EXPECT empty form`() = runTest {
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
@@ -106,13 +110,13 @@ class GroupViewModelTest {
 	@Test
 	fun `second load EXPECT form is kept`() = runTest {
 		whenever(validateDisplayNameUseCase.invoke("Платформа")) doReturn title
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
 
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = title,
 				description = "",
 				login = UsernameValidationItem(),
@@ -130,12 +134,12 @@ class GroupViewModelTest {
 	@Test
 	fun `change title EXPECT validated title`() = runTest {
 		whenever(validateDisplayNameUseCase.invoke("Платформа")) doReturn title
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = title,
 				description = "",
 				login = UsernameValidationItem(),
@@ -152,12 +156,12 @@ class GroupViewModelTest {
 
 	@Test
 	fun `change description EXPECT description`() = runTest {
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.ChangeDescription(description = "о платформе"))
+		viewModel.accept(GroupStore.Intent.ChangeDescription(description = "о платформе"))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "о платформе",
 				login = UsernameValidationItem(),
@@ -175,12 +179,12 @@ class GroupViewModelTest {
 	@Test
 	fun `change login EXPECT validated login`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn login
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = login,
@@ -197,12 +201,12 @@ class GroupViewModelTest {
 
 	@Test
 	fun `open members EXPECT adding`() = runTest {
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.OpenMembers)
+		viewModel.accept(GroupStore.Intent.OpenMembers)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
@@ -224,13 +228,13 @@ class GroupViewModelTest {
 			validationState = DefaultValidationState.Invalid(UsernameInvalidState.INVALID_LENGTH),
 		)
 		whenever(validateUsernameUseCase.invoke("x")) doReturn invalid
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "x"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "x"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = invalid,
@@ -252,10 +256,10 @@ class GroupViewModelTest {
 			validationState = DefaultValidationState.Invalid(UsernameInvalidState.INVALID_LENGTH),
 		)
 		whenever(validateUsernameUseCase.invoke("x")) doReturn invalid
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "x"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "x"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		verify(findPersonUseCase, never()).invoke("x")
 	}
@@ -264,13 +268,13 @@ class GroupViewModelTest {
 	fun `add member EXPECT member`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn login
 		whenever(findPersonUseCase.invoke("chief")) doReturn chief
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
@@ -289,15 +293,15 @@ class GroupViewModelTest {
 	fun `add duplicate EXPECT login is cleared`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn login
 		whenever(findPersonUseCase.invoke("chief")) doReturn chief
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
-		viewModel.applyIntent(GroupIntent.AddMember)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.AddMember)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
@@ -316,12 +320,12 @@ class GroupViewModelTest {
 	fun `add duplicate EXPECT person is requested once`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn login
 		whenever(findPersonUseCase.invoke("chief")) doReturn chief
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
-		viewModel.applyIntent(GroupIntent.AddMember)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.AddMember)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		verify(findPersonUseCase, times(1)).invoke("chief")
 	}
@@ -330,14 +334,14 @@ class GroupViewModelTest {
 	fun `add member failure EXPECT error`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn login
 		whenever(findPersonUseCase.invoke("chief")) doThrowSafe IOException("down")
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
 
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.AddMember)
 
 		assertEquals(
-			GroupState.Error(
-				content = GroupState.Content(
+			GroupStore.State.Error(
+				content = GroupStore.State.Content(
 					title = DisplayNameValidationItem(),
 					description = "",
 					login = login,
@@ -363,16 +367,16 @@ class GroupViewModelTest {
 		)
 		whenever(findPersonUseCase.invoke("chief")) doReturn chief
 		whenever(findPersonUseCase.invoke("member")) doReturn member
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "chief"))
-		viewModel.applyIntent(GroupIntent.AddMember)
-		viewModel.applyIntent(GroupIntent.ChangeLogin(login = "member"))
-		viewModel.applyIntent(GroupIntent.AddMember)
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "chief"))
+		viewModel.accept(GroupStore.Intent.AddMember)
+		viewModel.accept(GroupStore.Intent.ChangeLogin(login = "member"))
+		viewModel.accept(GroupStore.Intent.AddMember)
 
-		viewModel.applyIntent(GroupIntent.RemoveMember(userId = chief.userId))
+		viewModel.accept(GroupStore.Intent.RemoveMember(userId = chief.userId))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
@@ -394,12 +398,12 @@ class GroupViewModelTest {
 			validationState = DefaultValidationState.Invalid(DisplayNameInvalidState.EMPTY),
 		)
 		whenever(validateDisplayNameUseCase.invoke("")) doReturn invalid
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Submit)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = invalid,
 				description = "",
 				login = UsernameValidationItem(),
@@ -421,9 +425,9 @@ class GroupViewModelTest {
 			validationState = DefaultValidationState.Invalid(DisplayNameInvalidState.EMPTY),
 		)
 		whenever(validateDisplayNameUseCase.invoke("")) doReturn invalid
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Submit)
 
 		verify(createChatUseCase, never()).invoke(ChatType.GROUP, "", emptyList())
 	}
@@ -438,10 +442,10 @@ class GroupViewModelTest {
 				emptyList(),
 			),
 		) doReturn created
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
 
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Submit)
 
 		verify(router).navigateBack()
 	}
@@ -456,10 +460,10 @@ class GroupViewModelTest {
 				emptyList(),
 			),
 		) doReturn created
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
 
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Submit)
 
 		verify(router).navigateToConversation(
 			chatId = "chat",
@@ -479,14 +483,14 @@ class GroupViewModelTest {
 				emptyList(),
 			),
 		) doThrowSafe IOException("down")
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
 
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Submit)
 
 		assertEquals(
-			GroupState.Error(
-				content = GroupState.Content(
+			GroupStore.State.Error(
+				content = GroupStore.State.Content(
 					title = title,
 					description = "",
 					login = UsernameValidationItem(),
@@ -513,14 +517,14 @@ class GroupViewModelTest {
 				emptyList(),
 			),
 		) doThrowSafe IOException("down")
-		viewModel.applyIntent(GroupIntent.Load)
-		viewModel.applyIntent(GroupIntent.ChangeTitle(title = "Платформа"))
-		viewModel.applyIntent(GroupIntent.Submit)
+		viewModel.accept(GroupStore.Intent.Load)
+		viewModel.accept(GroupStore.Intent.ChangeTitle(title = "Платформа"))
+		viewModel.accept(GroupStore.Intent.Submit)
 
-		viewModel.applyIntent(GroupIntent.ChangeDescription(description = "о платформе"))
+		viewModel.accept(GroupStore.Intent.ChangeDescription(description = "о платформе"))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = title,
 				description = "о платформе",
 				login = UsernameValidationItem(),
@@ -537,7 +541,7 @@ class GroupViewModelTest {
 
 	@Test
 	fun `navigate back EXPECT router back`() = runTest {
-		viewModel.applyIntent(GroupIntent.NavigateBack)
+		viewModel.accept(GroupStore.Intent.NavigateBack)
 
 		verify(router).navigateBack()
 	}
@@ -547,8 +551,8 @@ class GroupViewModelTest {
 		whenever(readChatPhotoUseCase.invoke("chat")) doReturn ""
 		whenever(validateDisplayNameUseCase.invoke("Платформа")) doReturn title
 
-		viewModel.applyIntent(
-			GroupIntent.Open(
+		viewModel.accept(
+			GroupStore.Intent.Open(
 				chatId = "chat",
 				title = "Платформа",
 				description = "оплата",
@@ -556,7 +560,7 @@ class GroupViewModelTest {
 		)
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = title,
 				description = "оплата",
 				login = UsernameValidationItem(),
@@ -576,12 +580,12 @@ class GroupViewModelTest {
 		val bytes = byteArrayOf(1)
 		val photoId = "photo-1"
 		whenever(uploadPhotoUseCase.invoke(bytes, "image/jpeg")) doReturn photoId
-		viewModel.applyIntent(GroupIntent.Load)
+		viewModel.accept(GroupStore.Intent.Load)
 
-		viewModel.applyIntent(GroupIntent.InstallPhoto(bytes = bytes, type = "image/jpeg"))
+		viewModel.accept(GroupStore.Intent.InstallPhoto(bytes = bytes, type = "image/jpeg"))
 
 		assertEquals(
-			GroupState.Content(
+			GroupStore.State.Content(
 				title = DisplayNameValidationItem(),
 				description = "",
 				login = UsernameValidationItem(),
