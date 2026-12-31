@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.bots.botcard.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.network.error.presentation.ErrorDelegate
 import com.nmichail.meridian.shared.bots.domain.entity.BotCard
 import com.nmichail.meridian.shared.bots.domain.entity.BotCommand
@@ -24,13 +25,15 @@ class BotCardViewModelTest {
 	private val sendBotMessageUseCase: SendBotMessageUseCase = mock()
 	private val router: BotCardRouter = mock()
 	private val viewModel = BotCardViewModel(
-		loadBotCardUseCase,
-		startBotUseCase,
-		sendBotMessageUseCase,
-		mock<ErrorDelegate>(),
-		router,
+		storeFactory = BotCardStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			loadBotCardUseCase = loadBotCardUseCase,
+			startBotUseCase = startBotUseCase,
+			sendBotMessageUseCase = sendBotMessageUseCase,
+			errorDelegate = mock<ErrorDelegate>(),
+		),
+		router = router,
 	)
-	private val loadCard = BotCardIntent.Load(botId = "review")
 	private val card = BotCard(
 		title = "Code Review Bot",
 		subtitle = "Корпоративный бот",
@@ -47,9 +50,9 @@ class BotCardViewModelTest {
 	fun `load bot card EXPECT Code Review Bot title`() = runTest {
 		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 
-		viewModel.applyIntent(loadCard)
+		viewModel.accept(BotCardStore.Intent.Load(botId = "review"))
 
-		val state = viewModel.state.value as BotCardState.Content
+		val state = viewModel.state.value as BotCardStore.State.Content
 		assertEquals("Code Review Bot", state.title)
 	}
 
@@ -57,9 +60,9 @@ class BotCardViewModelTest {
 	fun `load bot card EXPECT bot is not started`() = runTest {
 		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 
-		viewModel.applyIntent(loadCard)
+		viewModel.accept(BotCardStore.Intent.Load(botId = "review"))
 
-		val state = viewModel.state.value as BotCardState.Content
+		val state = viewModel.state.value as BotCardStore.State.Content
 		assertEquals(false, state.started)
 	}
 
@@ -67,9 +70,9 @@ class BotCardViewModelTest {
 	fun `press launch on stopped bot EXPECT start bot called`() = runTest {
 		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
-		viewModel.applyIntent(loadCard)
+		viewModel.accept(BotCardStore.Intent.Load(botId = "review"))
 
-		viewModel.applyIntent(BotCardIntent.Start)
+		viewModel.accept(BotCardStore.Intent.Start)
 
 		verify(startBotUseCase).invoke("review")
 	}
@@ -78,9 +81,9 @@ class BotCardViewModelTest {
 	fun `press launch on stopped bot EXPECT bot card closed`() = runTest {
 		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
-		viewModel.applyIntent(loadCard)
+		viewModel.accept(BotCardStore.Intent.Load(botId = "review"))
 
-		viewModel.applyIntent(BotCardIntent.Start)
+		viewModel.accept(BotCardStore.Intent.Start)
 
 		verify(router).navigateBack()
 	}
@@ -89,16 +92,16 @@ class BotCardViewModelTest {
 	fun `press launch on stopped bot EXPECT bot marked started`() = runTest {
 		whenever(loadBotCardUseCase.invoke("review")).doReturn(card)
 		whenever(startBotUseCase.invoke("review")).doReturn(card.copy(started = true))
-		viewModel.applyIntent(loadCard)
+		viewModel.accept(BotCardStore.Intent.Load(botId = "review"))
 
-		viewModel.applyIntent(BotCardIntent.Start)
+		viewModel.accept(BotCardStore.Intent.Start)
 
-		assertEquals(true, (viewModel.state.value as BotCardState.Content).started)
+		assertEquals(true, (viewModel.state.value as BotCardStore.State.Content).started)
 	}
 
 	@Test
 	fun `press back on bot card EXPECT previous screen`() = runTest {
-		viewModel.applyIntent(BotCardIntent.Back)
+		viewModel.accept(BotCardStore.Intent.Back)
 
 		verify(router).navigateBack()
 	}
