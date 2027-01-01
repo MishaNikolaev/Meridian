@@ -79,18 +79,20 @@ private fun BotCardError(
 	state: BotCardStore.State.Error,
 	onIntent: (BotCardStore.Intent) -> Unit,
 ) {
-	MUiErrorInPlace(
-		message = stringResource(state.message),
-		retry = stringResource(UiR.string.error_retry),
-		back = stringResource(UiR.string.error_back),
-		onRetry = {
-			onIntent(BotCardStore.Intent.Load(state.botId))
-		},
-		onBack = {
-			onIntent(BotCardStore.Intent.Back)
-		},
-		modifier = Modifier.align(Alignment.Center),
-	)
+	Box(modifier = Modifier.fillMaxSize()) {
+		MUiErrorInPlace(
+			message = stringResource(state.message),
+			retry = stringResource(UiR.string.error_retry),
+			back = stringResource(UiR.string.error_back),
+			onRetry = {
+				onIntent(BotCardStore.Intent.Load(state.botId))
+			},
+			onBack = {
+				onIntent(BotCardStore.Intent.Back)
+			},
+			modifier = Modifier.align(Alignment.Center),
+		)
+	}
 }
 
 @Composable
