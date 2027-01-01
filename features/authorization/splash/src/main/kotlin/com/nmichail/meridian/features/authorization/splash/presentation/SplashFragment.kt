@@ -52,17 +52,21 @@ class SplashFragment : FullScreenFragment() {
 		SplashComponentHolder.get().inject(this)
 	}
 
-	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-		ComposeView(requireContext()).apply {
+	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+		viewModel.accept(
+			SplashStore.Intent.LoadInitialData(
+				targetScreen = targetScreen,
+			),
+		)
+
+		return ComposeView(requireContext()).apply {
 			setContent {
 				MeridianTheme {
-					SplashScreen(
-						targetScreen = targetScreen,
-						onIntent = viewModel::applyIntent,
-					)
+					SplashScreen()
 				}
 			}
 		}
+	}
 
 	override fun navigateBack() = Unit
 }

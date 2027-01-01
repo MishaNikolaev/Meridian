@@ -1,34 +1,30 @@
 package com.nmichail.meridian.features.authorization.splash.presentation
 
-import com.nmichail.meridian.core.navigation.screen.Screen
-import com.nmichail.meridian.core.presentation.BaseViewModel
-import com.nmichail.meridian.shared.session.domain.usecase.RestoreSessionUseCase
+import androidx.lifecycle.viewModelScope
+import com.arkivanov.mvikotlin.extensions.coroutines.labels
+import com.nmichail.meridian.core.presentation.MeridianViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 class SplashViewModel @Inject constructor(
-	private val restoreSessionUseCase: RestoreSessionUseCase,
+	storeFactory: SplashStoreFactory,
 	private val router: SplashRouter,
-) : BaseViewModel<SplashState, SplashIntent, Nothing>() {
+) : MeridianViewModel() {
 
-	override fun initState(): SplashState = SplashState.Initial
+	override val store = storeFactory.create()
 
-	override fun applyIntent(intent: SplashIntent) {
-		when (intent) {
-			is SplashIntent.LoadInitialData -> handleLoadInitialData(intent.targetScreen)
+	init {
+		viewModelScope.launch {
+			store.labels.collect { label ->
+				when (label) {
+					is SplashStore.Label.NavigateToHome   -> router.navigateToHome(label.targetScreen)
+					is SplashStore.Label.NavigateToSignIn -> router.navigateToSignIn()
+				}
+			}
 		}
 	}
 
-	private fun handleLoadInitialData(targetScreen: Screen?) {
-		launchTry {
-			if (restoreSessionUseCase()) {
-				router.navigateToHome(targetScreen ?: Screen.SCREEN_HOME)
-			} else {
-				router.navigateToSignIn()
-			}
-		} catch ::handleRestoreFailure
-	}
-
-	private fun handleRestoreFailure(error: Exception) {
-		router.navigateToSignIn()
+	fun accept(intent: SplashStore.Intent) {
+		store.accept(intent)
 	}
 }
