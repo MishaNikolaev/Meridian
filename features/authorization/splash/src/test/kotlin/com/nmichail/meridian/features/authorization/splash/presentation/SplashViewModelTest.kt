@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.authorization.splash.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
@@ -19,8 +20,11 @@ class SplashViewModelTest {
 	private val restoreSessionUseCase: RestoreSessionUseCase = mock()
 	private val router: SplashRouter = mock()
 	private val viewModel = SplashViewModel(
-		restoreSessionUseCase,
-		router,
+		storeFactory = SplashStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			restoreSessionUseCase = restoreSessionUseCase,
+		),
+		router = router,
 	)
 	private val ioException = IOException()
 
@@ -28,7 +32,7 @@ class SplashViewModelTest {
 	fun `saved session EXPECT home`() = runTest {
 		whenever(restoreSessionUseCase.invoke()) doReturn true
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
+		viewModel.accept(SplashStore.Intent.LoadInitialData(targetScreen = null))
 
 		verify(router).navigateToHome(Screen.SCREEN_HOME)
 	}
@@ -37,7 +41,7 @@ class SplashViewModelTest {
 	fun `missing session EXPECT sign in`() = runTest {
 		whenever(restoreSessionUseCase.invoke()) doReturn false
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
+		viewModel.accept(SplashStore.Intent.LoadInitialData(targetScreen = null))
 
 		verify(router).navigateToSignIn()
 	}
@@ -46,7 +50,7 @@ class SplashViewModelTest {
 	fun `restore failure EXPECT sign in`() = runTest {
 		whenever(restoreSessionUseCase.invoke()).doThrowSafe(ioException)
 
-		viewModel.applyIntent(SplashIntent.LoadInitialData(targetScreen = null))
+		viewModel.accept(SplashStore.Intent.LoadInitialData(targetScreen = null))
 
 		verify(router).navigateToSignIn()
 	}

@@ -1,5 +1,6 @@
 package com.nmichail.meridian.features.authorization.signin.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
 import com.nmichail.meridian.core.network.R
 import com.nmichail.meridian.core.network.session.AuthSession
 import com.nmichail.meridian.testutils.TestCoroutineExtension
@@ -30,10 +31,13 @@ class SignInViewModelTest {
 	private val validatePasswordUseCase: ValidatePasswordUseCase = mock()
 	private val router: SignInRouter = mock()
 	private val viewModel = SignInViewModel(
-		signInUseCase,
-		validateUsernameUseCase,
-		validatePasswordUseCase,
-		router,
+		storeFactory = SignInStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			signInUseCase = signInUseCase,
+			validateUsernameUseCase = validateUsernameUseCase,
+			validatePasswordUseCase = validatePasswordUseCase,
+		),
+		router = router,
 	)
 	private val session = AuthSession(
 		userId = "user",
@@ -55,10 +59,10 @@ class SignInViewModelTest {
 	fun `change username EXPECT validated username`() = runTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn username
 
-		viewModel.applyIntent(SignInIntent.ChangeUsername(value = "chief"))
+		viewModel.accept(SignInStore.Intent.ChangeUsername(value = "chief"))
 
 		assertEquals(
-			SignInState.Content(
+			SignInStore.State.Content(
 				username = username,
 				password = PasswordValidationItem(),
 			),
@@ -73,10 +77,10 @@ class SignInViewModelTest {
 			validationState = DefaultValidationState.Unverified,
 		)
 
-		viewModel.applyIntent(SignInIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(SignInStore.Intent.ChangePassword(value = "meridian1"))
 
 		assertEquals(
-			SignInState.Content(
+			SignInStore.State.Content(
 				username = UsernameValidationItem(),
 				password = entered,
 			),
@@ -97,10 +101,10 @@ class SignInViewModelTest {
 		whenever(validateUsernameUseCase.invoke("")) doReturn invalidUsername
 		whenever(validatePasswordUseCase.invoke("")) doReturn invalidPassword
 
-		viewModel.applyIntent(SignInIntent.Submit)
+		viewModel.accept(SignInStore.Intent.Submit)
 
 		assertEquals(
-			SignInState.Content(
+			SignInStore.State.Content(
 				username = invalidUsername,
 				password = invalidPassword,
 			),
@@ -113,10 +117,10 @@ class SignInViewModelTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn username
 		whenever(validatePasswordUseCase.invoke("meridian1")) doReturn password
 		whenever(signInUseCase.invoke("chief", "meridian1")) doReturn session
-		viewModel.applyIntent(SignInIntent.ChangeUsername(value = "chief"))
-		viewModel.applyIntent(SignInIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(SignInStore.Intent.ChangeUsername(value = "chief"))
+		viewModel.accept(SignInStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(SignInIntent.Submit)
+		viewModel.accept(SignInStore.Intent.Submit)
 
 		verify(router).navigateToHome()
 	}
@@ -126,13 +130,13 @@ class SignInViewModelTest {
 		whenever(validateUsernameUseCase.invoke("chief")) doReturn username
 		whenever(validatePasswordUseCase.invoke("meridian1")) doReturn password
 		whenever(signInUseCase.invoke("chief", "meridian1")) doThrowSafe IOException("down")
-		viewModel.applyIntent(SignInIntent.ChangeUsername(value = "chief"))
-		viewModel.applyIntent(SignInIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(SignInStore.Intent.ChangeUsername(value = "chief"))
+		viewModel.accept(SignInStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(SignInIntent.Submit)
+		viewModel.accept(SignInStore.Intent.Submit)
 
 		assertEquals(
-			SignInState.Error(
+			SignInStore.State.Error(
 				username = username,
 				password = password,
 				message = R.string.error_no_connection,
@@ -143,21 +147,21 @@ class SignInViewModelTest {
 
 	@Test
 	fun `open registration EXPECT registration`() = runTest {
-		viewModel.applyIntent(SignInIntent.OpenRegistration)
+		viewModel.accept(SignInStore.Intent.OpenRegistration)
 
 		verify(router).navigateToRegistration()
 	}
 
 	@Test
 	fun `open workspace EXPECT workspace`() = runTest {
-		viewModel.applyIntent(SignInIntent.OpenWorkspace)
+		viewModel.accept(SignInStore.Intent.OpenWorkspace)
 
 		verify(router).navigateToWorkspace()
 	}
 
 	@Test
 	fun `navigate back EXPECT router back`() = runTest {
-		viewModel.applyIntent(SignInIntent.NavigateBack)
+		viewModel.accept(SignInStore.Intent.NavigateBack)
 
 		verify(router).navigateBack()
 	}

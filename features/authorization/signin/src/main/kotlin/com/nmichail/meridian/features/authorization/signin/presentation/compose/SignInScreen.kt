@@ -33,56 +33,44 @@ import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
 import com.nmichail.meridian.component.ui.text.MUiBodyDefaultText
 import com.nmichail.meridian.component.ui.text.MUiCaptionSmallText
 import com.nmichail.meridian.component.ui.text.MUiDisplayAuthText
-import com.nmichail.meridian.features.authorization.signin.R
 import com.nmichail.meridian.core.validation.password.PasswordValidationItem
 import com.nmichail.meridian.core.validation.username.UsernameValidationItem
-import com.nmichail.meridian.features.authorization.signin.presentation.SignInIntent
-import com.nmichail.meridian.features.authorization.signin.presentation.SignInState
+import com.nmichail.meridian.features.authorization.signin.R
+import com.nmichail.meridian.features.authorization.signin.presentation.SignInStore
 
 @Composable
 fun SignInScreen(
-	state: StateFlow<SignInState>,
-	onIntent: (SignInIntent) -> Unit,
+	state: StateFlow<SignInStore.State>,
+	onIntent: (SignInStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
+
 	DismissKeyboardOnDispose()
 	when (val current = uiState) {
-		SignInState.Initial -> SignInForm(
-			username = UsernameValidationItem(),
-			password = PasswordValidationItem(),
-			message = null,
-			onIntent = onIntent,
-		)
+		SignInStore.State.Initial -> SignInInitialForm(onIntent = onIntent)
 
-		is SignInState.Loading -> SignInForm(
-			username = current.username,
-			password = current.password,
-			message = null,
-			onIntent = onIntent,
-		)
-
-		is SignInState.Content -> SignInForm(
-			username = current.username,
-			password = current.password,
-			message = null,
-			onIntent = onIntent,
-		)
-
-		is SignInState.Error -> SignInForm(
-			username = current.username,
-			password = current.password,
-			message = current.message,
+		is SignInStore.State.Form -> SignInForm(
+			state = current,
 			onIntent = onIntent,
 		)
 	}
 }
 
 @Composable
+private fun SignInInitialForm(onIntent: (SignInStore.Intent) -> Unit) {
+	SignInForm(
+		state = SignInStore.State.Content(
+			username = UsernameValidationItem(),
+			password = PasswordValidationItem(),
+		),
+		onIntent = onIntent,
+	)
+}
+
+@Composable
 private fun SignInForm(
-	username: UsernameValidationItem,
-	password: PasswordValidationItem,
-	message: Int?,
-	onIntent: (SignInIntent) -> Unit,
+	state: SignInStore.State.Form,
+	onIntent: (SignInStore.Intent) -> Unit,
 ) {
 	Column(
 		modifier = Modifier
@@ -93,48 +81,84 @@ private fun SignInForm(
 		verticalArrangement = Arrangement.spacedBy(16.dp),
 	) {
 		MUiDisplayAuthText(text = stringResource(R.string.sign_in_title))
-		MUiTextField(
-			model = MUiTextFieldModel(
-				icon = MUiFieldIcon.None,
-				value = username.data,
-				placeholder = stringResource(R.string.sign_in_login),
-				error = stringResource(id = usernameErrorMessage(state = username.validationState)),
-				outlined = true,
-			),
-			onValueChange = { onIntent(SignInIntent.ChangeUsername(it)) },
+
+		SignInUsernameField(
+			state = state,
+			onIntent = onIntent,
 		)
-		MUiTextField(
-			model = MUiTextFieldModel(
-				icon = MUiFieldIcon.None,
-				value = password.data,
-				placeholder = stringResource(R.string.sign_in_password),
-				error = stringResource(id = passwordErrorMessage(state = password.validationState)),
-				secret = true,
-				outlined = true,
-			),
-			onValueChange = {
-				onIntent(SignInIntent.ChangePassword(it))
-			},
+
+		SignInPasswordField(
+			state = state,
+			onIntent = onIntent,
 		)
-		if (message != null) {
-			MUiCaptionSmallText(
-				text = stringResource(message),
-				color = MaterialTheme.colorScheme.error,
-			)
-		}
+
+		SignInError(state = state)
+
 		MUiButton(
 			model = MUiButtonModel(
 				style = MUiButtonStyle.Primary,
 				label = stringResource(R.string.sign_in_submit),
 			),
-			onClick = { onIntent(SignInIntent.Submit) },
+			onClick = {
+				onIntent(SignInStore.Intent.Submit)
+			},
 		)
+
 		SignInLinks(onIntent = onIntent)
 	}
 }
 
 @Composable
-private fun SignInLinks(onIntent: (SignInIntent) -> Unit) {
+private fun SignInUsernameField(
+	state: SignInStore.State.Form,
+	onIntent: (SignInStore.Intent) -> Unit,
+) {
+	MUiTextField(
+		model = MUiTextFieldModel(
+			icon = MUiFieldIcon.None,
+			value = state.username.data,
+			placeholder = stringResource(R.string.sign_in_login),
+			error = stringResource(id = usernameErrorMessage(state = state.username.validationState)),
+			outlined = true,
+		),
+		onValueChange = {
+			onIntent(SignInStore.Intent.ChangeUsername(it))
+		},
+	)
+}
+
+@Composable
+private fun SignInPasswordField(
+	state: SignInStore.State.Form,
+	onIntent: (SignInStore.Intent) -> Unit,
+) {
+	MUiTextField(
+		model = MUiTextFieldModel(
+			icon = MUiFieldIcon.None,
+			value = state.password.data,
+			placeholder = stringResource(R.string.sign_in_password),
+			error = stringResource(id = passwordErrorMessage(state = state.password.validationState)),
+			secret = true,
+			outlined = true,
+		),
+		onValueChange = {
+			onIntent(SignInStore.Intent.ChangePassword(it))
+		},
+	)
+}
+
+@Composable
+private fun SignInError(state: SignInStore.State.Form) {
+	if (state is SignInStore.State.Error) {
+		MUiCaptionSmallText(
+			text = stringResource(state.message),
+			color = MaterialTheme.colorScheme.error,
+		)
+	}
+}
+
+@Composable
+private fun SignInLinks(onIntent: (SignInStore.Intent) -> Unit) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -146,7 +170,7 @@ private fun SignInLinks(onIntent: (SignInIntent) -> Unit) {
 				label = stringResource(R.string.sign_in_create_account)
 			),
 			onClick = {
-				onIntent(SignInIntent.OpenRegistration)
+				onIntent(SignInStore.Intent.OpenRegistration)
 			},
 		)
 		HorizontalDivider(color = palette.borderDefault)
@@ -156,7 +180,7 @@ private fun SignInLinks(onIntent: (SignInIntent) -> Unit) {
 			textAlign = TextAlign.Center,
 			modifier = Modifier
 				.clickable {
-					onIntent(SignInIntent.OpenWorkspace)
+					onIntent(SignInStore.Intent.OpenWorkspace)
 				}
 				.padding(8.dp),
 		)

@@ -18,8 +18,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,14 +29,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.LiveData
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nmichail.meridian.component.ui.theme.palette
 import kotlinx.coroutines.flow.StateFlow
 import com.nmichail.meridian.component.ui.R as UiR
 import com.nmichail.meridian.component.ui.button.MUiButton
 import com.nmichail.meridian.component.ui.effect.DismissKeyboardOnDispose
-import com.nmichail.meridian.component.ui.effect.LiveDataEffect
 import com.nmichail.meridian.component.ui.button.model.MUiButtonModel
 import com.nmichail.meridian.component.ui.button.model.MUiButtonStyle
 import com.nmichail.meridian.component.ui.snackbar.MUiSnackbarHost
@@ -44,26 +44,22 @@ import com.nmichail.meridian.component.ui.field.model.MUiFieldIcon
 import com.nmichail.meridian.component.ui.field.model.MUiTextFieldModel
 import com.nmichail.meridian.component.ui.text.MUiBodyRegularText
 import com.nmichail.meridian.component.ui.text.MUiDisplayAuthText
-import com.nmichail.meridian.core.network.R as NetworkR
 import com.nmichail.meridian.features.authorization.workspace.R
-import com.nmichail.meridian.features.authorization.workspace.presentation.WorkspaceEvent
-import com.nmichail.meridian.features.authorization.workspace.presentation.WorkspaceIntent
-import com.nmichail.meridian.features.authorization.workspace.presentation.WorkspaceState
+import com.nmichail.meridian.features.authorization.workspace.presentation.WorkspaceStore
 
 @Composable
 fun WorkspaceScreen(
-	state: StateFlow<WorkspaceState>,
-	onIntent: (WorkspaceIntent) -> Unit,
-	event: LiveData<WorkspaceEvent>,
-	devEnabled: Boolean,
+	state: StateFlow<WorkspaceStore.State>,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 ) {
 	val uiState by state.collectAsStateWithLifecycle()
 
 	val snackBarHostState = remember { SnackbarHostState() }
 
-	EventObserver(
-		event = event,
+	WorkspaceAlerts(
+		state = uiState,
 		snackBarHostState = snackBarHostState,
+		onIntent = onIntent,
 	)
 
 	DismissKeyboardOnDispose()
@@ -73,62 +69,93 @@ fun WorkspaceScreen(
 			.fillMaxSize()
 			.testTag(WorkspaceTags.ROOT),
 	) {
-		WorkspaceForm(
-			host = when (val current = uiState) {
-				WorkspaceState.Initial    -> ""
-				is WorkspaceState.Loading -> current.host
-				is WorkspaceState.Content -> current.host
-				is WorkspaceState.Error   -> current.host
-			},
-			email = when (val current = uiState) {
-				WorkspaceState.Initial    -> ""
-				is WorkspaceState.Loading -> current.email
-				is WorkspaceState.Content -> current.email
-				is WorkspaceState.Error   -> current.email
-			},
-			password = when (val current = uiState) {
-				WorkspaceState.Initial    -> ""
-				is WorkspaceState.Loading -> current.password
-				is WorkspaceState.Content -> current.password
-				is WorkspaceState.Error   -> current.password
-			},
+		WorkspaceBody(
+			state = uiState,
 			onIntent = onIntent,
-			selectingModeEnabled = uiState !is WorkspaceState.Loading,
-			devEnabled = devEnabled,
 		)
 
 		MUiSnackbarHost(
 			snackBarHostState = snackBarHostState,
 			modifier = Modifier
 				.align(Alignment.BottomCenter)
-				.padding(horizontal = 16.dp, vertical = 24.dp),
+				.padding(
+					horizontal = 16.dp,
+					vertical = 24.dp
+				),
 		)
 	}
 }
 
 @Composable
-private fun EventObserver(
-	event: LiveData<WorkspaceEvent>,
+private fun WorkspaceAlerts(
+	state: WorkspaceStore.State,
 	snackBarHostState: SnackbarHostState,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 ) {
 	val context = LocalContext.current
+	val scope = rememberCoroutineScope()
 
-	LiveDataEffect(event) { value ->
-		showErrorSnackBar(
+	LaunchedEffect(state) {
+		val error = state as? WorkspaceStore.State.Error ?: return@LaunchedEffect
+
+		scope.showErrorSnackBar(
 			snackBarHostState = snackBarHostState,
-			message = context.getString(value.messageId()),
+			message = context.getString(error.message),
+		)
+		onIntent(WorkspaceStore.Intent.DismissError)
+	}
+}
+
+@Composable
+private fun WorkspaceBody(
+	state: WorkspaceStore.State,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
+) {
+	when (state) {
+		is WorkspaceStore.State.Initial -> WorkspaceForm(
+			state = WorkspaceStore.State.Content(
+				host = "",
+				email = "",
+				password = "",
+				devEnabled = state.devEnabled,
+				submitting = false,
+			),
+			onIntent = onIntent,
+		)
+
+		is WorkspaceStore.State.Loading -> WorkspaceForm(
+			state = WorkspaceStore.State.Content(
+				host = state.host,
+				email = state.email,
+				password = state.password,
+				devEnabled = state.devEnabled,
+				submitting = true,
+			),
+			onIntent = onIntent,
+		)
+
+		is WorkspaceStore.State.Content -> WorkspaceForm(
+			state = state,
+			onIntent = onIntent,
+		)
+
+		is WorkspaceStore.State.Error   -> WorkspaceForm(
+			state = WorkspaceStore.State.Content(
+				host = state.host,
+				email = state.email,
+				password = state.password,
+				devEnabled = state.devEnabled,
+				submitting = false,
+			),
+			onIntent = onIntent,
 		)
 	}
 }
 
 @Composable
 private fun WorkspaceForm(
-	host: String,
-	email: String,
-	password: String,
-	onIntent: (WorkspaceIntent) -> Unit,
-	selectingModeEnabled: Boolean,
-	devEnabled: Boolean,
+	state: WorkspaceStore.State.Content,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 ) {
 	BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
 		val formHeight = maxHeight
@@ -154,9 +181,9 @@ private fun WorkspaceForm(
 						WorkspaceHeading()
 					}
 
-					if (devEnabled) {
+					if (state.devEnabled) {
 						WorkspaceBuildModeButton(
-							enabled = selectingModeEnabled,
+							state = state,
 							onIntent = onIntent,
 						)
 					}
@@ -165,10 +192,8 @@ private fun WorkspaceForm(
 				Spacer(modifier = Modifier.height(12.dp))
 
 				WorkspaceFields(
-					host = host,
-					email = email,
-					password = password,
-					onIntent = onIntent
+					state = state,
+					onIntent = onIntent,
 				)
 
 				Spacer(modifier = Modifier.weight(1f))
@@ -181,14 +206,14 @@ private fun WorkspaceForm(
 
 @Composable
 private fun WorkspaceBuildModeButton(
-	enabled: Boolean,
-	onIntent: (WorkspaceIntent) -> Unit,
+	state: WorkspaceStore.State.Content,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 ) {
 	IconButton(
 		onClick = {
-			onIntent(WorkspaceIntent.OpenNetworkSelection)
+			onIntent(WorkspaceStore.Intent.OpenNetworkSelection)
 		},
-		enabled = enabled,
+		enabled = !state.submitting,
 	) {
 		Icon(
 			painter = painterResource(R.drawable.ic_workspace_settings),
@@ -201,20 +226,18 @@ private fun WorkspaceBuildModeButton(
 
 @Composable
 private fun WorkspaceFields(
-	host: String,
-	email: String,
-	password: String,
-	onIntent: (WorkspaceIntent) -> Unit,
+	state: WorkspaceStore.State.Content,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 ) {
 	MUiTextField(
 		model = MUiTextFieldModel(
 			icon = MUiFieldIcon.Building,
 			label = stringResource(R.string.workspace_host),
-			value = host,
+			value = state.host,
 			outlined = true,
 		),
 		onValueChange = {
-			onIntent(WorkspaceIntent.ChangeHost(it))
+			onIntent(WorkspaceStore.Intent.ChangeHost(it))
 		},
 	)
 
@@ -222,12 +245,12 @@ private fun WorkspaceFields(
 		model = MUiTextFieldModel(
 			icon = MUiFieldIcon.Mail,
 			label = stringResource(R.string.workspace_email),
-			value = email,
+			value = state.email,
 			email = true,
 			outlined = true,
 		),
 		onValueChange = {
-			onIntent(WorkspaceIntent.ChangeEmail(it))
+			onIntent(WorkspaceStore.Intent.ChangeEmail(it))
 		},
 	)
 
@@ -235,19 +258,19 @@ private fun WorkspaceFields(
 		model = MUiTextFieldModel(
 			icon = MUiFieldIcon.None,
 			label = stringResource(R.string.workspace_password),
-			value = password,
+			value = state.password,
 			secret = true,
 			outlined = true,
 		),
 		onValueChange = {
-			onIntent(WorkspaceIntent.ChangePassword(it))
+			onIntent(WorkspaceStore.Intent.ChangePassword(it))
 		},
 	)
 }
 
 @Composable
 private fun WorkspaceActions(
-	onIntent: (WorkspaceIntent) -> Unit,
+	onIntent: (WorkspaceStore.Intent) -> Unit,
 	modifier: Modifier = Modifier,
 ) {
 	Column(
@@ -261,7 +284,7 @@ private fun WorkspaceActions(
 				label = stringResource(R.string.workspace_submit)
 			),
 			onClick = {
-				onIntent(WorkspaceIntent.Submit)
+				onIntent(WorkspaceStore.Intent.Submit)
 			},
 		)
 
@@ -269,22 +292,8 @@ private fun WorkspaceActions(
 	}
 }
 
-private fun WorkspaceEvent.messageId(): Int = when (this) {
-	WorkspaceEvent.NotFound        -> R.string.workspace_not_found
-	WorkspaceEvent.PasswordLength  -> UiR.string.validation_error_password_length
-	WorkspaceEvent.WrongPassword   -> NetworkR.string.error_password_mismatch
-	WorkspaceEvent.NoConnection    -> NetworkR.string.error_no_connection
-	WorkspaceEvent.ServerNotFound  -> NetworkR.string.error_server_not_found
-	WorkspaceEvent.NotOnServer     -> NetworkR.string.error_not_on_server
-	WorkspaceEvent.DeviceTaken     -> NetworkR.string.error_device_taken
-	WorkspaceEvent.Forbidden       -> NetworkR.string.error_forbidden
-	WorkspaceEvent.TooManyRequests -> NetworkR.string.error_too_many_requests
-	WorkspaceEvent.PasswordNotSet  -> NetworkR.string.error_password_not_set
-	WorkspaceEvent.NotHandledError -> NetworkR.string.error_unknown
-}
-
 @Composable
-private fun ExternalAccountLinks(onIntent: (WorkspaceIntent) -> Unit) {
+private fun ExternalAccountLinks(onIntent: (WorkspaceStore.Intent) -> Unit) {
 	Column(
 		modifier = Modifier.fillMaxWidth(),
 		horizontalAlignment = Alignment.CenterHorizontally,
@@ -296,7 +305,7 @@ private fun ExternalAccountLinks(onIntent: (WorkspaceIntent) -> Unit) {
 				label = stringResource(R.string.workspace_external)
 			),
 			onClick = {
-				onIntent(WorkspaceIntent.OpenExternalSignIn)
+				onIntent(WorkspaceStore.Intent.OpenExternalSignIn)
 			},
 		)
 	}

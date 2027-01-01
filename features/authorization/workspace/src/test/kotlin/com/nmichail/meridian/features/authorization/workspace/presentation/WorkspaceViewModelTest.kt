@@ -1,10 +1,13 @@
 package com.nmichail.meridian.features.authorization.workspace.presentation
 
+import com.arkivanov.mvikotlin.main.store.DefaultStoreFactory
+import com.nmichail.meridian.component.ui.R as UiR
+import com.nmichail.meridian.core.network.R as NetworkR
+import com.nmichail.meridian.core.network.config.NetworkConfig
 import com.nmichail.meridian.core.network.error.NoConnectionException
 import com.nmichail.meridian.core.network.error.PasswordMismatchException
 import com.nmichail.meridian.core.network.session.AuthSession
-import androidx.lifecycle.Observer
-import com.nmichail.meridian.testutils.InstantExecutorExtension
+import com.nmichail.meridian.features.authorization.workspace.R
 import com.nmichail.meridian.testutils.TestCoroutineExtension
 import com.nmichail.meridian.testutils.doThrowSafe
 import com.nmichail.meridian.core.validation.DefaultValidationState
@@ -26,21 +29,25 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
-@ExtendWith(TestCoroutineExtension::class, InstantExecutorExtension::class)
+@ExtendWith(TestCoroutineExtension::class)
 class WorkspaceViewModelTest {
 
 	private val signInWorkspaceUseCase: SignInWorkspaceUseCase = mock()
 	private val validateNotEmptyUseCase: ValidateNotEmptyUseCase = mock()
 	private val validateEmailUseCase: ValidateEmailUseCase = mock()
 	private val validatePasswordUseCase: ValidatePasswordUseCase = mock()
+	private val networkConfig: NetworkConfig = mock()
 	private val router: WorkspaceRouter = mock()
-	private val eventObserver: Observer<WorkspaceEvent> = mock()
 	private val viewModel = WorkspaceViewModel(
-		signInWorkspaceUseCase,
-		validateNotEmptyUseCase,
-		validateEmailUseCase,
-		validatePasswordUseCase,
-		router,
+		storeFactory = WorkspaceStoreFactory(
+			storeFactory = DefaultStoreFactory(),
+			signInWorkspaceUseCase = signInWorkspaceUseCase,
+			validateNotEmptyUseCase = validateNotEmptyUseCase,
+			validateEmailUseCase = validateEmailUseCase,
+			validatePasswordUseCase = validatePasswordUseCase,
+			networkConfig = networkConfig,
+		),
+		router = router,
 	)
 	private val session = AuthSession(
 		userId = "user",
@@ -52,13 +59,15 @@ class WorkspaceViewModelTest {
 
 	@Test
 	fun `change host EXPECT entered host`() = runTest {
-		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeHost(value = "meridian.name.ru"))
 
 		assertEquals(
-			WorkspaceState.Content(
+			WorkspaceStore.State.Content(
 				host = "meridian.name.ru",
 				email = "",
 				password = "",
+				devEnabled = false,
+				submitting = false,
 			),
 			viewModel.state.value,
 		)
@@ -70,11 +79,19 @@ class WorkspaceViewModelTest {
 			data = "",
 			validationState = NotEmptyValidationState.Invalid,
 		)
-		viewModel.event.observeForever(eventObserver)
 
-		viewModel.applyIntent(WorkspaceIntent.Submit)
+		viewModel.accept(WorkspaceStore.Intent.Submit)
 
-		verify(eventObserver).onChanged(WorkspaceEvent.NotFound)
+		assertEquals(
+			WorkspaceStore.State.Error(
+				host = "",
+				email = "",
+				password = "",
+				devEnabled = false,
+				message = R.string.workspace_not_found,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
@@ -91,14 +108,22 @@ class WorkspaceViewModelTest {
 			data = "short",
 			validationState = DefaultValidationState.Invalid(PasswordInvalidState.INVALID_LENGTH),
 		)
-		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangeEmail(value = "chief@name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangePassword(value = "short"))
-		viewModel.event.observeForever(eventObserver)
+		viewModel.accept(WorkspaceStore.Intent.ChangeHost(value = "meridian.name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeEmail(value = "chief@name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangePassword(value = "short"))
 
-		viewModel.applyIntent(WorkspaceIntent.Submit)
+		viewModel.accept(WorkspaceStore.Intent.Submit)
 
-		verify(eventObserver).onChanged(WorkspaceEvent.PasswordLength)
+		assertEquals(
+			WorkspaceStore.State.Error(
+				host = "meridian.name.ru",
+				email = "chief@name.ru",
+				password = "short",
+				devEnabled = false,
+				message = UiR.string.validation_error_password_length,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
@@ -116,11 +141,11 @@ class WorkspaceViewModelTest {
 			validationState = DefaultValidationState.Valid,
 		)
 		whenever(signInWorkspaceUseCase.invoke("meridian.name.ru", "chief@name.ru", "meridian1")) doReturn session
-		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangeEmail(value = "chief@name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangePassword(value = "meridian1"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeHost(value = "meridian.name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeEmail(value = "chief@name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(WorkspaceIntent.Submit)
+		viewModel.accept(WorkspaceStore.Intent.Submit)
 
 		verify(router).navigateToHome()
 	}
@@ -141,14 +166,22 @@ class WorkspaceViewModelTest {
 		)
 		whenever(signInWorkspaceUseCase.invoke("meridian.name.ru", "chief@name.ru", "meridian1")) doThrowSafe
 			PasswordMismatchException(httpStatus = 401)
-		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangeEmail(value = "chief@name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangePassword(value = "meridian1"))
-		viewModel.event.observeForever(eventObserver)
+		viewModel.accept(WorkspaceStore.Intent.ChangeHost(value = "meridian.name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeEmail(value = "chief@name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(WorkspaceIntent.Submit)
+		viewModel.accept(WorkspaceStore.Intent.Submit)
 
-		verify(eventObserver).onChanged(WorkspaceEvent.WrongPassword)
+		assertEquals(
+			WorkspaceStore.State.Error(
+				host = "meridian.name.ru",
+				email = "chief@name.ru",
+				password = "meridian1",
+				devEnabled = false,
+				message = NetworkR.string.error_password_mismatch,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
@@ -166,33 +199,41 @@ class WorkspaceViewModelTest {
 			validationState = DefaultValidationState.Valid,
 		)
 		whenever(signInWorkspaceUseCase.invoke("meridian.name.ru", "chief@name.ru", "meridian1")) doThrowSafe NoConnectionException()
-		viewModel.applyIntent(WorkspaceIntent.ChangeHost(value = "meridian.name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangeEmail(value = "chief@name.ru"))
-		viewModel.applyIntent(WorkspaceIntent.ChangePassword(value = "meridian1"))
-		viewModel.event.observeForever(eventObserver)
+		viewModel.accept(WorkspaceStore.Intent.ChangeHost(value = "meridian.name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangeEmail(value = "chief@name.ru"))
+		viewModel.accept(WorkspaceStore.Intent.ChangePassword(value = "meridian1"))
 
-		viewModel.applyIntent(WorkspaceIntent.Submit)
+		viewModel.accept(WorkspaceStore.Intent.Submit)
 
-		verify(eventObserver).onChanged(WorkspaceEvent.NoConnection)
+		assertEquals(
+			WorkspaceStore.State.Error(
+				host = "meridian.name.ru",
+				email = "chief@name.ru",
+				password = "meridian1",
+				devEnabled = false,
+				message = NetworkR.string.error_no_connection,
+			),
+			viewModel.state.value,
+		)
 	}
 
 	@Test
 	fun `open external sign in EXPECT sign in`() = runTest {
-		viewModel.applyIntent(WorkspaceIntent.OpenExternalSignIn)
+		viewModel.accept(WorkspaceStore.Intent.OpenExternalSignIn)
 
 		verify(router).navigateToSignIn()
 	}
 
 	@Test
 	fun `navigate back EXPECT router back`() = runTest {
-		viewModel.applyIntent(WorkspaceIntent.NavigateBack)
+		viewModel.accept(WorkspaceStore.Intent.NavigateBack)
 
 		verify(router).navigateBack()
 	}
 
 	@Test
 	fun `open network selection EXPECT network selection screen`() = runTest {
-		viewModel.applyIntent(WorkspaceIntent.OpenNetworkSelection)
+		viewModel.accept(WorkspaceStore.Intent.OpenNetworkSelection)
 
 		verify(router).navigateToNetworkSelection()
 	}

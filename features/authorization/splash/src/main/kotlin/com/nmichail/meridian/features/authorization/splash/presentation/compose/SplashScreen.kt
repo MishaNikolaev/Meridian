@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -28,19 +27,10 @@ import com.nmichail.meridian.component.ui.text.MUiBaseText
 import com.nmichail.meridian.component.ui.theme.MeridianSystemBars
 import com.nmichail.meridian.component.ui.theme.MeridianType
 import com.nmichail.meridian.component.ui.theme.palette
-import com.nmichail.meridian.core.navigation.screen.Screen
 import com.nmichail.meridian.features.authorization.splash.R
-import com.nmichail.meridian.features.authorization.splash.presentation.SplashIntent
 
 @Composable
-fun SplashScreen(
-	targetScreen: Screen?,
-	onIntent: (SplashIntent) -> Unit,
-) {
-	LaunchedEffect(Unit) {
-		onIntent(SplashIntent.LoadInitialData(targetScreen = targetScreen))
-	}
-
+fun SplashScreen() {
 	MeridianSystemBars(
 		color = palette.splashBackground,
 		lightIcons = false,
