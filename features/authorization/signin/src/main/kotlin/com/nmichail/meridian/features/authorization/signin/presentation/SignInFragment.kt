@@ -33,13 +33,13 @@ class SignInFragment : FullScreenFragment() {
 				Screen {
 					SignInScreen(
 						state = viewModel.state,
-						onIntent = viewModel::applyIntent,
+						onIntent = viewModel::accept,
 					)
 				}
 			}
 		}
 
 	override fun navigateBack() {
-		viewModel.applyIntent(SignInIntent.NavigateBack)
+		viewModel.accept(SignInStore.Intent.NavigateBack)
 	}
 }
